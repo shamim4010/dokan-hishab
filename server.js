@@ -25,7 +25,7 @@ const DEFAULT_STOCK=[
  {name:'টোনার',unit:'টা',quantity:0,lowLimit:1,purchasePrice:1200,sellingPrice:0,supplier:'',movements:[]},
  {name:'ল্যামিনেশন শিট',unit:'প্যাকেট',quantity:0,lowLimit:1,purchasePrice:350,sellingPrice:0,supplier:'',movements:[]}];
 let models={},usingMongo=false,savedPin='';
-const mem={entries:[],customers:[],prices:[],closings:[],stock:[],settings:{},history:[],recurring:[],adjustments:[]};
+const mem={entries:[],customers:[],prices:[],closings:[],stock:[],settings:{},history:[],recurring:[],adjustments:[],users:[]};
 const uid=()=>crypto.randomUUID();
 const todayStr=()=>new Date().toISOString().slice(0,10);
 const money=n=>Math.round((Number(n)||0)*100)/100;
@@ -49,6 +49,7 @@ async function initDb(){
    models.Setting=mongoose.model('Setting',new S({key:{type:String,unique:true},value:Mixed}));
    models.History=mongoose.model('History',new S({action:String,entity:String,entityId:String,detail:String,operator:String,before:Mixed,after:Mixed,at:{type:Date,default:Date.now}},{strict:false}));
    models.Recurring=mongoose.model('Recurring',new S({category:String,description:String,amount:Number,paymentMethod:String,dayOfMonth:Number,enabled:{type:Boolean,default:true},lastGenerated:String,createdAt:{type:Date,default:Date.now}},{strict:false}));
+   models.User=mongoose.model('User',new S({username:{type:String,unique:true,index:true},name:String,passwordHash:String,role:{type:String,enum:['admin','user'],default:'user'},disabled:{type:Boolean,default:false},createdAt:{type:Date,default:Date.now},lastLoginAt:Date},{strict:false}));
    models.Adjustment=mongoose.model('Adjustment',new S({date:String,amount:Number,note:String,createdAt:{type:Date,default:Date.now}},{strict:false}));
    usingMongo=true;console.log('✅ MongoDB Atlas connected');
    if((await models.Price.countDocuments())===0)await models.Price.insertMany(DEFAULT_PRICES);
@@ -71,30 +72,78 @@ function coll(name,modelName){return{
 };}
 const entries=coll('entries','Entry'),customers=coll('customers','Customer'),prices=coll('prices','Price'),
  closings=coll('closings','Closing'),stock=coll('stock','Stock'),history=coll('history','History'),
- recurring=coll('recurring','Recurring'),adjustments=coll('adjustments','Adjustment');
+ recurring=coll('recurring','Recurring'),adjustments=coll('adjustments','Adjustment'),users=coll('users','User');
 const snap=e=>e?{type:e.type,category:e.category,amount:e.amount,paidAmount:e.paidAmount,dueAmount:e.dueAmount,date:e.date,customerName:e.customerName||'',paymentMethod:e.paymentMethod||'',note:e.note||'',operator:e.operator||'',txnId:e.txnId||'',deletedAt:e.deletedAt||null}:null;
 async function logHistory(action,entity,entityId,detail,extra={}){try{await history.add({action,entity,entityId:String(entityId||''),detail:detail||'',operator:str(extra.operator,60),before:extra.before||null,after:extra.after||null,at:new Date()});}catch{}}
 async function getSetting(key,def){if(usingMongo){const d=await models.Setting.findOne({key});return d?d.value:def;}return key in mem.settings?mem.settings[key]:def;}
 async function setSetting(key,value){if(usingMongo)await models.Setting.findOneAndUpdate({key},{key,value},{upsert:true});else mem.settings[key]=value;return value;}
 
-// ---- Admin panel (password from env only, never hardcoded) ----
+// ---- Login system + Admin panel ----
+// Owner/admin: ADMIN_USERNAME (default "admin") + ADMIN_PASSWORD from env, never hardcoded.
+// Other users are created by admin; passwords stored only as scrypt hashes with salt.
 const DEFAULT_CONTROLS={lockEdit:false,lockDelete:false,maxDiscountPct:20,requireDeleteNote:false,
  shopOpenHour:8,shopCloseHour:22,operators:['অপারেটর ১','অপারেটর ২','অপারেটর ৩']};
 async function getControls(){const c=await getSetting('adminControls',null);
  return{...DEFAULT_CONTROLS,...(c||{}),operators:(c&&Array.isArray(c.operators)&&c.operators.length?c.operators:DEFAULT_CONTROLS.operators).slice(0,10)};}
-const adminTokens=new Map(); // token -> expiry (10 min, memory only)
-function adminPassword(){return process.env.ADMIN_PASSWORD||process.env.APP_PIN||savedPin||'';}
-function isAdminReq(req){const t=req.headers['x-admin-token'];if(!t)return false;
- const exp=adminTokens.get(t);if(!exp||exp<Date.now()){adminTokens.delete(t);return false;}return true;}
+const adminUsername=()=>str(process.env.ADMIN_USERNAME||'admin',40).toLowerCase()||'admin';
+const adminPassword=()=>process.env.ADMIN_PASSWORD||'';
+const sessionSecret=process.env.SESSION_SECRET||adminPassword()||crypto.randomBytes(32).toString('hex');
+const SESSION_MS=7*24*60*60*1000;
+function hashPassword(pw){const salt=crypto.randomBytes(16).toString('hex');
+ const hash=crypto.scryptSync(String(pw),salt,64).toString('hex');
+ return `scrypt$${salt}$${hash}`;}
+function verifyPassword(pw,stored){try{
+ const[algo,salt,hash]=String(stored||'').split('$');
+ if(algo!=='scrypt'||!salt||!hash)return false;
+ const calc=crypto.scryptSync(String(pw),salt,64);
+ const exp=Buffer.from(hash,'hex');
+ return calc.length===exp.length&&crypto.timingSafeEqual(calc,exp);}catch{return false;}}
+function safeEqual(a,b){const x=Buffer.from(String(a)),y=Buffer.from(String(b));
+ return x.length===y.length&&crypto.timingSafeEqual(x,y);}
+const b64u=o=>Buffer.from(JSON.stringify(o)).toString('base64url');
+function makeToken(user){const payload={uid:user.id,username:user.username,name:user.name,
+ role:user.role,exp:Date.now()+SESSION_MS};
+ const body=b64u(payload);
+ const sig=crypto.createHmac('sha256',sessionSecret).update(body).digest('base64url');
+ return body+'.'+sig;}
+function parseToken(token){try{
+ const[body,sig]=String(token||'').split('.');
+ if(!body||!sig)return null;
+ const exp=crypto.createHmac('sha256',sessionSecret).update(body).digest('base64url');
+ if(!safeEqual(sig,exp))return null;
+ const payload=JSON.parse(Buffer.from(body,'base64url').toString());
+ if(!payload.exp||payload.exp<Date.now())return null;
+ return payload;}catch{return null;}}
+const publicUser=u=>({id:u.id,username:u.username,name:u.name||u.username,
+ role:u.role==='admin'?'admin':'user',disabled:!!u.disabled,
+ isEnvAdmin:u.id==='env-admin',createdAt:u.createdAt||null,lastLoginAt:u.lastLoginAt||null});
+async function findUserByUsername(username){
+ const un=str(username,40).toLowerCase();
+ return(await users.list()).find(u=>String(u.username||'').toLowerCase()===un)||null;}
+async function sessionUser(req){
+ const auth=req.headers.authorization||'';
+ let token=auth.startsWith('Bearer ')?auth.slice(7):(req.headers['x-auth-token']||'');
+ // token in query only for file downloads opened directly in browser
+ if(!token&&req.method==='GET'&&/\.(csv|json)$/.test(req.path))token=req.query.token||'';
+ const payload=parseToken(token);
+ if(!payload)return null;
+ if(payload.uid==='env-admin'){
+  if(!adminPassword()||payload.username!==adminUsername())return null;
+  return{id:'env-admin',username:adminUsername(),name:payload.name||adminUsername(),role:'admin',disabled:false};}
+ const u=await users.get(payload.uid);
+ if(!u||u.disabled)return null; // deleted/disabled user session stops working at once
+ return publicUser(u);}
+const isAdminReq=req=>!!(req.user&&req.user.role==='admin');
 function requireAdmin(req,res,next){if(isAdminReq(req))return next();
- return res.status(401).json({error:'অ্যাডমিন পাসওয়ার্ড লাগবে'});}
+ return res.status(401).json({error:'শুধু অ্যাডমিনের জন্য, অ্যাডমিন হিসেবে লগইন করো'});}
 async function guardLock(req,res,kind){ // kind: 'edit'|'delete'
  if(isAdminReq(req))return true;
  const c=await getControls();
- if(kind==='edit'&&c.lockEdit){res.status(403).json({error:'🔒 এডিট লক করা আছে, অ্যাডমিন প্যানেল থেকে খুলতে হবে'});return false;}
- if(kind==='delete'&&c.lockDelete){res.status(403).json({error:'🔒 ডিলিট লক করা আছে, অ্যাডমিন প্যানেল থেকে খুলতে হবে'});return false;}
+ if(kind==='edit'&&c.lockEdit){res.status(403).json({error:'🔒 এডিট লক করা আছে, অ্যাডমিন খুলতে পারবে'});return false;}
+ if(kind==='delete'&&c.lockDelete){res.status(403).json({error:'🔒 ডিলিট লক করা আছে, অ্যাডমিন খুলতে পারবে'});return false;}
  return true;}
-const operatorOf=req=>str((req.body&&req.body.operator)||req.headers['x-operator']||'',60);
+// Operator is ALWAYS the logged-in user, server enforced; client-sent name is ignored.
+const operatorOf=req=>str(req.user?(req.user.name||req.user.username):'',60);
 
 // Accounting definitions:
 // amount = total sales (income) or expense. paidAmount = cash actually received/paid.
@@ -119,21 +168,55 @@ function summarize(list){
 }
 const inRange=(e,from,to)=>(!from||e.date>=from)&&(!to||e.date<=to);
 
-// PIN auth
+// ---- Auth routes (only these two are public) ----
+const loginAttempts=new Map(); // key -> {count,until}
+app.get('/api/auth/users',async(req,res)=>{
+ const list=(await users.list()).filter(u=>!u.disabled)
+  .map(u=>({username:u.username,name:u.name||u.username}));
+ if(adminPassword()&&!list.some(u=>u.username===adminUsername()))
+  list.unshift({username:adminUsername(),name:adminUsername()});
+ res.json(list);
+});
+app.post('/api/auth/login',async(req,res)=>{
+ const username=str(req.body.username,40).toLowerCase(),password=String(req.body.password||'');
+ if(!username||!password)return res.status(400).json({error:'নাম বেছে পাসওয়ার্ড দাও'});
+ const key=req.ip+'|'+username,now=Date.now();
+ const att=loginAttempts.get(key);
+ if(att&&att.until>now&&att.count>=10)
+  return res.status(429).json({error:'অনেকবার ভুল পাসওয়ার্ড, ১৫ মিনিট পর আবার চেষ্টা করো'});
+ const fail=async()=>{const a=loginAttempts.get(key)||{count:0,until:0};
+  a.count++;if(a.count>=10)a.until=now+15*60*1000;loginAttempts.set(key,a);
+  await logHistory('লগইন ব্যর্থ','user','',username,{operator:username});
+  return res.status(401).json({error:'ভুল পাসওয়ার্ড'});};
+ let user=null;
+ if(username===adminUsername()&&adminPassword()&&safeEqual(password,adminPassword())){
+  const dbAdmin=await findUserByUsername(username);
+  user={id:'env-admin',username,name:(dbAdmin&&dbAdmin.name)||username,role:'admin',disabled:false};
+ }else{
+  const u=await findUserByUsername(username);
+  if(!u||u.disabled||!verifyPassword(password,u.passwordHash))return fail();
+  user=publicUser(u);
+  await users.update(u.id,{lastLoginAt:new Date()});
+ }
+ loginAttempts.delete(key);
+ await logHistory('লগইন','user',user.id,`${user.username} (${user.role})`,
+  {operator:user.name||user.username});
+ res.json({ok:true,token:makeToken(user),user:publicUser(user),expiresInDays:7});
+});
+// Everything else under /api requires login
 app.use('/api',async(req,res,next)=>{
- const pin=process.env.APP_PIN||savedPin;
- if(!pin||req.path==='/login')return next();
- if(req.headers['x-app-pin']===pin)return next();
- res.status(401).json({error:'PIN lagbe'});
+ if(req.path==='/auth/users'||req.path==='/auth/login')return next();
+ const user=await sessionUser(req);
+ if(!user)return res.status(401).json({error:'আগে লগইন করো'});
+ req.user=user;next();
 });
-app.post('/api/login',(req,res)=>{
- const pin=process.env.APP_PIN||savedPin;
- if(!pin||String(req.body.pin||'')===pin)return res.json({ok:true});
- res.status(401).json({error:'ভুল PIN'});
-});
+app.get('/api/auth/me',(req,res)=>res.json({user:publicUser(req.user)}));
+app.post('/api/auth/logout',async(req,res)=>{
+ await logHistory('লগআউট','user',req.user.id,req.user.username,{operator:operatorOf(req)});
+ res.json({ok:true});});
 app.get('/api/meta',async(req,res)=>{const c=await getControls();
  res.json({incomeCats:INCOME_CATS,expenseCats:EXPENSE_CATS,paymentMethods:METHODS,
- storage:usingMongo?'MongoDB Atlas':'Demo (memory)',pinRequired:!!(process.env.APP_PIN||savedPin),version:4,
+ storage:usingMongo?'MongoDB Atlas':'Demo (memory)',pinRequired:false,version:5,user:publicUser(req.user),
  operators:c.operators,lockEdit:c.lockEdit,lockDelete:c.lockDelete,requireDeleteNote:c.requireDeleteNote,
  maxDiscountPct:c.maxDiscountPct,adminConfigured:!!adminPassword()});});
 const PROFILE_KEYS=['shopName','ownerName','phone','address','logo','currency','dateFormat','monthlyGoal'];
@@ -141,16 +224,15 @@ app.get('/api/settings',async(req,res)=>{
  const o={monthlyGoal:await getSetting('monthlyGoal',30000),shopName:await getSetting('shopName','দোকান হিসাব'),
   ownerName:await getSetting('ownerName',''),phone:await getSetting('phone',''),address:await getSetting('address',''),
   logo:await getSetting('logo',''),currency:await getSetting('currency','৳'),dateFormat:await getSetting('dateFormat','YYYY-MM-DD'),
-  lastBackupAt:await getSetting('lastBackupAt',''),pinSet:!!(process.env.APP_PIN||savedPin)};
+  lastBackupAt:await getSetting('lastBackupAt',''),pinSet:false};
  res.json(o);
 });
 app.put('/api/settings',async(req,res)=>{
  for(const k of PROFILE_KEYS)if(req.body[k]!==undefined)
    await setSetting(k,k==='monthlyGoal'?money(req.body[k]):str(req.body[k],k==='logo'?200000:200));
- if(req.body.pin!==undefined){
-  if(process.env.ADMIN_PASSWORD&&!isAdminReq(req))return res.status(403).json({error:'PIN বদলাতে অ্যাডমিন প্যানেল থেকে করো'});
-  savedPin=str(req.body.pin,20);await setSetting('pin',savedPin);}
- await logHistory('সেটিংস','settings','','profile updated');
+ if(req.body.pin!==undefined&&!isAdminReq(req))
+  return res.status(403).json({error:'সেটিংস বদলাতে অ্যাডমিন লাগবে'});
+ await logHistory('সেটিংস','settings','','profile updated',{operator:operatorOf(req)});
  res.json({ok:true});
 });
 
@@ -179,7 +261,7 @@ function validateEntry(b){
   dueAmount:money(amount-paid),paymentStatus:paid>=amount?'paid':paid>0?'partial':'due',
   quantity:qty||undefined,rate:rate||undefined,costAmount:money(b.costAmount)||undefined,
   note:str(b.note),customerName:str(b.customerName,80),customerId:str(b.customerId,80),
-  serviceId:str(b.serviceId,80),paymentMethod:method,date:b.date,operator:str(b.operator,60)}};
+  serviceId:str(b.serviceId,80),paymentMethod:method,date:b.date,operator:''}};
 }
 async function discountCheck(req,res,v){
  const list=money((v.quantity||0)*(v.rate||0));
@@ -194,6 +276,7 @@ async function discountCheck(req,res,v){
 app.post('/api/entries',async(req,res)=>{
  const v=validateEntry(req.body);if(v.error)return res.status(400).json({error:v.error});
  const dc=await discountCheck(req,res,v.value);if(!dc)return;
+ v.value.operator=operatorOf(req);
  const e=await entries.add({...v.value,...dc,txnId:txnId(),editedCount:0});
  // income with due + named customer: add to baki khata
  if(e.type==='income'&&e.dueAmount>0&&e.customerName){
@@ -212,8 +295,8 @@ app.put('/api/entries/:id',async(req,res)=>{
  if(!old||old.deletedAt)return res.status(404).json({error:'pawa jay ni'});
  const v=validateEntry({...old,...req.body});if(v.error)return res.status(400).json({error:v.error});
  const dc=await discountCheck(req,res,v.value);if(!dc)return;
- const editor=operatorOf(req)||v.value.operator||old.operator||'';
- const u=await entries.update(req.params.id,{...v.value,...dc,operator:old.operator||v.value.operator,
+ const editor=operatorOf(req);
+ const u=await entries.update(req.params.id,{...v.value,...dc,operator:old.operator||editor,
   editedCount:(old.editedCount||0)+1,lastEditedBy:editor,lastEditedAt:new Date(),updatedAt:new Date()});
  await logHistory('ঠিক','entry',u.id,`${old.category} ৳${old.amount} → ${u.category} ৳${u.amount}`,
   {operator:editor,before:snap(old),after:snap(u)});
@@ -353,7 +436,7 @@ app.get('/api/export.csv',async(req,res)=>{
  res.send('\uFEFF'+rows.map(r=>r.map(esc).join(',')).join('\n'));
 });
 app.get('/api/backup.json',requireAdmin,async(req,res)=>{
- const data={exportedAt:new Date().toISOString(),app:'dokan-hishab',version:3,
+ const data={exportedAt:new Date().toISOString(),app:'dokan-hishab',version:5, // users/passwords never in backup
   entries:await allEntries(),customers:await customers.list(),prices:await prices.list(),
   closings:await closings.list(),stock:await stock.list(),recurring:await recurring.list(),
   adjustments:await adjustments.list(),
@@ -378,7 +461,7 @@ app.post('/api/import',requireAdmin,async(req,res)=>{
  for(const r of(d.recurring||[]))await recurring.add(strip(r));
  for(const a of(d.adjustments||[]))await adjustments.add(strip(a));
  if(d.settings)for(const k of PROFILE_KEYS)if(d.settings[k]!==undefined)await setSetting(k,d.settings[k]);
- await logHistory('Import','backup','',`${added} entries${replace?' (replace)':''}`);
+ await logHistory('Import','backup','',`${added} entries${replace?' (replace)':''}`,{operator:operatorOf(req)});
  res.json({ok:true,added});
 });
 
@@ -420,10 +503,10 @@ app.post('/api/recurring/generate',async(req,res)=>{
   if(r.enabled===false||r.lastGenerated===month)continue;
   const date=`${month}-${String(r.dayOfMonth||1).padStart(2,'0')}`;
   const e=await entries.add({type:'expense',category:r.category,amount:r.amount,paidAmount:r.amount,dueAmount:0,
-   paymentStatus:'paid',note:r.description||'নিয়মিত খরচ',paymentMethod:r.paymentMethod||'নগদ',date,txnId:txnId(),recurringId:r.id});
+   paymentStatus:'paid',note:r.description||'নিয়মিত খরচ',paymentMethod:r.paymentMethod||'নগদ',date,txnId:txnId(),recurringId:r.id,operator:operatorOf(req)});
   await recurring.update(r.id,{lastGenerated:month});made.push(e);
  }
- await logHistory('Recurring','expense','',`${month}: ${made.length}টা`);
+ await logHistory('Recurring','expense','',`${month}: ${made.length}টা`,{operator:operatorOf(req)});
  res.json({ok:true,created:made.length,entries:made});
 });
 
@@ -448,8 +531,8 @@ app.get('/api/cash',async(req,res)=>{
 });
 app.post('/api/cash/adjust',async(req,res)=>{
  if(!validDate(req.body.date||todayStr()))return res.status(400).json({error:'তারিখ ঠিক নাই'});
- const a=await adjustments.add({date:req.body.date||todayStr(),amount:money(req.body.amount),note:str(req.body.note)});
- await logHistory('Cash adjustment','cash',a.id,`৳${a.amount} ${a.note}`);
+ const a=await adjustments.add({date:req.body.date||todayStr(),amount:money(req.body.amount),note:str(req.body.note),operator:operatorOf(req)});
+ await logHistory('Cash adjustment','cash',a.id,`৳${a.amount} ${a.note}`,{operator:operatorOf(req)});
  res.status(201).json(a);
 });
 app.delete('/api/cash/adjust/:id',async(req,res)=>{if(!await guardLock(req,res,'delete'))return;const old=(await adjustments.list()).find(a=>a.id===req.params.id);const ok=await adjustments.remove(req.params.id);await logHistory('মোছা','cash-adjustment',req.params.id,old?`৳${old.amount} ${old.note||''}`:'',{operator:operatorOf(req)});res.json({ok})});
@@ -497,7 +580,7 @@ app.post('/api/stock/:id/adjust',async(req,res)=>{
  const delta=money(req.body.delta);
  const q=Math.max(0,money((s.quantity||0)+delta));
  const movements=[...(s.movements||[]),{date:req.body.date||todayStr(),delta,quantity:q,
-  type:delta>=0?'in':'out',note:str(req.body.note),supplier:str(req.body.supplier,80)}];
+  type:delta>=0?'in':'out',note:str(req.body.note),supplier:str(req.body.supplier,80),operator:operatorOf(req)}];
  res.json(await stock.update(req.params.id,{quantity:q,movements}));
 });
 app.delete('/api/stock/:id',async(req,res)=>{if(!await guardLock(req,res,'delete'))return;const old=await stock.get(req.params.id);const ok=await stock.remove(req.params.id);await logHistory('মোছা','stock',req.params.id,old?old.name:'',{operator:operatorOf(req)});res.json({ok})});
@@ -591,20 +674,82 @@ app.post('/api/customers/:id/add-due',async(req,res)=>{
 
 
 // ================= ADMIN PANEL =================
-app.post('/api/admin/login',(req,res)=>{
- const pw=adminPassword();
- if(!pw)return res.status(503).json({error:'অ্যাডমিন পাসওয়ার্ড সেট করা নাই, Render এ ADMIN_PASSWORD দিতে হবে'});
- const given=String(req.body.password||'');
- const a=Buffer.from(given),b=Buffer.from(pw);
- if(a.length!==b.length||!crypto.timingSafeEqual(a,b))
-  return res.status(401).json({error:'ভুল অ্যাডমিন পাসওয়ার্ড'});
- const token=crypto.randomBytes(32).toString('hex');
- adminTokens.set(token,Date.now()+10*60*1000);
- logHistory('অ্যাডমিন লগইন','admin','','',{operator:operatorOf(req)});
- res.json({ok:true,token,expiresInMin:10});
+// Admin access comes from the login session role; no second password for admin user.
+app.post('/api/admin/login',requireAdmin,(req,res)=>
+ res.json({ok:true,token:'session',user:publicUser(req.user)}));
+app.post('/api/admin/logout',requireAdmin,(req,res)=>res.json({ok:true}));
+
+// ---- User management (admin only) ----
+const validUsername=u=>/^[a-z0-9_.-]{2,40}$/.test(u);
+app.get('/api/admin/users',requireAdmin,async(req,res)=>{
+ const list=(await users.list()).map(publicUser)
+  .sort((a,b)=>String(a.username).localeCompare(String(b.username)));
+ if(adminPassword()&&!list.some(u=>u.username===adminUsername()))
+  list.unshift({id:'env-admin',username:adminUsername(),name:adminUsername(),
+   role:'admin',disabled:false,isEnvAdmin:true,createdAt:null,lastLoginAt:null});
+ res.json(list);
 });
-app.post('/api/admin/logout',requireAdmin,(req,res)=>{
- adminTokens.delete(req.headers['x-admin-token']);res.json({ok:true});});
+app.post('/api/admin/users',requireAdmin,async(req,res)=>{
+ const username=str(req.body.username,40).toLowerCase();
+ const name=str(req.body.name,60)||username;
+ const password=String(req.body.password||'');
+ const role=req.body.role==='admin'?'admin':'user';
+ if(!validUsername(username))
+  return res.status(400).json({error:'ইউজারনেম ইংরেজি ছোট হাতের অক্ষর/সংখ্যায় দাও (২-৪০)'});
+ if(username===adminUsername())
+  return res.status(400).json({error:'এই ইউজারনেমটা মালিকের (admin), অন্য নাম দাও'});
+ if(password.length<4)return res.status(400).json({error:'পাসওয়ার্ড অন্তত ৪ অক্ষরের দাও'});
+ if(await findUserByUsername(username))
+  return res.status(400).json({error:'এই ইউজারনেম আগেই আছে'});
+ const u=await users.add({username,name,passwordHash:hashPassword(password),role,disabled:false});
+ await logHistory('ইউজার তৈরি (অ্যাডমিন)','user',u.id,`${username} (${role})`,{operator:operatorOf(req)});
+ res.status(201).json(publicUser(u));
+});
+app.put('/api/admin/users/:id',requireAdmin,async(req,res)=>{
+ if(req.params.id==='env-admin')
+  return res.status(400).json({error:'মালিকের অ্যাকাউন্ট বদলানো যাবে না, Render env থেকে পাসওয়ার্ড বদলাও'});
+ const old=await users.get(req.params.id);
+ if(!old)return res.status(404).json({error:'ইউজার পাওয়া যায় নাই'});
+ const patch={};
+ if(req.body.name!==undefined)patch.name=str(req.body.name,60)||old.name;
+ if(req.body.role!==undefined)patch.role=req.body.role==='admin'?'admin':'user';
+ if(req.body.disabled!==undefined)patch.disabled=!!req.body.disabled;
+ if(req.body.username!==undefined){
+  const username=str(req.body.username,40).toLowerCase();
+  if(!validUsername(username)||username===adminUsername())
+   return res.status(400).json({error:'ইউজারনেম ঠিক নাই'});
+  const clash=await findUserByUsername(username);
+  if(clash&&clash.id!==old.id)return res.status(400).json({error:'এই ইউজারনেম আগেই আছে'});
+  patch.username=username;}
+ if(old.id===req.user.id&&(patch.disabled||patch.role==='user'))
+  return res.status(400).json({error:'নিজেকে বন্ধ/সাধারণ user করা যাবে না'});
+ const u=await users.update(old.id,patch);
+ await logHistory('ইউজার বদল (অ্যাডমিন)','user',u.id,
+  `${u.username} role=${u.role} disabled=${!!u.disabled}`,{operator:operatorOf(req)});
+ res.json(publicUser(u));
+});
+app.post('/api/admin/users/:id/reset-password',requireAdmin,async(req,res)=>{
+ if(req.params.id==='env-admin')
+  return res.status(400).json({error:'মালিকের পাসওয়ার্ড Render env (ADMIN_PASSWORD) থেকে বদলাও'});
+ const old=await users.get(req.params.id);
+ if(!old)return res.status(404).json({error:'ইউজার পাওয়া যায় নাই'});
+ const password=String(req.body.password||'');
+ if(password.length<4)return res.status(400).json({error:'পাসওয়ার্ড অন্তত ৪ অক্ষরের দাও'});
+ await users.update(old.id,{passwordHash:hashPassword(password)});
+ await logHistory('পাসওয়ার্ড রিসেট (অ্যাডমিন)','user',old.id,old.username,{operator:operatorOf(req)});
+ res.json({ok:true});
+});
+app.delete('/api/admin/users/:id',requireAdmin,async(req,res)=>{
+ if(req.params.id==='env-admin')
+  return res.status(400).json({error:'মালিকের অ্যাকাউন্ট মোছা যাবে না'});
+ if(req.params.id===req.user.id)
+  return res.status(400).json({error:'নিজের অ্যাকাউন্ট মোছা যাবে না'});
+ const old=await users.get(req.params.id);
+ if(!old)return res.status(404).json({error:'ইউজার পাওয়া যায় নাই'});
+ await users.remove(old.id);
+ await logHistory('ইউজার মোছা (অ্যাডমিন)','user',old.id,old.username,{operator:operatorOf(req)});
+ res.json({ok:true});
+});
 app.get('/api/admin/controls',requireAdmin,async(req,res)=>res.json(await getControls()));
 app.put('/api/admin/controls',requireAdmin,async(req,res)=>{
  const cur=await getControls(),b=req.body||{};
@@ -617,12 +762,13 @@ app.put('/api/admin/controls',requireAdmin,async(req,res)=>{
  if(!next.operators.length)next.operators=cur.operators;
  await setSetting('adminControls',next);
  await logHistory('অ্যাডমিন নিয়ম বদল','admin','',
-  `editLock=${next.lockEdit} deleteLock=${next.lockDelete} maxDiscount=${next.maxDiscountPct}% deleteNote=${next.requireDeleteNote}`);
+  `editLock=${next.lockEdit} deleteLock=${next.lockDelete} maxDiscount=${next.maxDiscountPct}% deleteNote=${next.requireDeleteNote}`,
+  {operator:operatorOf(req)});
  res.json(next);
 });
 app.post('/api/admin/pin',requireAdmin,async(req,res)=>{
  savedPin=str(req.body.pin||'',20);await setSetting('pin',savedPin);
- await logHistory('PIN বদল (অ্যাডমিন)','admin','',savedPin?'PIN চালু/বদল':'PIN বন্ধ');
+ await logHistory('PIN বদল (অ্যাডমিন)','admin','',savedPin?'PIN চালু/বদল':'PIN বন্ধ',{operator:operatorOf(req)});
  res.json({ok:true,pinSet:!!savedPin});
 });
 async function auditList(q={}){
@@ -652,7 +798,7 @@ app.post('/api/admin/entries/:id/restore',requireAdmin,async(req,res)=>{
  const old=await entries.get(req.params.id);
  if(!old||!old.deletedAt)return res.status(404).json({error:'মোছা এন্ট্রি পাওয়া যায় নাই'});
  const u=await entries.update(req.params.id,{deletedAt:null,deletedBy:'',deleteNote:''});
- await logHistory('Restore (অ্যাডমিন)','entry',u.id,`${u.txnId||''} ${u.category} ৳${u.amount}`,{after:snap(u)});
+ await logHistory('Restore (অ্যাডমিন)','entry',u.id,`${u.txnId||''} ${u.category} ৳${u.amount}`,{operator:operatorOf(req),after:snap(u)});
  res.json(u);
 });
 app.delete('/api/admin/entries/:id/permanent',requireAdmin,async(req,res)=>{
@@ -660,7 +806,7 @@ app.delete('/api/admin/entries/:id/permanent',requireAdmin,async(req,res)=>{
  if(!old)return res.status(404).json({error:'pawa jay ni'});
  await entries.remove(req.params.id);
  await logHistory('স্থায়ী মোছা (অ্যাডমিন)','entry',req.params.id,
-  `${old.txnId||''} ${old.category} ৳${old.amount}`,{before:snap(old)});
+  `${old.txnId||''} ${old.category} ৳${old.amount}`,{operator:operatorOf(req),before:snap(old)});
  res.json({ok:true});
 });
 app.post('/api/admin/customers/:id/write-off',requireAdmin,async(req,res)=>{
@@ -672,7 +818,7 @@ app.post('/api/admin/customers/:id/write-off',requireAdmin,async(req,res)=>{
  const u=await customers.update(req.params.id,
   {dueAmount:money((c.dueAmount||0)-amount),writeOffs});
  await logHistory('বাকি মাফ / write-off (অ্যাডমিন)','customer',c.id,
-  `${c.name} ৳${amount} মাফ — ${note}`,{before:{dueAmount:c.dueAmount},after:{dueAmount:u.dueAmount}});
+  `${c.name} ৳${amount} মাফ — ${note}`,{operator:operatorOf(req),before:{dueAmount:c.dueAmount},after:{dueAmount:u.dueAmount}});
  res.json(u);
 });
 const dhakaHour=d=>Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Dhaka',hour:'2-digit',hour12:false}).format(new Date(d)));
@@ -742,14 +888,16 @@ app.get('/api/admin/gormil',requireAdmin,async(req,res)=>
 async function operatorSummary(date){
  const controls=await getControls();
  const list=(await liveEntries()).filter(e=>!date||e.date===date);
- const names=[...new Set([...controls.operators,...list.map(e=>e.operator||'অজানা')])];
+ const userNames=(await users.list()).map(u=>u.name||u.username);
+ if(adminPassword())userNames.push(adminUsername());
+ const names=[...new Set([...userNames,...controls.operators,...list.map(e=>e.operator||'অজানা')])];
  return names.map(name=>{
   const mine=list.filter(e=>(e.operator||'অজানা')===name);
   const s=summarize(mine);
   return{operator:name,date:date||'সব',entries:mine.length,sales:s.sales,collected:s.collected,
    expense:s.expense,profit:s.profit,
    edited:mine.filter(e=>(e.editedCount||0)>0).length};
- }).filter(r=>r.entries>0||controls.operators.includes(r.operator));
+ }).filter(r=>r.entries>0);
 }
 app.get('/api/admin/operators',requireAdmin,async(req,res)=>
  res.json(await operatorSummary(req.query.date||todayStr())));
@@ -771,5 +919,5 @@ app.get('*',(req,res)=>res.sendFile(path.join(__dirname,'public','index.html')))
 const PORT=process.env.PORT||3000;
 initDb().then(async()=>{
  savedPin=String(await getSetting('pin','')||'');
- app.listen(PORT,()=>console.log(`🖨️ Dokan Hishab v4 running: http://localhost:${PORT}`));
+ app.listen(PORT,()=>console.log(`🖨️ Dokan Hishab v5 running: http://localhost:${PORT}`));
 });

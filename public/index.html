@@ -87,6 +87,16 @@ body.dark .badge{background:transparent}
 .modal.open{display:flex}
 .modal .box{background:var(--surface);border-radius:20px;padding:26px;max-width:640px;width:100%;max-height:88vh;overflow:auto;box-shadow:0 24px 60px rgba(0,0,0,.2)}
 .bottomnav{display:none}
+#loginScreen{display:none;min-height:100vh;align-items:center;justify-content:center;padding:20px}
+#loginScreen.open{display:flex}
+.loginbox{background:var(--surface);border:1px solid var(--border);border-radius:22px;box-shadow:var(--shadow);padding:34px 30px;width:100%;max-width:400px;text-align:center}
+.loginbox .logo{font-size:46px}.loginbox h1{font-size:24px;margin:8px 0 4px}
+.loginbox p{color:var(--muted);margin:0 0 22px;font-size:14.5px}
+.loginbox label{text-align:left}.loginbox select,.loginbox input{margin-bottom:14px;text-align:center;font-size:16px}
+.loginbox .btn{width:100%;padding:13px;font-size:16px}
+#loginError{color:var(--danger);font-size:14px;min-height:20px;margin-top:10px}
+.userbox{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:11px;padding:7px 8px 7px 13px;font-size:14px;white-space:nowrap}
+.userbox b{max-width:130px;overflow:hidden;text-overflow:ellipsis}
 details.more{margin-top:16px}
 details.more>summary{cursor:pointer;list-style:none;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 24px;font-weight:600;font-size:15px;box-shadow:var(--shadow)}
 details.more>summary::-webkit-details-marker{display:none}
@@ -120,7 +130,18 @@ details.more[open]>summary::after{content:'⌃'}
 @media print{body>*{display:none!important}#printArea{display:block!important}}
 #printArea{display:none;padding:24px;color:#000;font-family:'Hind Siliguri',sans-serif}
 </style></head><body>
-<div class="layout">
+<div id="loginScreen"><div class="loginbox">
+ <div class="logo">🖨️</div><h1 id="loginShop">দোকান হিসাব</h1>
+ <p>নিজের নাম বেছে পাসওয়ার্ড দিয়ে লগইন করো।<br>হিসাব তোমার নামেই উঠবে।</p>
+ <form id="loginForm">
+  <label>কে লগইন করছো?</label>
+  <select id="loginUser" required></select>
+  <label>পাসওয়ার্ড</label>
+  <input id="loginPw" type="password" placeholder="পাসওয়ার্ড" required autocomplete="current-password">
+  <button class="btn" id="loginBtn">লগইন করো</button>
+  <div id="loginError"></div>
+ </form></div></div>
+<div class="layout" id="appLayout" style="display:none">
 <aside>
  <div class="brand" id="brandName">দোকান হিসাব</div>
  <div class="sub">Shop Accounting<br><span id="storage"></span></div>
@@ -129,7 +150,9 @@ details.more[open]>summary::after{content:'⌃'}
 <main>
  <div class="topbar"><div><h1 id="pageTitle">ড্যাশবোর্ড</h1><small id="pageSub">আজকের ব্যবসার সারসংক্ষেপ</small></div>
  <div class="row" style="flex:0"><button class="iconbtn" onclick="toggleDark()" title="Dark mode">🌙</button>
- <button class="btn" onclick="go('add')">+ নতুন হিসাব</button></div></div>
+ <button class="btn" onclick="go('add')">+ নতুন হিসাব</button>
+ <div class="userbox">👤 <b id="whoAmI">—</b>
+  <button class="btn small gray" onclick="logout()">লগআউট</button></div></div></div>
  <div id="view"></div>
 </main>
 </div>
@@ -144,17 +167,61 @@ const num=n=>Number(n||0).toLocaleString('bn-BD');
 const today=()=>new Date().toISOString().slice(0,10);
 let meta={incomeCats:[],expenseCats:[],paymentMethods:['নগদ','bKash','Nagad','ব্যাংক','অন্যান্য']};
 let settings={},prices=[],charts={},editId=null,currentTab='dash';
-let pin=localStorage.getItem('appPin')||'';
-let operatorName=localStorage.getItem('operatorName')||'';
-let adminToken=null; // memory only, cleared every time admin panel is opened/left
+let authToken=localStorage.getItem('dokanToken')||'';
+let currentUser=null;try{currentUser=JSON.parse(localStorage.getItem('dokanUser')||'null')}catch{}
+const operatorName=''; // operator is forced server-side from login session
 if(localStorage.getItem('dark')==='1')document.body.classList.add('dark');
 function toggleDark(){document.body.classList.toggle('dark');localStorage.setItem('dark',document.body.classList.contains('dark')?'1':'0');render()}
 async function api(url,opts={}){
- opts.headers={'Content-Type':'application/json','x-app-pin':pin,...(opts.headers||{})};
- let r=await fetch(url,opts);
- if(r.status===401){pin=prompt('PIN দাও:')||'';localStorage.setItem('appPin',pin);opts.headers['x-app-pin']=pin;r=await fetch(url,opts)}
+ opts.headers={'Content-Type':'application/json','Authorization':'Bearer '+authToken,...(opts.headers||{})};
+ const r=await fetch(url,opts);
+ if(r.status===401){showLogin();throw new Error('আবার লগইন করো')}
  if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'সমস্যা হয়েছে');
  return r.json();
+}
+async function downloadAuthed(url,filename){
+ const r=await fetch(url,{headers:{'Authorization':'Bearer '+authToken}});
+ if(!r.ok)return alert('Download হয় নাই, আবার লগইন করে চেষ্টা করো');
+ const a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());
+ a.download=filename;a.click();URL.revokeObjectURL(a.href);
+}
+function showLogin(){
+ authToken='';currentUser=null;
+ localStorage.removeItem('dokanToken');localStorage.removeItem('dokanUser');
+ $('appLayout').style.display='none';$('bottomNav').style.display='none';
+ $('loginScreen').classList.add('open');loadLoginUsers();
+}
+async function loadLoginUsers(){
+ try{const list=await (await fetch('/api/auth/users')).json();
+  $('loginUser').innerHTML=list.length
+   ?list.map(u=>`<option value="${esc(u.username)}">${esc(u.name)}</option>`).join('')
+   :'<option value="">কোনো ইউজার নাই</option>';
+ }catch{$('loginError').textContent='সার্ভারে যোগাযোগ হচ্ছে না'}
+}
+async function doLogin(e){e.preventDefault();
+ $('loginError').textContent='';$('loginBtn').disabled=true;$('loginBtn').textContent='লগইন হচ্ছে...';
+ try{const r=await fetch('/api/auth/login',{method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({username:$('loginUser').value,password:$('loginPw').value})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||'লগইন হয় নাই');
+  authToken=d.token;currentUser=d.user;
+  localStorage.setItem('dokanToken',authToken);
+  localStorage.setItem('dokanUser',JSON.stringify(currentUser));
+  $('loginPw').value='';await enterApp();
+  toast('✅ স্বাগতম '+currentUser.name);
+ }catch(err){$('loginError').textContent=err.message}
+ $('loginBtn').disabled=false;$('loginBtn').textContent='লগইন করো';
+}
+async function logout(){
+ try{await api('/api/auth/logout',{method:'POST',body:'{}'})}catch{}
+ showLogin();toast('লগআউট হয়েছে');
+}
+async function enterApp(){
+ $('loginScreen').classList.remove('open');
+ $('appLayout').style.display='';$('bottomNav').style.display='';
+ $('whoAmI').textContent=currentUser?(currentUser.name+(currentUser.role==='admin'?' (অ্যাডমিন)':'')):'—';
+ await boot(true);
 }
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2400)}
 function openModal(html){$('modalBox').innerHTML=html;$('modal').classList.add('open')}
@@ -172,7 +239,7 @@ const TABS=[
  ['report','📈','রিপোর্ট','দিন, সপ্তাহ, মাস, বছর'],
  ['cash','💵','ক্যাশ ম্যানেজমেন্ট','নগদ, bKash, Nagad, ব্যাংক'],
  ['settings','⚙️','সেটিংস','দোকানের তথ্য ও ব্যাকআপ'],
- ['admin','🔐','অ্যাডমিন প্যানেল','গরমিল ধরা ও নিয়ন্ত্রণ (পাসওয়ার্ড লাগবে)']];
+ ['admin','🔐','অ্যাডমিন প্যানেল','ইউজার, গরমিল ধরা ও নিয়ন্ত্রণ (শুধু অ্যাডমিন)']];
 function buildNav(){
  const groups=[['প্রধান',['dash','add']],['হিসাব',['income','expense','due','customers']],['ব্যবস্থাপনা',['services','stock','report','cash','settings','admin']]];
  $('sideNav').innerHTML=groups.map(g=>`<div class="navgroup">${g[0]}</div>`+g[1].map(id=>{
@@ -188,7 +255,7 @@ function openMore(){
   +TABS.map(t=>`<button onclick="closeModal();go('${t[0]}')"><span>${t[1]}</span>${t[2]}</button>`).join('')
   +'</div>');
 }
-function go(tab){if(tab==='admin'||currentTab==='admin')adminToken=null;currentTab=tab;const t=TABS.find(x=>x[0]===tab);
+function go(tab){currentTab=tab;const t=TABS.find(x=>x[0]===tab);
  $('pageTitle').textContent=t[2];$('pageSub').textContent=t[3];
  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
  window.scrollTo(0,0);render();
@@ -240,7 +307,7 @@ async function delEntry(id){
   if(!note)return alert('কারণ ছাড়া মোছা যাবে না')}
  else if(!confirm('এন্ট্রি মুছে ফেলবা? (ইতিহাসে থেকে যাবে, অ্যাডমিন ফেরত আনতে পারবে)'))return;
  try{await api('/api/entries/'+id,{method:'DELETE',
-  body:JSON.stringify({note,operator:operatorName})});toast('মুছে গেছে');render()}
+  body:JSON.stringify({note})});toast('মুছে গেছে');render()}
  catch(e){alert(e.message)}}
 function editEntry(e){editId=e.id;go('add');setTimeout(()=>{
  $('fType').value=e.type;fillCats();$('fCat').value=e.category;
@@ -353,9 +420,9 @@ async function vAdd(){
   <div><label>গ্রাহকের নাম</label><input id="fCust" list="custList" placeholder="বাকি থাকলে নাম দাও">
    <datalist id="custList">${custs.map(c=>`<option value="${esc(c.name)}">`).join('')}</datalist></div>
   <div><label>নোট</label><input id="fNote" placeholder="বিবরণ"></div>
-  <div><label>কে হিসাব তুললো (অপারেটর)</label><select id="fOperator">
-   ${(meta.operators||['অপারেটর ১','অপারেটর ২','অপারেটর ৩']).map(o=>
-    `<option ${o===operatorName?'selected':''}>${esc(o)}</option>`).join('')}</select></div>
+  <div><label>হিসাব উঠবে যার নামে</label>
+   <input value="👤 ${esc(currentUser?currentUser.name:'')}" readonly tabindex="-1"
+    style="background:var(--primary-soft);font-weight:600"></div>
   <div style="align-self:end"><button class="btn" id="saveBtn">সেভ করো</button>
    <button class="btn gray hidden" type="button" id="cancelEdit" onclick="editId=null;render()">বাতিল</button></div>
  </form></section>
@@ -372,9 +439,7 @@ async function vAdd(){
  $('entryForm').onsubmit=async e=>{e.preventDefault();
   const body={type:$('fType').value,category:$('fCat').value,amount:$('fAmt').value,
    paidAmount:$('fPaid').value,quantity:$('fQty').value,rate:$('fRate').value,date:$('fDate').value,
-   customerName:$('fCust').value,note:$('fNote').value,paymentMethod:$('fMethod').value,
-   operator:$('fOperator').value};
-  operatorName=$('fOperator').value;localStorage.setItem('operatorName',operatorName);
+   customerName:$('fCust').value,note:$('fNote').value,paymentMethod:$('fMethod').value};
   try{
    if(editId){await api('/api/entries/'+editId,{method:'PUT',body:JSON.stringify(body)});toast('✅ আপডেট হয়েছে');editId=null;go('income')}
    else{const r=await api('/api/entries',{method:'POST',body:JSON.stringify(body)});
@@ -443,7 +508,7 @@ async function loadHistory(){
    <span style="color:var(--muted)">${new Date(h.at).toLocaleString('bn-BD')}</span></div>`).join('')||'<div class="empty">ইতিহাস নাই</div>';
 }
 function exportCsv(){const f=$('from')?$('from').value:'',t=$('to')?$('to').value:'';
- location.href=`/api/export.csv?from=${f}&to=${t}`}
+ downloadAuthed(`/api/export.csv?from=${f}&to=${t}`,'dokan-hishab.csv')}
 
 async function vDue(){return vCustomers(true)}
 async function vCustomers(dueOnly=false){
@@ -493,11 +558,11 @@ function payDue(id,name,due){
  <p style="color:var(--muted)">এই জমা নতুন আয় হিসেবে গোনা হবে না, শুধু বাকি কমবে আর হাতে টাকা বাড়বে।</p>`);
  $('payForm').onsubmit=async e=>{e.preventDefault();
   try{await api(`/api/customers/${id}/pay`,{method:'POST',body:JSON.stringify({
-   amount:$('payAmt').value,paymentMethod:$('payMethod').value,date:$('payDate').value,note:$('payNote').value,operator:operatorName})});
+   amount:$('payAmt').value,paymentMethod:$('payMethod').value,date:$('payDate').value,note:$('payNote').value})});
    closeModal();toast('✅ জমা হয়েছে');render()}catch(err){alert(err.message)}};
 }
 async function addDue(id){const a=prompt('আরো কত টাকা বাকি বাড়লো?');if(!a)return;
- try{await api(`/api/customers/${id}/add-due`,{method:'POST',body:JSON.stringify({amount:a,operator:operatorName})});
+ try{await api(`/api/customers/${id}/add-due`,{method:'POST',body:JSON.stringify({amount:a})});
  toast('✅ বাকি যোগ হয়েছে');render()}catch(e){alert(e.message)}}
 async function delCust(id){if(!confirm('গ্রাহক মুছে ফেলবা?'))return;
  await api('/api/customers/'+id,{method:'DELETE'});render()}
@@ -665,7 +730,7 @@ async function loadReport(custom){
  <td class="red"><b>${bn(c.dueAmount)}</b></td><td>${esc(c.lastDueDate||'—')}</td></tr>`).join('')}</tbody></table></div>`
  :'<div class="empty">কারো বাকি নাই 🎉</div>'}`;
 }
-function exportCsvReport(){location.href=`/api/export.csv?from=${$('rFrom').value}&to=${$('rTo').value}`}
+function exportCsvReport(){downloadAuthed(`/api/export.csv?from=${$('rFrom').value}&to=${$('rTo').value}`,'dokan-hishab.csv')}
 function printReport(){if(!lastReport)return;const d=lastReport,s=d.summary;
  printHtml(`<div style="max-width:760px;margin:auto">
  <h2 style="text-align:center;margin:0">${esc(settings.shopName||'দোকান হিসাব')} — রিপোর্ট</h2>
@@ -718,7 +783,7 @@ async function vCash(){
  </div>`;
  $('closingForm').onsubmit=async e=>{e.preventDefault();
   const c=await api('/api/closings',{method:'POST',body:JSON.stringify({date:$('clDate').value,
-   openingCash:$('clOpen').value,closingCash:$('clClose').value,note:$('clNote').value,operator:operatorName})});
+   openingCash:$('clOpen').value,closingCash:$('clClose').value,note:$('clNote').value})});
   toast(c.difference===0?'✅ হিসাব মিলছে!':'পার্থক্য '+bn(c.difference));render()};
  $('adjForm').onsubmit=async e=>{e.preventDefault();
   await api('/api/cash/adjust',{method:'POST',body:JSON.stringify({date:$('adjDate').value,
@@ -733,38 +798,16 @@ async function delAdj(id){if(!confirm('মুছে ফেলবা?'))return;
 
 <script>
 // ================= ADMIN PANEL UI =================
-async function adminApi(url,opts={}){
- opts.headers={'Content-Type':'application/json','x-app-pin':pin,
-  'x-admin-token':adminToken||'',...(opts.headers||{})};
- const r=await fetch(url,opts);
- if(r.status===401&&url!=='/api/admin/login'){adminToken=null;
-  throw new Error('অ্যাডমিন সেশন শেষ, আবার পাসওয়ার্ড দাও')}
- if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'সমস্যা হয়েছে');
- return r.json();
-}
-async function adminDownload(url,filename){
- const r=await fetch(url,{headers:{'x-app-pin':pin,'x-admin-token':adminToken||''}});
- if(!r.ok)return alert('Download হয় নাই, আবার পাসওয়ার্ড দিয়ে ঢুকো');
- const a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());
- a.download=filename;a.click();URL.revokeObjectURL(a.href);
-}
+async function adminApi(url,opts={}){return api(url,opts)}
+async function adminDownload(url,filename){return downloadAuthed(url,filename)}
 function vAdmin(){
- adminToken=null; // প্রতিবার খুললেই পাসওয়ার্ড
- $('view').innerHTML=`<section style="max-width:440px;margin:24px auto;text-align:center">
-  <div style="font-size:44px">🔐</div><h2>অ্যাডমিন প্যানেল</h2>
-  <p style="color:var(--muted)">গরমিল ধরা, audit log, লক আর backup এখানে।<br>
-  প্রতিবার ঢুকতে পাসওয়ার্ড লাগবে, সেশন ১০ মিনিট।</p>
-  <form id="adminLoginForm">
-   <input id="adminPw" type="password" placeholder="অ্যাডমিন পাসওয়ার্ড" required
-    autocomplete="current-password" style="text-align:center;margin-bottom:12px">
-   <button class="btn" style="width:100%">ঢুকো</button>
-  </form></section>`;
- $('adminLoginForm').onsubmit=async e=>{e.preventDefault();
-  try{const r=await adminApi('/api/admin/login',{method:'POST',
-   body:JSON.stringify({password:$('adminPw').value,operator:operatorName})});
-   adminToken=r.token;toast('✅ অ্যাডমিন সেশন চালু (১০ মিনিট)');loadAdmin();
-  }catch(err){alert(err.message)}};
- setTimeout(()=>{const el=$('adminPw');if(el)el.focus()},80);
+ if(!currentUser||currentUser.role!=='admin'){
+  $('view').innerHTML=`<section style="max-width:440px;margin:24px auto;text-align:center">
+   <div style="font-size:44px">🔒</div><h2>অ্যাডমিন প্যানেল</h2>
+   <p style="color:var(--muted)">এই প্যানেল শুধু অ্যাডমিনের জন্য।<br>
+   তুমি <b>${esc(currentUser?currentUser.name:'')}</b> হিসেবে লগইন আছো।</p></section>`;
+  return;}
+ loadAdmin();
 }
 const sevBadge=s=>s==='high'?'<span class="badge due">🔴 জরুরি</span>'
  :s==='medium'?'<span class="badge partial">🟡 খেয়াল করো</span>'
@@ -776,9 +819,10 @@ const fmtBeforeAfter=h=>{
 async function loadAdmin(date){
  date=date||today();
  let d;try{d=await adminApi('/api/admin/overview?date='+date)}
- catch(e){alert(e.message);return vAdmin()}
+ catch(e){$('view').innerHTML=`<section><div class="empty">⚠️ ${esc(e.message)}</div></section>`;return}
  const c=d.controls;
  const custs=await api('/api/customers?due=1').catch(()=>[]);
+ const userList=await adminApi('/api/admin/users').catch(()=>[]);
  $('view').innerHTML=`
  <div class="cards">
   ${statCard('গরমিল সন্দেহ',num(d.gormilCount)+'টা',d.gormilCount?'red':'green')}
@@ -796,6 +840,32 @@ async function loadAdmin(date){
   :'<div class="empty">🎉 কোনো গরমিল পাওয়া যায় নাই</div>'}
   <p style="color:var(--muted);font-size:13px">এডিট, মোছা, পরিমাণ বদল, পেছনের তারিখ, একই এন্ট্রি বারবার,
   ক্যাশ পার্থক্য, দোকানের সময়ের বাইরের এন্ট্রি, বেশি ছাড়, রেট বদল আর বাকি মাফ এখানে ধরা পড়ে।</p>
+ </section>
+ <section><h2>👤 ইউজার ম্যানেজমেন্ট (লগইন অ্যাকাউন্ট)</h2>
+  <form class="grid" id="userForm">
+   <div><label>ইউজারনেম (ইংরেজি) *</label><input id="uUsername" required placeholder="যেমন rahim"></div>
+   <div><label>নাম (হিসাবে এই নাম উঠবে) *</label><input id="uName" required placeholder="যেমন রহিম"></div>
+   <div><label>পাসওয়ার্ড *</label><input id="uPw" type="password" required placeholder="অন্তত ৪ অক্ষর"></div>
+   <div><label>ভূমিকা</label><select id="uRole">
+    <option value="user">সাধারণ user</option><option value="admin">অ্যাডমিন</option></select></div>
+   <div style="align-self:end"><button class="btn">+ ইউজার তৈরি করো</button></div>
+  </form>
+  <div class="tblwrap" style="margin-top:12px"><table>
+   <thead><tr><th>নাম</th><th>ইউজারনেম</th><th>ভূমিকা</th><th>অবস্থা</th><th>শেষ লগইন</th><th>কাজ</th></tr></thead>
+   <tbody>${userList.map(u=>`<tr><td><b>${esc(u.name)}</b>${u.isEnvAdmin?' 👑':''}</td>
+    <td>${esc(u.username)}</td>
+    <td>${u.role==='admin'?'<span class="badge partial">অ্যাডমিন</span>':'<span class="badge">user</span>'}</td>
+    <td>${u.disabled?'<span class="badge due">বন্ধ</span>':'<span class="badge paid">চালু</span>'}</td>
+    <td>${u.lastLoginAt?new Date(u.lastLoginAt).toLocaleString('bn-BD'):'—'}</td>
+    <td style="white-space:nowrap">${u.isEnvAdmin?'<small style="color:var(--muted)">মালিকের অ্যাকাউন্ট</small>':`
+     <button class="btn small ghost" onclick="editUser('${u.id}','${esc(u.name).replace(/'/g,"\\'")}','${u.role}')">✏️</button>
+     <button class="btn small gray" onclick="resetUserPw('${u.id}','${esc(u.name).replace(/'/g,"\\'")}')">🔑 পাসওয়ার্ড</button>
+     <button class="btn small ${u.disabled?'greenb':'gray'}" onclick="toggleUser('${u.id}',${!u.disabled})">${u.disabled?'চালু করো':'বন্ধ করো'}</button>
+     <button class="btn small red" onclick="deleteUser('${u.id}','${esc(u.name).replace(/'/g,"\\'")}')">🗑️</button>`}
+    </td></tr>`).join('')}
+   </tbody></table></div>
+  <p style="color:var(--muted);font-size:13px">প্রত্যেকে নিজের নাম বেছে নিজের পাসওয়ার্ডে লগইন করবে,
+  হিসাব তার নিজের নামেই উঠবে, অন্যের নামে তোলা যাবে না। বন্ধ করা ইউজার লগইন করতে পারবে না।</p>
  </section>
  <section><h2>👥 অপারেটর অনুযায়ী হিসাব</h2>
   <div class="row"><div><label>তারিখ</label>
@@ -823,13 +893,8 @@ async function loadAdmin(date){
     <input id="ctlOpen" type="number" min="0" max="23" value="${c.shopOpenHour}"></div>
    <div><label>দোকান বন্ধের সময় (ঘণ্টা)</label>
     <input id="ctlClose" type="number" min="1" max="24" value="${c.shopCloseHour}"></div>
-   ${[0,1,2].map(i=>`<div><label>অপারেটর ${num(i+1)} এর নাম</label>
-    <input id="ctlOp${i}" value="${esc((c.operators||[])[i]||'')}"></div>`).join('')}
    <div style="align-self:end"><button class="btn">নিয়ম সেভ করো</button></div>
   </form>
-  <h3>App PIN</h3>
-  <div class="row"><div><input id="adminPin" type="password" placeholder="নতুন PIN (ফাঁকা = PIN বন্ধ)"></div>
-   <div><button class="btn gray" onclick="adminSetPin()">PIN সেভ</button></div></div>
  </section>
  <section><h2>💾 Backup / Restore (শুধু অ্যাডমিন)</h2>
   <p style="color:var(--muted)">শেষ backup: ${d.lastBackupAt?new Date(d.lastBackupAt).toLocaleString('bn-BD'):'কখনো না'}</p>
@@ -871,12 +936,16 @@ async function loadAdmin(date){
    <div><button class="btn gray" onclick="loadAudit()">দেখাও</button></div>
   </div><div id="auditBox" style="margin-top:10px">${auditTable(d.audit)}</div>
  </section>`;
+ $('userForm').onsubmit=async e=>{e.preventDefault();
+  try{await adminApi('/api/admin/users',{method:'POST',body:JSON.stringify({
+   username:$('uUsername').value,name:$('uName').value,password:$('uPw').value,role:$('uRole').value})});
+   toast('✅ ইউজার তৈরি হয়েছে');loadAdmin(date);
+  }catch(err){alert(err.message)}};
  $('controlsForm').onsubmit=async e=>{e.preventDefault();
   try{await adminApi('/api/admin/controls',{method:'PUT',body:JSON.stringify({
    lockEdit:$('ctlLockEdit').checked,lockDelete:$('ctlLockDelete').checked,
    requireDeleteNote:$('ctlDeleteNote').checked,maxDiscountPct:$('ctlMaxDisc').value,
-   shopOpenHour:$('ctlOpen').value,shopCloseHour:$('ctlClose').value,
-   operators:[$('ctlOp0').value,$('ctlOp1').value,$('ctlOp2').value]})});
+   shopOpenHour:$('ctlOpen').value,shopCloseHour:$('ctlClose').value})});
    toast('✅ নিয়ম সেভ হয়েছে');meta=await api('/api/meta');loadAdmin(date);
   }catch(err){alert(err.message)}};
  const wf=$('writeOffForm');
@@ -896,7 +965,7 @@ function auditTable(list){
 }
 async function loadAudit(){
  try{const list=await adminApi('/api/admin/audit?q='+encodeURIComponent($('auditQ').value));
-  $('auditBox').innerHTML=auditTable(list)}catch(e){alert(e.message);vAdmin()}
+  $('auditBox').innerHTML=auditTable(list)}catch(e){alert(e.message)}
 }
 async function adminRestore(id){
  try{await adminApi(`/api/admin/entries/${id}/restore`,{method:'POST',body:'{}'});
@@ -905,18 +974,26 @@ async function adminPermanent(id){
  if(!confirm('স্থায়ীভাবে মুছে ফেলবা? আর ফেরত আনা যাবে না।'))return;
  try{await adminApi(`/api/admin/entries/${id}/permanent`,{method:'DELETE'});
   toast('স্থায়ীভাবে মোছা হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
-async function adminSetPin(){
- try{const r=await adminApi('/api/admin/pin',{method:'POST',
-  body:JSON.stringify({pin:$('adminPin').value})});
-  toast(r.pinSet?'✅ PIN চালু হয়েছে':'PIN বন্ধ হয়েছে')}catch(e){alert(e.message)}}
-async function adminImport(){
- const f=$('adminImportFile').files[0];if(!f)return alert('আগে JSON file বেছে নাও');
- let data;try{data=JSON.parse(await f.text())}catch{return alert('ভুল JSON file')}
- if($('adminImportReplace').checked&&!confirm('আগের সব data মুছে restore করবা?'))return;
- try{const r=await adminApi('/api/import'+($('adminImportReplace').checked?'?replace=1':''),
-  {method:'POST',body:JSON.stringify(data)});
-  toast('✅ Restore হয়েছে: '+num(r.added)+' এন্ট্রি');loadAdmin()}catch(e){alert(e.message)}
-}
+async function editUser(id,name,role){
+ const newName=prompt('নাম (হিসাবে এই নাম উঠবে):',name);if(newName===null)return;
+ const newRole=confirm('অ্যাডমিন বানাবা? OK = অ্যাডমিন, Cancel = সাধারণ user')?'admin':'user';
+ try{await adminApi('/api/admin/users/'+id,{method:'PUT',
+  body:JSON.stringify({name:newName,role:newRole})});
+  toast('✅ ইউজার আপডেট হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
+async function resetUserPw(id,name){
+ const pw=prompt(name+' এর নতুন পাসওয়ার্ড দাও:');if(!pw)return;
+ try{await adminApi('/api/admin/users/'+id+'/reset-password',
+  {method:'POST',body:JSON.stringify({password:pw})});
+  toast('✅ পাসওয়ার্ড বদল হয়েছে')}catch(e){alert(e.message)}}
+async function toggleUser(id,disable){
+ if(disable&&!confirm('এই ইউজার বন্ধ করবা? সে আর লগইন করতে পারবে না।'))return;
+ try{await adminApi('/api/admin/users/'+id,{method:'PUT',
+  body:JSON.stringify({disabled:disable})});
+  toast(disable?'ইউজার বন্ধ হয়েছে':'✅ ইউজার চালু হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
+async function deleteUser(id,name){
+ if(!confirm(name+' এর অ্যাকাউন্ট মুছে ফেলবা? তার পুরনো হিসাব থেকে যাবে।'))return;
+ try{await adminApi('/api/admin/users/'+id,{method:'DELETE'});
+  toast('ইউজার মোছা হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
 </script>
 <script>
 async function vSettings(){
@@ -932,8 +1009,6 @@ async function vSettings(){
   <div><label>তারিখের ফরম্যাট</label><select id="setDateFmt">
    ${['YYYY-MM-DD','DD/MM/YYYY'].map(f=>`<option ${settings.dateFormat===f?'selected':''}>${f}</option>`).join('')}</select></div>
   <div><label>দোকানের লোগো (ছবি)</label><input id="setLogo" type="file" accept="image/*"></div>
-  <div><label>PIN লক ${settings.pinSet?'(চালু আছে)':'(বন্ধ)'} — নতুন PIN দিলে বদলাবে</label>
-   <input id="setPin" type="password" placeholder="PIN"></div>
   <div style="align-self:end"><button class="btn">সেভ করো</button></div>
  </form>
  <div class="row" style="margin-top:12px"><div><button class="btn gray" onclick="toggleDark()">Dark mode চালু/বন্ধ</button></div>
@@ -943,10 +1018,10 @@ async function vSettings(){
  <p style="color:var(--muted)">শেষ backup: ${settings.lastBackupAt?new Date(settings.lastBackupAt).toLocaleString('bn-BD'):'কখনো না'} •
  ডেটা MongoDB Atlas cloud এ থাকে।</p>
  <p>🔒 Backup / Restore এখন শুধু <b>অ্যাডমিন প্যানেল</b> থেকে হয় (পাসওয়ার্ড লাগবে),
- যাতে কেউ হিসাব বদলে ফেলতে না পারে।</p>
+ যাতে কেউ হিসাব বদলে ফেলতে না পারে। ইউজার তৈরি/বন্ধও ওইখান থেকে হয়।</p>
  <div class="row">
   <div><button class="btn" onclick="go('admin')">🔐 অ্যাডমিন প্যানেলে যাও</button></div>
-  <div><button class="btn gray" onclick="location.href='/api/export.csv'">⬇️ CSV / Excel</button></div>
+  <div><button class="btn gray" onclick="downloadAuthed('/api/export.csv','dokan-hishab.csv')">⬇️ CSV / Excel</button></div>
  </div></section>`;
  $('settingsForm').onsubmit=async e=>{e.preventDefault();
   const body={shopName:$('setShop').value,ownerName:$('setOwner').value,phone:$('setPhone').value,
@@ -955,9 +1030,7 @@ async function vSettings(){
   const f=$('setLogo').files[0];
   if(f){if(f.size>150000)return alert('লোগো ১৫০KB এর ছোট দাও');
    body.logo=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)})}
-  if($('setPin').value)body.pin=$('setPin').value;
   await api('/api/settings',{method:'PUT',body:JSON.stringify(body)});
-  if(body.pin){pin=body.pin;localStorage.setItem('appPin',pin)}
   toast('✅ সেটিংস সেভ হয়েছে');await boot(false);render()};
 }
 async function importJson(){
@@ -970,11 +1043,20 @@ async function importJson(){
 }
 async function boot(first=true){
  meta=await api('/api/meta');
+ if(meta.user){currentUser=meta.user;localStorage.setItem('dokanUser',JSON.stringify(currentUser));
+  $('whoAmI').textContent=currentUser.name+(currentUser.role==='admin'?' (অ্যাডমিন)':'')}
  settings=await api('/api/settings').catch(()=>({}));
  $('brandName').textContent=settings.shopName||'দোকান হিসাব';
  $('storage').textContent='ডেটা: '+meta.storage;
  prices=await api('/api/prices').catch(()=>[]);
  if(first){buildNav();go('dash')}
 }
-boot().catch(e=>{$('view').innerHTML='<section><div class="empty">⚠️ '+esc(e.message)+'</div></section>'});
+$('loginForm').onsubmit=doLogin;
+(async()=>{
+ if(authToken){
+  try{const me=await api('/api/auth/me');currentUser=me.user;await enterApp();return}
+  catch{/* session sesh, login dekhaw */}
+ }
+ showLogin();
+})();
 </script></body></html>

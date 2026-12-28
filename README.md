@@ -9,7 +9,9 @@
 - এন্ট্রি যোগ / ঠিক করা / মোছা, তারিখ ও লেখা দিয়ে খোঁজা
 - বাকি খাতা: গ্রাহকের নাম, মোবাইল, বাকি, টাকা জমা নেওয়া, বাকি বাড়ানো
 - দৈনিক/মাসিক রিপোর্ট (তারিখ বেছে), CSV ডাউনলোড (Excel এ খোলে)
-- চাইলে PIN লক (`APP_PIN`)
+- **লগইন সিস্টেম (v5):** প্রথমে login page, নাম বেছে (dropdown) নিজের পাসওয়ার্ড দিয়ে ঢুকতে হয়। হিসাব সবসময় লগইন করা user এর নামেই ওঠে (server থেকে বাধ্যতামূলক), অন্যের নামে তোলা যায় না
+- মালিক/admin: `ADMIN_USERNAME` (default `admin`) + `ADMIN_PASSWORD` env দিয়ে লগইন, admin panel এ আলাদা পাসওয়ার্ড লাগে না। Admin panel থেকে user তৈরি/বদল/বন্ধ/মোছা, পাসওয়ার্ড reset, role (admin/user) দেওয়া যায়
+- User password scrypt hash (salt সহ) হিসেবে থাকে, plain password কোথাও থাকে না; session token signed, ৭ দিন মেয়াদ
 
 ## চালানো
 ```bash
@@ -32,7 +34,7 @@ npm start
 ## Render এ ফ্রি ডিপ্লয় (মোবাইল থেকে ব্যবহারের জন্য)
 1. প্রজেক্টটা GitHub এ তোলো।
 2. https://render.com → New → **Blueprint** → repo বেছে নাও (`render.yaml` নিজে থেকে পড়বে), অথবা New Web Service: Build `npm install`, Start `npm start`।
-3. Environment এ `MONGODB_URI` (Atlas string) আর চাইলে `APP_PIN` বসাও।
+3. Environment এ `MONGODB_URI` (Atlas string), `ADMIN_PASSWORD` (মালিকের পাসওয়ার্ড) আর চাইলে `ADMIN_USERNAME` বসাও।
 4. Deploy হলে Render একটা লিংক দিবে, সেটা মোবাইলে খুললেই অ্যাপ।
 
 ## ফাইল
