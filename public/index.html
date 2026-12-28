@@ -4,43 +4,57 @@
 <title>দোকান হিসাব 🖨️</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
-*{box-sizing:border-box}body{font-family:'Noto Sans Bengali',system-ui,sans-serif;margin:0;background:#f1f5f9;color:#0f172a}
-header{background:linear-gradient(135deg,#14532d,#166534);color:#fff;padding:16px;text-align:center}
+:root{--bg:#f1f5f9;--card:#fff;--text:#0f172a;--muted:#64748b;--border:#e2e8f0;--input:#fff}
+body.dark{--bg:#0f172a;--card:#1e293b;--text:#f1f5f9;--muted:#94a3b8;--border:#334155;--input:#0f172a}
+*{box-sizing:border-box}body{font-family:'Noto Sans Bengali',system-ui,sans-serif;margin:0;background:var(--bg);color:var(--text)}
+header{background:linear-gradient(135deg,#14532d,#166534);color:#fff;padding:16px;text-align:center;position:relative}
 header h1{margin:0;font-size:24px}header small{opacity:.85}
-nav{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:10px;background:#fff;position:sticky;top:0;box-shadow:0 1px 4px #0002;z-index:5}
-nav button{border:0;background:#e2e8f0;padding:9px 14px;border-radius:20px;font-size:15px;cursor:pointer}
+#darkBtn{position:absolute;right:12px;top:12px;background:#ffffff33;color:#fff;border:0;border-radius:20px;padding:7px 12px;cursor:pointer;font-size:16px}
+nav{display:flex;gap:6px;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;padding:10px;background:var(--card);position:sticky;top:0;box-shadow:0 1px 4px #0002;z-index:5}
+nav button{border:0;background:var(--border);color:var(--text);padding:9px 14px;border-radius:20px;font-size:15px;cursor:pointer;white-space:nowrap}
 nav button.active{background:#14532d;color:#fff}
 main{max-width:1000px;margin:auto;padding:14px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.card{background:#fff;border-radius:14px;padding:14px;box-shadow:0 1px 4px #0001}
-.card .lbl{font-size:13px;color:#64748b}.card .val{font-size:24px;font-weight:700}
-.green{color:#15803d}.red{color:#dc2626}.blue{color:#2563eb}
-section{background:#fff;border-radius:14px;padding:16px;margin-top:14px;box-shadow:0 1px 4px #0001}
+.card{background:var(--card);border-radius:14px;padding:14px;box-shadow:0 1px 4px #0001}
+.card .lbl{font-size:13px;color:var(--muted)}.card .val{font-size:24px;font-weight:700}
+.green{color:#16a34a}.red{color:#dc2626}.blue{color:#2563eb}.orange{color:#ea580c}
+section{background:var(--card);border-radius:14px;padding:16px;margin-top:14px;box-shadow:0 1px 4px #0001}
 h2{margin:0 0 12px;font-size:19px}
 form.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px;font-family:inherit}
-label{font-size:13px;color:#475569;display:block;margin-bottom:4px}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--border);border-radius:10px;font-size:15px;font-family:inherit;background:var(--input);color:var(--text)}
+label{font-size:13px;color:var(--muted);display:block;margin-bottom:4px}
 .btn{background:#14532d;color:#fff;border:0;padding:11px 18px;border-radius:10px;font-size:15px;cursor:pointer}
 .btn.gray{background:#475569}.btn.red{background:#dc2626}.btn.small{padding:5px 10px;font-size:13px}
 table{width:100%;border-collapse:collapse;font-size:14px}
-th,td{padding:8px 6px;border-bottom:1px solid #e2e8f0;text-align:left}
-th{background:#f8fafc}
-.tblwrap{overflow-x:auto}
-.hidden{display:none}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
-.row>div{flex:1;min-width:130px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--border);text-align:left}
+.tblwrap{overflow-x:auto}.hidden{display:none}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.row>div{flex:1;min-width:130px}
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#14532d;color:#fff;padding:11px 20px;border-radius:24px;display:none;z-index:99}
+.progress{background:var(--border);border-radius:12px;height:22px;overflow:hidden}
+.progress>div{background:linear-gradient(90deg,#16a34a,#22c55e);height:100%;color:#fff;text-align:center;font-size:13px;line-height:22px;min-width:36px}
+.alert{background:#fef3c7;color:#92400e;border-radius:10px;padding:10px 12px;margin-top:10px}
+body.dark .alert{background:#451a03;color:#fcd34d}
+.pricegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.pricecard{border:2px solid var(--border);border-radius:12px;padding:12px;cursor:pointer;text-align:center}
+.pricecard:hover{border-color:#16a34a}
+@media print{body>*{display:none}#receipt{display:block!important}}
+#receipt{display:none;padding:30px;font-family:'Noto Sans Bengali',sans-serif;color:#000}
 </style></head><body>
-<header><h1>🖨️ দোকান হিসাব</h1><small>কম্পিউটার • প্রিন্ট • ফটোকপি • ছবি • চাকরির আবেদন</small><div id="storage" style="font-size:12px;margin-top:4px"></div></header>
+<header><h1 id="shopTitle">🖨️ দোকান হিসাব</h1><small>কম্পিউটার • প্রিন্ট • ফটোকপি • ছবি • চাকরির আবেদন</small>
+<div id="storage" style="font-size:12px;margin-top:4px"></div>
+<button id="darkBtn" onclick="toggleDark()">🌙</button></header>
 <nav>
 <button data-tab="dash" class="active">ড্যাশবোর্ড</button>
 <button data-tab="add">➕ আয়/খরচ</button>
+<button data-tab="prices">💲 রেট চার্ট</button>
 <button data-tab="list">তালিকা</button>
 <button data-tab="due">বাকি খাতা</button>
+<button data-tab="closing">💵 ক্যাশ ক্লোজিং</button>
+<button data-tab="stock">📦 স্টক</button>
 <button data-tab="report">রিপোর্ট</button>
+<button data-tab="settings">⚙️ সেটিংস</button>
 </nav>
 <main>
-<!-- Dashboard -->
 <div id="tab-dash">
   <div class="cards">
     <div class="card"><div class="lbl">আজকের আয়</div><div class="val green" id="tInc">৳0</div></div>
@@ -50,28 +64,47 @@ th{background:#f8fafc}
     <div class="card"><div class="lbl">এই মাসের খরচ</div><div class="val red" id="mExp">৳0</div></div>
     <div class="card"><div class="lbl">এই মাসের লাভ</div><div class="val blue" id="mProf">৳0</div></div>
     <div class="card"><div class="lbl">মোট বাকি পাওনা</div><div class="val red" id="tDue">৳0</div></div>
+    <div class="card"><div class="lbl">সেরা সার্ভিস (এই মাস)</div><div class="val orange" id="best" style="font-size:17px">—</div></div>
   </div>
+  <section><h2>🎯 এই মাসের টার্গেট</h2>
+    <div class="progress"><div id="goalBar" style="width:0%">0%</div></div>
+    <p id="goalText" style="color:var(--muted)"></p></section>
+  <div id="alerts"></div>
   <section><h2>📊 শেষ ৩০ দিনের আয়-খরচ</h2><canvas id="chart" height="120"></canvas></section>
-  <section><h2>ক্যাটাগরি অনুযায়ী (এই মাস)</h2><div id="byCat"></div></section>
+  <section><h2>📈 মাসিক লাভ (১২ মাস)</h2><canvas id="monthChart" height="120"></canvas></section>
+  <section><h2>🥧 সার্ভিস অনুযায়ী আয় (এই মাস)</h2><canvas id="pieChart" height="160"></canvas></section>
+  <section><h2>🔔 বাকি রিমাইন্ডার</h2><div id="dueRemind"></div></section>
 </div>
 
-<!-- Add entry -->
 <div id="tab-add" class="hidden">
   <section><h2 id="formTitle">➕ নতুন আয় / খরচ যোগ করো</h2>
   <form class="grid" id="entryForm">
     <div><label>ধরন</label><select id="fType"><option value="income">আয়</option><option value="expense">খরচ</option></select></div>
     <div><label>ক্যাটাগরি</label><select id="fCat"></select></div>
-    <div><label>পরিমাণ (৳)</label><input id="fAmt" type="number" min="1" step="any" required placeholder="যেমন ৫০"></div>
+    <div><label>পরিমাণ (কয়টা/পৃষ্ঠা)</label><input id="fQty" type="number" min="0" step="any" placeholder="যেমন ২০"></div>
+    <div><label>রেট (৳)</label><input id="fRate" type="number" min="0" step="any" placeholder="রেট চার্ট থেকে আসবে"></div>
+    <div><label>মোট পরিমাণ (৳) *</label><input id="fAmt" type="number" min="1" step="any" required></div>
     <div><label>তারিখ</label><input id="fDate" type="date" required></div>
-    <div><label>গ্রাহকের নাম (ঐচ্ছিক)</label><input id="fCust" placeholder="নাম"></div>
+    <div><label>গ্রাহকের নাম</label><input id="fCust" list="custList" placeholder="নাম"><datalist id="custList"></datalist></div>
     <div><label>নোট</label><input id="fNote" placeholder="বিবরণ"></div>
     <div style="align-self:end"><button class="btn" type="submit" id="saveBtn">💾 সেভ করো</button>
     <button class="btn gray hidden" type="button" id="cancelEdit">বাতিল</button></div>
   </form></section>
-  <section><h2>⚡ দ্রুত যোগ (এক ক্লিকে)</h2><div class="row" id="quick"></div></section>
+  <section><h2>⚡ রেট চার্ট থেকে দ্রুত যোগ</h2><div class="pricegrid" id="quickPrices"></div></section>
 </div>
 
-<!-- List -->
+<div id="tab-prices" class="hidden">
+  <section><h2>💲 রেট চার্ট / প্রাইস লিস্ট</h2>
+  <form class="grid" id="priceForm">
+    <div><label>সার্ভিসের নাম *</label><input id="pService" required placeholder="যেমন ফটোকপি"></div>
+    <div><label>একক</label><input id="pUnit" value="পৃষ্ঠা"></div>
+    <div><label>রেট (৳)</label><input id="pRate" type="number" min="0" step="any" required></div>
+    <div style="align-self:end"><button class="btn">➕ যোগ করো</button></div>
+  </form>
+  <div class="tblwrap" style="margin-top:12px"><table><thead><tr><th>সার্ভিস</th><th>একক</th><th>রেট</th><th>কাজ</th></tr></thead>
+  <tbody id="priceRows"></tbody></table></div></section>
+</div>
+
 <div id="tab-list" class="hidden">
   <section><h2>📋 সব এন্ট্রি</h2>
     <div class="row">
@@ -79,15 +112,16 @@ th{background:#f8fafc}
       <div><label>থেকে</label><input id="from" type="date"></div>
       <div><label>পর্যন্ত</label><input id="to" type="date"></div>
       <div><label>ধরন</label><select id="typeF"><option value="">সব</option><option value="income">আয়</option><option value="expense">খরচ</option></select></div>
+      <div><label>ক্যাটাগরি</label><select id="catF"><option value="">সব</option></select></div>
       <div><button class="btn" onclick="loadList()">দেখাও</button></div>
       <div><button class="btn gray" onclick="exportCsv()">⬇️ CSV</button></div>
     </div>
-    <div class="tblwrap"><table><thead><tr><th>তারিখ</th><th>ধরন</th><th>ক্যাটাগরি</th><th>পরিমাণ</th><th>গ্রাহক/নোট</th><th></th></tr></thead>
+    <div class="tblwrap"><table><thead><tr><th>তারিখ</th><th>ধরন</th><th>ক্যাটাগরি</th><th>পরিমাণ×রেট</th><th>মোট</th><th>গ্রাহক/নোট</th><th></th></tr></thead>
     <tbody id="entryRows"></tbody></table></div>
   </section>
+  <section><h2>🕐 ঠিক/মোছার ইতিহাস</h2><div id="historyList"></div></section>
 </div>
 
-<!-- Due -->
 <div id="tab-due" class="hidden">
   <section><h2>📒 বাকি খাতা (গ্রাহক)</h2>
   <form class="grid" id="custForm">
@@ -98,11 +132,37 @@ th{background:#f8fafc}
     <div style="align-self:end"><button class="btn">➕ যোগ করো</button></div>
   </form>
   <div style="margin-top:12px"><input id="cq" placeholder="গ্রাহক খুঁজো..." oninput="loadCustomers()"></div>
-  <div class="tblwrap"><table><thead><tr><th>নাম</th><th>মোবাইল</th><th>বাকি</th><th>নোট</th><th>কাজ</th></tr></thead>
+  <div class="tblwrap"><table><thead><tr><th>নাম</th><th>মোবাইল</th><th>বাকি</th><th>শেষ বাকির তারিখ</th><th>কাজ</th></tr></thead>
   <tbody id="custRows"></tbody></table></div></section>
 </div>
 
-<!-- Report -->
+<div id="tab-closing" class="hidden">
+  <section><h2>💵 দৈনিক ক্যাশ ক্লোজিং</h2>
+  <form class="grid" id="closingForm">
+    <div><label>তারিখ</label><input id="clDate" type="date" required></div>
+    <div><label>শুরুর ক্যাশ (৳)</label><input id="clOpen" type="number" step="any" value="0"></div>
+    <div><label>গুনে পাওয়া ক্যাশ (৳)</label><input id="clClose" type="number" step="any" required></div>
+    <div><label>নোট</label><input id="clNote"></div>
+    <div style="align-self:end"><button class="btn">✅ ক্লোজিং করো</button></div>
+  </form>
+  <p style="color:var(--muted)">হিসাব: শুরুর ক্যাশ + আজকের আয় − খরচ = থাকার কথা। গুনে পাওয়ার সাথে পার্থক্য দেখাবে।</p>
+  <div class="tblwrap"><table><thead><tr><th>তারিখ</th><th>শুরু</th><th>আয়</th><th>খরচ</th><th>থাকার কথা</th><th>গুনে পাওয়া</th><th>পার্থক্য</th><th></th></tr></thead>
+  <tbody id="closingRows"></tbody></table></div></section>
+</div>
+
+<div id="tab-stock" class="hidden">
+  <section><h2>📦 স্টক (কাগজ / কালি / টোনার)</h2>
+  <form class="grid" id="stockForm">
+    <div><label>জিনিসের নাম *</label><input id="sName" required placeholder="যেমন A4 কাগজ"></div>
+    <div><label>একক</label><input id="sUnit" value="রিম"></div>
+    <div><label>পরিমাণ</label><input id="sQty" type="number" step="any" value="0"></div>
+    <div><label>কম হলে সতর্ক (সীমা)</label><input id="sLow" type="number" step="any" value="1"></div>
+    <div style="align-self:end"><button class="btn">➕ যোগ করো</button></div>
+  </form>
+  <div class="tblwrap" style="margin-top:12px"><table><thead><tr><th>নাম</th><th>পরিমাণ</th><th>সতর্ক সীমা</th><th>অবস্থা</th><th>কাজ</th></tr></thead>
+  <tbody id="stockRows"></tbody></table></div></section>
+</div>
+
 <div id="tab-report" class="hidden">
   <section><h2>📅 রিপোর্ট</h2>
     <div class="row">
@@ -110,7 +170,7 @@ th{background:#f8fafc}
       <div><label>পর্যন্ত</label><input id="rTo" type="date"></div>
       <div><button class="btn" onclick="loadReport()">রিপোর্ট দেখাও</button></div>
       <div><button class="btn gray" onclick="monthReport()">এই মাস</button></div>
-      <div><button class="btn gray" onclick="exportCsv(true)">⬇️ CSV ডাউনলোড</button></div>
+      <div><button class="btn gray" onclick="exportCsv(true)">⬇️ CSV</button></div>
     </div>
     <div class="cards" style="margin-top:14px">
       <div class="card"><div class="lbl">মোট আয়</div><div class="val green" id="rInc">৳0</div></div>
@@ -121,84 +181,183 @@ th{background:#f8fafc}
     <tbody id="reportRows"></tbody></table></div>
   </section>
 </div>
+
+<div id="tab-settings" class="hidden">
+  <section><h2>⚙️ সেটিংস</h2>
+    <form class="grid" id="settingsForm">
+      <div><label>দোকানের নাম</label><input id="setShop"></div>
+      <div><label>মাসিক টার্গেট (৳)</label><input id="setGoal" type="number" min="0"></div>
+      <div><label>PIN লক (খালি রাখলে বন্ধ)</label><input id="setPin" type="password" placeholder="নতুন PIN দিলে চালু হবে"></div>
+      <div style="align-self:end"><button class="btn">💾 সেভ করো</button></div>
+    </form>
+    <div class="row" style="margin-top:14px">
+      <div><button class="btn gray" onclick="toggleDark()">🌙 Dark mode চালু/বন্ধ</button></div>
+    </div>
+  </section>
+  <section><h2>💾 Backup / Restore</h2>
+    <div class="row">
+      <div><button class="btn" onclick="location.href='/api/backup.json'">⬇️ JSON Backup</button></div>
+      <div><button class="btn gray" onclick="exportCsv()">⬇️ CSV Export</button></div>
+      <div><label>JSON Import</label><input type="file" id="importFile" accept=".json"></div>
+      <div><label><input type="checkbox" id="importReplace" style="width:auto"> আগের data মুছে import</label></div>
+      <div><button class="btn" onclick="importJson()">⬆️ Import করো</button></div>
+    </div>
+  </section>
+</div>
 </main>
+<div id="receipt"></div>
 <div id="toast"></div>
 <script>
 const $=id=>document.getElementById(id);
 const bn=n=>'৳'+Number(n||0).toLocaleString('bn-BD');
 const today=()=>new Date().toISOString().slice(0,10);
-let meta={incomeCats:[],expenseCats:[]}, editId=null, chart=null;
+let meta={incomeCats:[],expenseCats:[]}, editId=null, charts={}, prices=[];
 let pin=localStorage.getItem('appPin')||'';
+if(localStorage.getItem('dark')==='1')document.body.classList.add('dark');
+function toggleDark(){document.body.classList.toggle('dark');
+  localStorage.setItem('dark',document.body.classList.contains('dark')?'1':'0');loadDash()}
 async function api(url,opts={}){
   opts.headers={'Content-Type':'application/json','x-app-pin':pin,...(opts.headers||{})};
   let r=await fetch(url,opts);
-  if(r.status===401){ pin=prompt('PIN দাও:')||''; localStorage.setItem('appPin',pin);
-    opts.headers['x-app-pin']=pin; r=await fetch(url,opts); }
-  if(!r.ok) throw new Error((await r.json().catch(()=>({}))).error||'সমস্যা হয়েছে');
+  if(r.status===401){pin=prompt('PIN দাও:')||'';localStorage.setItem('appPin',pin);
+    opts.headers['x-app-pin']=pin;r=await fetch(url,opts)}
+  if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'সমস্যা হয়েছে');
   return r.json();
 }
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2200)}
+const tabs=['dash','add','prices','list','due','closing','stock','report','settings'];
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));b.classList.add('active');
-  ['dash','add','list','due','report'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==b.dataset.tab));
-  if(b.dataset.tab==='dash')loadDash(); if(b.dataset.tab==='list')loadList();
-  if(b.dataset.tab==='due')loadCustomers(); if(b.dataset.tab==='report')monthReport();
+  tabs.forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==b.dataset.tab));
+  const t=b.dataset.tab;
+  if(t==='dash')loadDash(); if(t==='list'){loadList();loadHistory()} if(t==='due')loadCustomers();
+  if(t==='report')monthReport(); if(t==='prices')loadPrices(); if(t==='closing')loadClosings();
+  if(t==='stock')loadStock(); if(t==='settings')loadSettings();
 });
 function fillCats(){const cats=$('fType').value==='income'?meta.incomeCats:meta.expenseCats;
-  $('fCat').innerHTML=cats.map(c=>`<option>${c}</option>`).join('')}
-$('fType').onchange=fillCats;
+  $('fCat').innerHTML=cats.map(c=>`<option>${c}</option>`).join('');applyRate()}
+function applyRate(){const p=prices.find(x=>x.service===$('fCat').value);
+  if(p&&$('fType').value==='income'){$('fRate').value=p.rate;calcAmt()}}
+function calcAmt(){const q=Number($('fQty').value),r=Number($('fRate').value);
+  if(q>0&&r>0)$('fAmt').value=q*r}
+$('fType').onchange=fillCats;$('fCat').onchange=applyRate;
+$('fQty').oninput=calcAmt;$('fRate').oninput=calcAmt;
 async function loadDash(){
   const d=await api('/api/dashboard');
   $('storage').textContent='ডেটা: '+d.storage;
   $('tInc').textContent=bn(d.today.income);$('tExp').textContent=bn(d.today.expense);$('tProf').textContent=bn(d.today.profit);
   $('mInc').textContent=bn(d.month.income);$('mExp').textContent=bn(d.month.expense);$('mProf').textContent=bn(d.month.profit);
   $('tDue').textContent=bn(d.totalDue);
-  $('byCat').innerHTML=Object.entries(d.month.byCat).sort((a,b)=>b[1]-a[1])
-    .map(([k,v])=>`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #eee"><span>${k}</span><b class="${v>=0?'green':'red'}">${bn(Math.abs(v))}</b></div>`).join('')||'এই মাসে কোনো এন্ট্রি নাই';
-  if(chart)chart.destroy();
-  chart=new Chart($('chart'),{type:'bar',data:{labels:d.last30.map(x=>x.date.slice(5)),
+  $('best').textContent=d.bestService?d.bestService.name+' '+bn(d.bestService.amount):'—';
+  $('goalBar').style.width=d.goalProgress+'%';$('goalBar').textContent=d.goalProgress+'%';
+  $('goalText').textContent='টার্গেট '+bn(d.goal)+' • এই মাসে আয় '+bn(d.month.income)+' • বাকি '+bn(Math.max(0,d.goal-d.month.income));
+  let alerts='';
+  if(d.lowStock&&d.lowStock.length)alerts+='<div class="alert">⚠️ স্টক কম: '+d.lowStock.map(s=>s.name+' ('+s.quantity+' '+s.unit+')').join(', ')+'</div>';
+  $('alerts').innerHTML=alerts;
+  $('dueRemind').innerHTML=(d.dueReminders||[]).map(c=>
+    `<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border)">
+     <span><b>${c.name}</b> ${c.phone?'📱 '+c.phone:''} ${c.lastDueDate?'• '+c.lastDueDate:''}</span>
+     <b class="red">${bn(c.dueAmount)}</b></div>`).join('')||'কারো বাকি নাই 🎉';
+  Object.values(charts).forEach(c=>c.destroy());charts={};
+  charts.bar=new Chart($('chart'),{type:'bar',data:{labels:d.last30.map(x=>x.date.slice(5)),
     datasets:[{label:'আয়',data:d.last30.map(x=>x.income),backgroundColor:'#16a34a'},
               {label:'খরচ',data:d.last30.map(x=>x.expense),backgroundColor:'#dc2626'}]},
     options:{responsive:true,scales:{x:{ticks:{maxTicksLimit:10}}}}});
+  charts.month=new Chart($('monthChart'),{type:'line',data:{labels:d.months.map(x=>x.month),
+    datasets:[{label:'লাভ',data:d.months.map(x=>x.profit),borderColor:'#2563eb',backgroundColor:'#2563eb33',fill:true,tension:.3},
+              {label:'আয়',data:d.months.map(x=>x.income),borderColor:'#16a34a',tension:.3}]},
+    options:{responsive:true}});
+  const cats=Object.entries(d.catIncome||{});
+  charts.pie=new Chart($('pieChart'),{type:'doughnut',data:{labels:cats.map(x=>x[0]),
+    datasets:[{data:cats.map(x=>x[1]),backgroundColor:['#16a34a','#2563eb','#ea580c','#9333ea','#dc2626','#0891b2','#ca8a04','#db2777','#65a30d','#475569']}]},
+    options:{responsive:true}});
 }
 $('entryForm').onsubmit=async e=>{e.preventDefault();
   const body={type:$('fType').value,category:$('fCat').value,amount:$('fAmt').value,
-    date:$('fDate').value,customerName:$('fCust').value,note:$('fNote').value};
+    quantity:$('fQty').value,rate:$('fRate').value,date:$('fDate').value,
+    customerName:$('fCust').value,note:$('fNote').value};
   try{
-    if(editId){await api('/api/entries/'+editId,{method:'PUT',body:JSON.stringify(body)});toast('✅ আপডেট হয়েছে');cancelEditFn();}
-    else{await api('/api/entries',{method:'POST',body:JSON.stringify(body)});toast('✅ সেভ হয়েছে');}
-    $('fAmt').value='';$('fNote').value='';$('fCust').value='';loadDash();
+    if(editId){await api('/api/entries/'+editId,{method:'PUT',body:JSON.stringify(body)});toast('✅ আপডেট হয়েছে');cancelEditFn()}
+    else{await api('/api/entries',{method:'POST',body:JSON.stringify(body)});toast('✅ সেভ হয়েছে')}
+    $('fAmt').value='';$('fQty').value='';$('fNote').value='';$('fCust').value='';loadDash();
   }catch(err){alert(err.message)}
 };
-function cancelEditFn(){editId=null;$('formTitle').textContent='➕ নতুন আয় / খরচ যোগ করো';$('saveBtn').textContent='💾 সেভ করো';$('cancelEdit').classList.add('hidden')}
+function cancelEditFn(){editId=null;$('formTitle').textContent='➕ নতুন আয় / খরচ যোগ করো';
+  $('saveBtn').textContent='💾 সেভ করো';$('cancelEdit').classList.add('hidden')}
 $('cancelEdit').onclick=cancelEditFn;
+async function loadPrices(){
+  prices=await api('/api/prices');
+  $('priceRows').innerHTML=prices.map(p=>`<tr><td><b>${p.service}</b></td><td>${p.unit||''}</td>
+    <td><b>${bn(p.rate)}</b></td><td style="white-space:nowrap">
+    <button class="btn small gray" onclick="editPrice('${p.id}')">✏️ রেট</button>
+    <button class="btn small red" onclick="delPrice('${p.id}')">🗑️</button></td></tr>`).join('')
+    ||'<tr><td colspan="4">রেট নাই</td></tr>';
+  $('quickPrices').innerHTML=prices.map(p=>
+    `<div class="pricecard" onclick="quickAdd('${p.service.replace(/'/g,"\\'")}',${p.rate})">
+     <b>${p.service}</b><br><span class="green" style="font-size:19px">${bn(p.rate)}</span> / ${p.unit||'টা'}</div>`).join('');
+}
+function quickAdd(cat,rate){$('fType').value='income';fillCats();
+  if(![...$('fCat').options].some(o=>o.value===cat))$('fCat').innerHTML+=`<option>${cat}</option>`;
+  $('fCat').value=cat;$('fRate').value=rate;$('fQty').value=1;calcAmt();$('fQty').focus();$('fQty').select()}
+$('priceForm').onsubmit=async e=>{e.preventDefault();
+  await api('/api/prices',{method:'POST',body:JSON.stringify({service:$('pService').value,unit:$('pUnit').value,rate:$('pRate').value})});
+  e.target.reset();$('pUnit').value='পৃষ্ঠা';toast('✅ রেট যোগ হয়েছে');loadPrices()};
+async function editPrice(id){const p=prices.find(x=>x.id===id);const r=prompt(p.service+' এর নতুন রেট (৳):',p.rate);
+  if(r===null)return;await api('/api/prices/'+id,{method:'PUT',body:JSON.stringify({...p,rate:r})});
+  toast('✅ রেট আপডেট');loadPrices()}
+async function delPrice(id){if(!confirm('রেট মুছে ফেলবা?'))return;
+  await api('/api/prices/'+id,{method:'DELETE'});loadPrices()}
 async function loadList(){
-  const p=new URLSearchParams({q:$('q').value,from:$('from').value,to:$('to').value,type:$('typeF').value});
+  const p=new URLSearchParams({q:$('q').value,from:$('from').value,to:$('to').value,type:$('typeF').value,category:$('catF').value});
   const list=await api('/api/entries?'+p);
   $('entryRows').innerHTML=list.map(e=>`<tr><td>${e.date}</td>
     <td class="${e.type==='income'?'green':'red'}">${e.type==='income'?'আয়':'খরচ'}</td>
-    <td>${e.category}</td><td><b>${bn(e.amount)}</b></td>
-    <td>${[e.customerName,e.note].filter(Boolean).join(' — ')}</td>
-    <td style="white-space:nowrap"><button class="btn small gray" onclick='editEntry(${JSON.stringify(e)})'>✏️</button>
+    <td>${e.category}</td><td>${e.quantity?e.quantity+' × '+bn(e.rate):'—'}</td>
+    <td><b>${bn(e.amount)}</b></td><td>${[e.customerName,e.note].filter(Boolean).join(' — ')}</td>
+    <td style="white-space:nowrap">
+    <button class="btn small gray" onclick='printReceipt(${JSON.stringify(e)})' title="রসিদ">🧾</button>
+    <button class="btn small gray" onclick='editEntry(${JSON.stringify(e)})'>✏️</button>
     <button class="btn small red" onclick="delEntry('${e.id}')">🗑️</button></td></tr>`).join('')
-    ||'<tr><td colspan="6">কোনো এন্ট্রি নাই</td></tr>';
+    ||'<tr><td colspan="7">কোনো এন্ট্রি নাই</td></tr>';
+}
+function printReceipt(e){
+  $('receipt').innerHTML=`<div style="max-width:420px;margin:auto;border:2px solid #14532d;padding:24px;text-align:center">
+    <h2 style="margin:0">🖨️ ${$('shopTitle').textContent.replace('🖨️ ','')}</h2>
+    <p>কম্পিউটার • প্রিন্ট • ফটোকপি • ছবি</p><hr>
+    <p style="text-align:left">তারিখ: ${e.date}<br>গ্রাহক: ${e.customerName||'—'}<br>
+    সার্ভিস: ${e.category}<br>${e.quantity?'পরিমাণ: '+e.quantity+' × '+bn(e.rate)+'<br>':''}
+    ${e.note?'নোট: '+e.note+'<br>':''}</p><hr>
+    <h3>মোট: ${bn(e.amount)}</h3><p>ধন্যবাদ! আবার আসবেন 🙏</p></div>`;
+  window.print();
 }
 function editEntry(e){editId=e.id;$('fType').value=e.type;fillCats();$('fCat').value=e.category;
-  $('fAmt').value=e.amount;$('fDate').value=e.date;$('fCust').value=e.customerName||'';$('fNote').value=e.note||'';
-  $('formTitle').textContent='✏️ এন্ট্রি ঠিক করো';$('saveBtn').textContent='আপডেট করো';$('cancelEdit').classList.remove('hidden');
-  document.querySelector('[data-tab=add]').click();}
-async function delEntry(id){if(!confirm('মুছে ফেলবা?'))return;await api('/api/entries/'+id,{method:'DELETE'});toast('মুছে গেছে');loadList();loadDash()}
+  $('fQty').value=e.quantity||'';$('fRate').value=e.rate||'';$('fAmt').value=e.amount;
+  $('fDate').value=e.date;$('fCust').value=e.customerName||'';$('fNote').value=e.note||'';
+  $('formTitle').textContent='✏️ এন্ট্রি ঠিক করো';$('saveBtn').textContent='আপডেট করো';
+  $('cancelEdit').classList.remove('hidden');document.querySelector('[data-tab=add]').click()}
+async function delEntry(id){if(!confirm('মুছে ফেলবা?'))return;
+  await api('/api/entries/'+id,{method:'DELETE'});toast('মুছে গেছে');loadList();loadHistory();loadDash()}
+async function loadHistory(){
+  const list=await api('/api/history');
+  $('historyList').innerHTML=list.slice(0,30).map(h=>
+    `<div style="padding:6px 0;border-bottom:1px solid var(--border)">
+     <b>${h.action}</b> ${h.detail||''} <span style="color:var(--muted)">${new Date(h.at).toLocaleString('bn-BD')}</span></div>`).join('')
+    ||'কোনো ইতিহাস নাই';
+}
 function exportCsv(report){
-  const from=report?$('rFrom').value:$('from').value, to=report?$('rTo').value:$('to').value;
+  const from=report?$('rFrom').value:$('from').value,to=report?$('rTo').value:$('to').value;
   location.href=`/api/export.csv?from=${from}&to=${to}`;
 }
 $('custForm').onsubmit=async e=>{e.preventDefault();
   await api('/api/customers',{method:'POST',body:JSON.stringify({name:$('cName').value,phone:$('cPhone').value,dueAmount:$('cDue').value,note:$('cNote').value})});
-  e.target.reset();$('cDue').value=0;toast('✅ গ্রাহক যোগ হয়েছে');loadCustomers();loadDash();};
+  e.target.reset();$('cDue').value=0;toast('✅ গ্রাহক যোগ হয়েছে');loadCustomers();loadDash()};
 async function loadCustomers(){
   const list=await api('/api/customers?q='+encodeURIComponent($('cq').value));
-  $('custRows').innerHTML=list.map(c=>`<tr><td><b>${c.name}</b></td><td>${c.phone||''}</td>
-    <td class="${c.dueAmount>0?'red':'green'}"><b>${bn(c.dueAmount)}</b></td><td>${c.note||''}</td>
+  $('custList').innerHTML=list.map(c=>`<option value="${c.name}">`).join('');
+  $('custRows').innerHTML=list.map(c=>`<tr><td><b>${c.name}</b></td>
+    <td>${c.phone?`<a href="tel:${c.phone}">${c.phone}</a>`:''}</td>
+    <td class="${c.dueAmount>0?'red':'green'}"><b>${bn(c.dueAmount)}</b></td>
+    <td>${c.lastDueDate||'—'}${c.note?' • '+c.note:''}</td>
     <td style="white-space:nowrap">
     <button class="btn small" onclick="payDue('${c.id}')">💵 জমা</button>
     <button class="btn small gray" onclick="addDue('${c.id}')">➕ বাকি</button>
@@ -206,10 +365,50 @@ async function loadCustomers(){
     ||'<tr><td colspan="5">কোনো গ্রাহক নাই</td></tr>';
 }
 async function payDue(id){const a=prompt('কত টাকা জমা দিলো?');if(!a)return;
-  await api(`/api/customers/${id}/pay`,{method:'POST',body:JSON.stringify({amount:a})});toast('✅ জমা হয়েছে');loadCustomers();loadDash()}
+  await api(`/api/customers/${id}/pay`,{method:'POST',body:JSON.stringify({amount:a})});
+  toast('✅ জমা হয়েছে, আয়ে যোগ হইছে');loadCustomers();loadDash()}
 async function addDue(id){const a=prompt('আরো কত টাকা বাকি বাড়লো?');if(!a)return;
-  await api(`/api/customers/${id}/add-due`,{method:'POST',body:JSON.stringify({amount:a})});toast('✅ বাকি যোগ হয়েছে');loadCustomers();loadDash()}
-async function delCust(id){if(!confirm('গ্রাহক মুছে ফেলবা?'))return;await api('/api/customers/'+id,{method:'DELETE'});loadCustomers();loadDash()}
+  await api(`/api/customers/${id}/add-due`,{method:'POST',body:JSON.stringify({amount:a})});
+  toast('✅ বাকি যোগ হয়েছে');loadCustomers();loadDash()}
+async function delCust(id){if(!confirm('গ্রাহক মুছে ফেলবা?'))return;
+  await api('/api/customers/'+id,{method:'DELETE'});loadCustomers();loadDash()}
+$('closingForm').onsubmit=async e=>{e.preventDefault();
+  const c=await api('/api/closings',{method:'POST',body:JSON.stringify({
+    date:$('clDate').value,openingCash:$('clOpen').value,closingCash:$('clClose').value,note:$('clNote').value})});
+  toast(c.difference===0?'✅ হিসাব মিলছে!':'পার্থক্য '+bn(c.difference));loadClosings()};
+async function loadClosings(){
+  const list=await api('/api/closings');
+  $('closingRows').innerHTML=list.map(c=>`<tr><td>${c.date}</td><td>${bn(c.openingCash)}</td>
+    <td class="green">${bn(c.incomeCash)}</td><td class="red">${bn(c.expenseCash)}</td>
+    <td>${bn(c.expectedCash)}</td><td><b>${bn(c.closingCash)}</b></td>
+    <td class="${c.difference===0?'green':'red'}"><b>${c.difference>0?'+':''}${bn(c.difference)}</b></td>
+    <td><button class="btn small red" onclick="delClosing('${c.id}')">🗑️</button></td></tr>`).join('')
+    ||'<tr><td colspan="8">কোনো ক্লোজিং নাই</td></tr>';
+}
+async function delClosing(id){if(!confirm('মুছে ফেলবা?'))return;
+  await api('/api/closings/'+id,{method:'DELETE'});loadClosings()}
+$('stockForm').onsubmit=async e=>{e.preventDefault();
+  await api('/api/stock',{method:'POST',body:JSON.stringify({name:$('sName').value,unit:$('sUnit').value,quantity:$('sQty').value,lowLimit:$('sLow').value})});
+  e.target.reset();$('sUnit').value='রিম';$('sQty').value=0;$('sLow').value=1;
+  toast('✅ স্টক যোগ হয়েছে');loadStock();loadDash()};
+async function loadStock(){
+  const list=await api('/api/stock');
+  $('stockRows').innerHTML=list.map(s=>{const low=(s.quantity||0)<=(s.lowLimit||0);
+    return `<tr><td><b>${s.name}</b></td><td><b>${s.quantity}</b> ${s.unit||''}</td>
+    <td>${s.lowLimit}</td><td class="${low?'red':'green'}">${low?'⚠️ কম আছে':'✅ ঠিক আছে'}</td>
+    <td style="white-space:nowrap">
+    <button class="btn small" onclick="adjustStock('${s.id}',1)">➕</button>
+    <button class="btn small gray" onclick="adjustStock('${s.id}',-1)">➖</button>
+    <button class="btn small gray" onclick="setStock('${s.id}',${s.quantity})">✏️</button>
+    <button class="btn small red" onclick="delStock('${s.id}')">🗑️</button></td></tr>`}).join('')
+    ||'<tr><td colspan="5">স্টক খালি, কাগজ/কালি যোগ করো</td></tr>';
+}
+async function adjustStock(id,d){await api(`/api/stock/${id}/adjust`,{method:'POST',body:JSON.stringify({delta:d})});loadStock();loadDash()}
+async function setStock(id,cur){const q=prompt('নতুন পরিমাণ:',cur);if(q===null)return;
+  const list=await api('/api/stock');const s=list.find(x=>x.id===id);
+  await api('/api/stock/'+id,{method:'PUT',body:JSON.stringify({...s,quantity:q})});loadStock();loadDash()}
+async function delStock(id){if(!confirm('মুছে ফেলবা?'))return;
+  await api('/api/stock/'+id,{method:'DELETE'});loadStock();loadDash()}
 async function loadReport(){
   const d=await api(`/api/report?from=${$('rFrom').value}&to=${$('rTo').value}`);
   $('rInc').textContent=bn(d.summary.income);$('rExp').textContent=bn(d.summary.expense);$('rProf').textContent=bn(d.summary.profit);
@@ -218,11 +417,29 @@ async function loadReport(){
     ||'<tr><td colspan="4">এই সময়ে কোনো এন্ট্রি নাই</td></tr>';
 }
 function monthReport(){const t=today();$('rFrom').value=t.slice(0,8)+'01';$('rTo').value=t;loadReport()}
+async function loadSettings(){
+  const s=await api('/api/settings');
+  $('setShop').value=s.shopName;$('setGoal').value=s.monthlyGoal;
+  $('shopTitle').textContent='🖨️ '+s.shopName;
+}
+$('settingsForm').onsubmit=async e=>{e.preventDefault();
+  const body={shopName:$('setShop').value,monthlyGoal:$('setGoal').value};
+  if($('setPin').value)body.pin=$('setPin').value;
+  await api('/api/settings',{method:'PUT',body:JSON.stringify(body)});
+  if(body.pin){pin=body.pin;localStorage.setItem('appPin',pin)}
+  $('setPin').value='';toast('✅ সেটিংস সেভ হয়েছে');loadSettings();loadDash()};
+async function importJson(){
+  const f=$('importFile').files[0];if(!f)return alert('আগে JSON file বেছে নাও');
+  const data=JSON.parse(await f.text());
+  const r=await api('/api/import'+($('importReplace').checked?'?replace=1':''),
+    {method:'POST',body:JSON.stringify(data)});
+  toast('✅ Import হয়েছে: '+r.added+' এন্ট্রি');loadDash();
+}
 (async()=>{
-  meta=await api('/api/meta');fillCats();$('fDate').value=today();
-  $('quick').innerHTML=meta.incomeCats.slice(0,6).map(c=>
-    `<div><button class="btn gray" style="width:100%" onclick="quickAdd('${c}')">${c}</button></div>`).join('');
-  loadDash();
+  meta=await api('/api/meta');
+  $('catF').innerHTML='<option value="">সব</option>'+[...meta.incomeCats,...meta.expenseCats].map(c=>`<option>${c}</option>`).join('');
+  await loadPrices();fillCats();
+  $('fDate').value=today();$('clDate').value=today();
+  await loadSettings();await loadCustomers();loadDash();
 })();
-function quickAdd(cat){$('fType').value='income';fillCats();$('fCat').value=cat;$('fAmt').focus()}
 </script></body></html>
