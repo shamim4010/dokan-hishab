@@ -64,3 +64,13 @@ Accounting rule: customer due payment is cash collection only, never new revenue
 Recurring expenses (idempotent per month), inventory in/out + valuation + supplier,
 reports daily/weekly/monthly/yearly + P&L + due + service, CSV/Excel + print/PDF,
 cash by method + closing + adjustments, shop profile/logo, PIN, backup/restore v3.
+
+
+## v4 — Admin Panel (🔐)
+- মেনুতে **অ্যাডমিন প্যানেল**: প্রতিবার খুললেই পাসওয়ার্ড চায়, সেশন ১০ মিনিট (token memory-তে, localStorage-এ না)।
+- পাসওয়ার্ড code-এ নাই: Render dashboard-এ environment variable `ADMIN_PASSWORD` সেট করতে হবে। সেট না থাকলে APP PIN দিয়ে ঢোকা যায়, তাও না থাকলে প্যানেল বন্ধ থাকে।
+- **গরমিল ধরা**: এডিট/মোছা এন্ট্রি, পরিমাণ বদল (আগে→পরে), পেছনের/ভবিষ্যতের তারিখ, একই এন্ট্রি বারবার, ক্যাশ ক্লোজিং পার্থক্য, দোকানের সময়ের বাইরের এন্ট্রি (ঢাকা সময়), বেশি ছাড়, রেট বদল, বাকি মাফ/manual বাকি বদল।
+- **Audit log**: কে (অপারেটর), কী, কখন, আগের/পরের মান; CSV export।
+- **Controls**: এডিট লক, ডিলিট লক, মোছায় কারণ বাধ্যতামূলক, সর্বোচ্চ ছাড় %, দোকানের সময়, ৩ অপারেটরের নাম, PIN বদল।
+- মোছা এন্ট্রি restore / স্থায়ী মোছা, বাকি মাফ (write-off) শুধু অ্যাডমিন; Backup/Restore-ও এখন শুধু অ্যাডমিন প্যানেল থেকে।
+- এন্ট্রি ফর্মে অপারেটর বেছে নিতে হয় (মনে থাকে), অ্যাডমিনে অপারেটর অনুযায়ী দিনের হিসাব দেখা যায়।

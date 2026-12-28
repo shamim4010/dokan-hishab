@@ -145,6 +145,8 @@ const today=()=>new Date().toISOString().slice(0,10);
 let meta={incomeCats:[],expenseCats:[],paymentMethods:['নগদ','bKash','Nagad','ব্যাংক','অন্যান্য']};
 let settings={},prices=[],charts={},editId=null,currentTab='dash';
 let pin=localStorage.getItem('appPin')||'';
+let operatorName=localStorage.getItem('operatorName')||'';
+let adminToken=null; // memory only, cleared every time admin panel is opened/left
 if(localStorage.getItem('dark')==='1')document.body.classList.add('dark');
 function toggleDark(){document.body.classList.toggle('dark');localStorage.setItem('dark',document.body.classList.contains('dark')?'1':'0');render()}
 async function api(url,opts={}){
@@ -169,9 +171,10 @@ const TABS=[
  ['stock','📦','স্টক ও ইনভেন্টরি','কাগজ, কালি, টোনার'],
  ['report','📈','রিপোর্ট','দিন, সপ্তাহ, মাস, বছর'],
  ['cash','💵','ক্যাশ ম্যানেজমেন্ট','নগদ, bKash, Nagad, ব্যাংক'],
- ['settings','⚙️','সেটিংস','দোকানের তথ্য ও ব্যাকআপ']];
+ ['settings','⚙️','সেটিংস','দোকানের তথ্য ও ব্যাকআপ'],
+ ['admin','🔐','অ্যাডমিন প্যানেল','গরমিল ধরা ও নিয়ন্ত্রণ (পাসওয়ার্ড লাগবে)']];
 function buildNav(){
- const groups=[['প্রধান',['dash','add']],['হিসাব',['income','expense','due','customers']],['ব্যবস্থাপনা',['services','stock','report','cash','settings']]];
+ const groups=[['প্রধান',['dash','add']],['হিসাব',['income','expense','due','customers']],['ব্যবস্থাপনা',['services','stock','report','cash','settings','admin']]];
  $('sideNav').innerHTML=groups.map(g=>`<div class="navgroup">${g[0]}</div>`+g[1].map(id=>{
   const t=TABS.find(x=>x[0]===id);
   return `<button data-tab="${t[0]}" onclick="go('${t[0]}')"><span>${t[1]}</span>${t[2]}</button>`}).join('')).join('');
@@ -185,7 +188,7 @@ function openMore(){
   +TABS.map(t=>`<button onclick="closeModal();go('${t[0]}')"><span>${t[1]}</span>${t[2]}</button>`).join('')
   +'</div>');
 }
-function go(tab){currentTab=tab;const t=TABS.find(x=>x[0]===tab);
+function go(tab){if(tab==='admin'||currentTab==='admin')adminToken=null;currentTab=tab;const t=TABS.find(x=>x[0]===tab);
  $('pageTitle').textContent=t[2];$('pageSub').textContent=t[3];
  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
  window.scrollTo(0,0);render();
@@ -194,7 +197,7 @@ function render(){
  Object.values(charts).forEach(c=>c.destroy());charts={};
  $('view').innerHTML='<div class="cards"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>';
  const fn={dash:vDash,add:vAdd,income:()=>vList('income'),expense:()=>vList('expense'),
-  due:vDue,customers:vCustomers,services:vServices,stock:vStock,report:vReport,cash:vCash,settings:vSettings}[currentTab];
+  due:vDue,customers:vCustomers,services:vServices,stock:vStock,report:vReport,cash:vCash,settings:vSettings,admin:vAdmin}[currentTab];
  Promise.resolve(fn()).catch(e=>{$('view').innerHTML=`<section><div class="empty">⚠️ ${esc(e.message)}</div></section>`});
 }
 const statCard=(lbl,val,cls='navy')=>`<div class="card"><div class="lbl">${lbl}</div><div class="val ${cls}">${val}</div></div>`;
@@ -207,7 +210,8 @@ function entryRow(e,actions=true){
  <td>${esc(e.category)}<br><small>${esc(e.paymentMethod||'নগদ')}</small></td>
  <td>${e.quantity?num(e.quantity)+' × '+bn(e.rate):'—'}</td>
  <td><b>${bn(e.amount)}</b>${paid<e.amount?`<br><small>জমা ${bn(paid)} • বাকি ${bn(e.amount-paid)}</small>`:''}</td>
- <td>${statusBadge(e)}<br><small>${esc([e.customerName,e.note].filter(Boolean).join(' — '))}</small></td>
+ <td>${statusBadge(e)}<br><small>${esc([e.customerName,e.note].filter(Boolean).join(' — '))}</small>
+ ${e.operator?`<br><small style="color:var(--muted)">👤 ${esc(e.operator)}${e.editedCount?' • ✏️ '+num(e.editedCount)+' বার বদল':''}</small>`:''}</td>
  ${actions?`<td style="white-space:nowrap">
   <button class="btn small ghost" onclick='printReceipt(${JSON.stringify(e).replace(/'/g,"\\'")})' title="রসিদ">🧾</button>
   <button class="btn small ghost" onclick='editEntry(${JSON.stringify(e).replace(/'/g,"\\'")})'>✏️</button>
@@ -230,8 +234,14 @@ function printReceipt(e){
   <h3>মোট: ${bn(e.amount)} &nbsp; জমা: ${bn(paid)} &nbsp; বাকি: ${bn(e.amount-paid)}</h3>
   <p>ধন্যবাদ! আবার আসবেন 🙏</p></div>`);
 }
-async function delEntry(id){if(!confirm('এন্ট্রি মুছে ফেলবা? (ইতিহাসে থেকে যাবে)'))return;
- await api('/api/entries/'+id,{method:'DELETE'});toast('মুছে গেছে');render()}
+async function delEntry(id){
+ let note='';
+ if(meta.requireDeleteNote){note=prompt('মোছার কারণ লিখো (অ্যাডমিন নিয়ম):')||'';
+  if(!note)return alert('কারণ ছাড়া মোছা যাবে না')}
+ else if(!confirm('এন্ট্রি মুছে ফেলবা? (ইতিহাসে থেকে যাবে, অ্যাডমিন ফেরত আনতে পারবে)'))return;
+ try{await api('/api/entries/'+id,{method:'DELETE',
+  body:JSON.stringify({note,operator:operatorName})});toast('মুছে গেছে');render()}
+ catch(e){alert(e.message)}}
 function editEntry(e){editId=e.id;go('add');setTimeout(()=>{
  $('fType').value=e.type;fillCats();$('fCat').value=e.category;
  $('fQty').value=e.quantity||'';$('fRate').value=e.rate||'';$('fAmt').value=e.amount;
@@ -343,6 +353,9 @@ async function vAdd(){
   <div><label>গ্রাহকের নাম</label><input id="fCust" list="custList" placeholder="বাকি থাকলে নাম দাও">
    <datalist id="custList">${custs.map(c=>`<option value="${esc(c.name)}">`).join('')}</datalist></div>
   <div><label>নোট</label><input id="fNote" placeholder="বিবরণ"></div>
+  <div><label>কে হিসাব তুললো (অপারেটর)</label><select id="fOperator">
+   ${(meta.operators||['অপারেটর ১','অপারেটর ২','অপারেটর ৩']).map(o=>
+    `<option ${o===operatorName?'selected':''}>${esc(o)}</option>`).join('')}</select></div>
   <div style="align-self:end"><button class="btn" id="saveBtn">সেভ করো</button>
    <button class="btn gray hidden" type="button" id="cancelEdit" onclick="editId=null;render()">বাতিল</button></div>
  </form></section>
@@ -359,7 +372,9 @@ async function vAdd(){
  $('entryForm').onsubmit=async e=>{e.preventDefault();
   const body={type:$('fType').value,category:$('fCat').value,amount:$('fAmt').value,
    paidAmount:$('fPaid').value,quantity:$('fQty').value,rate:$('fRate').value,date:$('fDate').value,
-   customerName:$('fCust').value,note:$('fNote').value,paymentMethod:$('fMethod').value};
+   customerName:$('fCust').value,note:$('fNote').value,paymentMethod:$('fMethod').value,
+   operator:$('fOperator').value};
+  operatorName=$('fOperator').value;localStorage.setItem('operatorName',operatorName);
   try{
    if(editId){await api('/api/entries/'+editId,{method:'PUT',body:JSON.stringify(body)});toast('✅ আপডেট হয়েছে');editId=null;go('income')}
    else{const r=await api('/api/entries',{method:'POST',body:JSON.stringify(body)});
@@ -478,11 +493,11 @@ function payDue(id,name,due){
  <p style="color:var(--muted)">এই জমা নতুন আয় হিসেবে গোনা হবে না, শুধু বাকি কমবে আর হাতে টাকা বাড়বে।</p>`);
  $('payForm').onsubmit=async e=>{e.preventDefault();
   try{await api(`/api/customers/${id}/pay`,{method:'POST',body:JSON.stringify({
-   amount:$('payAmt').value,paymentMethod:$('payMethod').value,date:$('payDate').value,note:$('payNote').value})});
+   amount:$('payAmt').value,paymentMethod:$('payMethod').value,date:$('payDate').value,note:$('payNote').value,operator:operatorName})});
    closeModal();toast('✅ জমা হয়েছে');render()}catch(err){alert(err.message)}};
 }
 async function addDue(id){const a=prompt('আরো কত টাকা বাকি বাড়লো?');if(!a)return;
- try{await api(`/api/customers/${id}/add-due`,{method:'POST',body:JSON.stringify({amount:a})});
+ try{await api(`/api/customers/${id}/add-due`,{method:'POST',body:JSON.stringify({amount:a,operator:operatorName})});
  toast('✅ বাকি যোগ হয়েছে');render()}catch(e){alert(e.message)}}
 async function delCust(id){if(!confirm('গ্রাহক মুছে ফেলবা?'))return;
  await api('/api/customers/'+id,{method:'DELETE'});render()}
@@ -703,7 +718,7 @@ async function vCash(){
  </div>`;
  $('closingForm').onsubmit=async e=>{e.preventDefault();
   const c=await api('/api/closings',{method:'POST',body:JSON.stringify({date:$('clDate').value,
-   openingCash:$('clOpen').value,closingCash:$('clClose').value,note:$('clNote').value})});
+   openingCash:$('clOpen').value,closingCash:$('clClose').value,note:$('clNote').value,operator:operatorName})});
   toast(c.difference===0?'✅ হিসাব মিলছে!':'পার্থক্য '+bn(c.difference));render()};
  $('adjForm').onsubmit=async e=>{e.preventDefault();
   await api('/api/cash/adjust',{method:'POST',body:JSON.stringify({date:$('adjDate').value,
@@ -714,6 +729,194 @@ async function delClosing(id){if(!confirm('মুছে ফেলবা?'))retur
  await api('/api/closings/'+id,{method:'DELETE'});render()}
 async function delAdj(id){if(!confirm('মুছে ফেলবা?'))return;
  await api('/api/cash/adjust/'+id,{method:'DELETE'});render()}
+</script>
+
+<script>
+// ================= ADMIN PANEL UI =================
+async function adminApi(url,opts={}){
+ opts.headers={'Content-Type':'application/json','x-app-pin':pin,
+  'x-admin-token':adminToken||'',...(opts.headers||{})};
+ const r=await fetch(url,opts);
+ if(r.status===401&&url!=='/api/admin/login'){adminToken=null;
+  throw new Error('অ্যাডমিন সেশন শেষ, আবার পাসওয়ার্ড দাও')}
+ if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'সমস্যা হয়েছে');
+ return r.json();
+}
+async function adminDownload(url,filename){
+ const r=await fetch(url,{headers:{'x-app-pin':pin,'x-admin-token':adminToken||''}});
+ if(!r.ok)return alert('Download হয় নাই, আবার পাসওয়ার্ড দিয়ে ঢুকো');
+ const a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());
+ a.download=filename;a.click();URL.revokeObjectURL(a.href);
+}
+function vAdmin(){
+ adminToken=null; // প্রতিবার খুললেই পাসওয়ার্ড
+ $('view').innerHTML=`<section style="max-width:440px;margin:24px auto;text-align:center">
+  <div style="font-size:44px">🔐</div><h2>অ্যাডমিন প্যানেল</h2>
+  <p style="color:var(--muted)">গরমিল ধরা, audit log, লক আর backup এখানে।<br>
+  প্রতিবার ঢুকতে পাসওয়ার্ড লাগবে, সেশন ১০ মিনিট।</p>
+  <form id="adminLoginForm">
+   <input id="adminPw" type="password" placeholder="অ্যাডমিন পাসওয়ার্ড" required
+    autocomplete="current-password" style="text-align:center;margin-bottom:12px">
+   <button class="btn" style="width:100%">ঢুকো</button>
+  </form></section>`;
+ $('adminLoginForm').onsubmit=async e=>{e.preventDefault();
+  try{const r=await adminApi('/api/admin/login',{method:'POST',
+   body:JSON.stringify({password:$('adminPw').value,operator:operatorName})});
+   adminToken=r.token;toast('✅ অ্যাডমিন সেশন চালু (১০ মিনিট)');loadAdmin();
+  }catch(err){alert(err.message)}};
+ setTimeout(()=>{const el=$('adminPw');if(el)el.focus()},80);
+}
+const sevBadge=s=>s==='high'?'<span class="badge due">🔴 জরুরি</span>'
+ :s==='medium'?'<span class="badge partial">🟡 খেয়াল করো</span>'
+ :'<span class="badge">⚪ সাধারণ</span>';
+const fmtBeforeAfter=h=>{
+ const f=o=>o?esc([o.category,o.amount!==undefined?'৳'+o.amount:'',
+  o.dueAmount!==undefined?'বাকি ৳'+o.dueAmount:'',o.date||''].filter(Boolean).join(' ')):'';
+ return(h.before||h.after)?`<br><small style="color:var(--muted)">${f(h.before)} → ${f(h.after)}</small>`:''};
+async function loadAdmin(date){
+ date=date||today();
+ let d;try{d=await adminApi('/api/admin/overview?date='+date)}
+ catch(e){alert(e.message);return vAdmin()}
+ const c=d.controls;
+ const custs=await api('/api/customers?due=1').catch(()=>[]);
+ $('view').innerHTML=`
+ <div class="cards">
+  ${statCard('গরমিল সন্দেহ',num(d.gormilCount)+'টা',d.gormilCount?'red':'green')}
+  ${statCard('জরুরি গরমিল',num(d.gormilHigh)+'টা','red')}
+  ${statCard('মোছা এন্ট্রি',num(d.deletedCount)+'টা','amber')}
+  ${statCard('এডিট লক / ডিলিট লক',(c.lockEdit?'🔒':'🔓')+' / '+(c.lockDelete?'🔒':'🔓'))}
+ </div>
+ <section><h2>⚠️ গরমিল ধরা (সন্দেহজনক হিসাব)</h2>
+  ${d.gormil.length?`<div class="tblwrap"><table>
+   <thead><tr><th>গুরুত্ব</th><th>বিষয়</th><th>বিবরণ</th><th>কে</th><th>তারিখ</th></tr></thead>
+   <tbody>${d.gormil.map(g=>`<tr><td>${sevBadge(g.severity)}</td>
+    <td><b>${esc(g.title)}</b>${g.txnId?'<br><small>'+esc(g.txnId)+'</small>':''}</td>
+    <td>${esc(g.detail)}</td><td>${esc(g.operator||'—')}</td><td>${esc(g.date||'')}</td></tr>`).join('')}
+   </tbody></table></div>`
+  :'<div class="empty">🎉 কোনো গরমিল পাওয়া যায় নাই</div>'}
+  <p style="color:var(--muted);font-size:13px">এডিট, মোছা, পরিমাণ বদল, পেছনের তারিখ, একই এন্ট্রি বারবার,
+  ক্যাশ পার্থক্য, দোকানের সময়ের বাইরের এন্ট্রি, বেশি ছাড়, রেট বদল আর বাকি মাফ এখানে ধরা পড়ে।</p>
+ </section>
+ <section><h2>👥 অপারেটর অনুযায়ী হিসাব</h2>
+  <div class="row"><div><label>তারিখ</label>
+   <input id="opDate" type="date" value="${date}"></div>
+   <div><button class="btn gray" onclick="loadAdmin($('opDate').value)">দেখাও</button></div></div>
+  <div class="tblwrap" style="margin-top:10px"><table>
+   <thead><tr><th>অপারেটর</th><th>এন্ট্রি</th><th>বিক্রি</th><th>হাতে পাওয়া</th><th>খরচ</th><th>লাভ</th><th>এডিট করা</th></tr></thead>
+   <tbody>${d.operators.map(o=>`<tr><td><b>${esc(o.operator)}</b></td><td>${num(o.entries)}</td>
+    <td class="green">${bn(o.sales)}</td><td>${bn(o.collected)}</td><td class="red">${bn(o.expense)}</td>
+    <td><b>${bn(o.profit)}</b></td><td>${o.edited?'✏️ '+num(o.edited):'—'}</td></tr>`).join('')}
+   </tbody></table></div>
+ </section>
+ <div class="grid2">
+ <section><h2>🔒 নিয়ন্ত্রণ (Controls)</h2>
+  <form class="grid" id="controlsForm">
+   <div><label><input type="checkbox" id="ctlLockEdit" style="width:auto" ${c.lockEdit?'checked':''}>
+    এডিট লক (সাধারণ user বদলাতে পারবে না)</label></div>
+   <div><label><input type="checkbox" id="ctlLockDelete" style="width:auto" ${c.lockDelete?'checked':''}>
+    ডিলিট লক (সাধারণ user মুছতে পারবে না)</label></div>
+   <div><label><input type="checkbox" id="ctlDeleteNote" style="width:auto" ${c.requireDeleteNote?'checked':''}>
+    মোছার সময় কারণ লিখতে হবে</label></div>
+   <div><label>সর্বোচ্চ ছাড় (%)</label>
+    <input id="ctlMaxDisc" type="number" min="0" max="100" value="${c.maxDiscountPct}"></div>
+   <div><label>দোকান খোলার সময় (ঘণ্টা)</label>
+    <input id="ctlOpen" type="number" min="0" max="23" value="${c.shopOpenHour}"></div>
+   <div><label>দোকান বন্ধের সময় (ঘণ্টা)</label>
+    <input id="ctlClose" type="number" min="1" max="24" value="${c.shopCloseHour}"></div>
+   ${[0,1,2].map(i=>`<div><label>অপারেটর ${num(i+1)} এর নাম</label>
+    <input id="ctlOp${i}" value="${esc((c.operators||[])[i]||'')}"></div>`).join('')}
+   <div style="align-self:end"><button class="btn">নিয়ম সেভ করো</button></div>
+  </form>
+  <h3>App PIN</h3>
+  <div class="row"><div><input id="adminPin" type="password" placeholder="নতুন PIN (ফাঁকা = PIN বন্ধ)"></div>
+   <div><button class="btn gray" onclick="adminSetPin()">PIN সেভ</button></div></div>
+ </section>
+ <section><h2>💾 Backup / Restore (শুধু অ্যাডমিন)</h2>
+  <p style="color:var(--muted)">শেষ backup: ${d.lastBackupAt?new Date(d.lastBackupAt).toLocaleString('bn-BD'):'কখনো না'}</p>
+  <div class="row">
+   <div><button class="btn" onclick="adminDownload('/api/backup.json','dokan-hishab-backup.json')">⬇️ JSON Backup</button></div>
+   <div><button class="btn gray" onclick="adminDownload('/api/admin/audit.csv','audit-log.csv')">⬇️ Audit CSV</button></div>
+  </div>
+  <div style="margin-top:14px"><label>JSON Restore</label>
+   <input type="file" id="adminImportFile" accept=".json"></div>
+  <label style="margin-top:8px"><input type="checkbox" id="adminImportReplace" style="width:auto">
+   আগের data মুছে restore</label>
+  <div style="margin-top:8px"><button class="btn" onclick="adminImport()">⬆️ Restore করো</button></div>
+  <h3>বাকি মাফ (Write-off)</h3>
+  ${custs.length?`<form class="grid" id="writeOffForm">
+   <div><label>গ্রাহক</label><select id="woCust">
+    ${custs.map(x=>`<option value="${x.id}">${esc(x.name)} — বাকি ${bn(x.dueAmount)}</option>`).join('')}</select></div>
+   <div><label>মাফের পরিমাণ (৳)</label><input id="woAmt" type="number" min="0.01" step="any" required></div>
+   <div><label>কারণ *</label><input id="woNote" required placeholder="যেমন ভুলে বেশি বাকি উঠেছিল"></div>
+   <div style="align-self:end"><button class="btn red">বাকি মাফ করো</button></div></form>`
+  :'<div class="empty">কারো বাকি নাই</div>'}
+ </section>
+ </div>
+ <section><h2>🗑️ মোছা এন্ট্রি (ফেরত আনা / স্থায়ী মোছা)</h2>
+  ${d.deleted.length?`<div class="tblwrap"><table>
+   <thead><tr><th>তারিখ</th><th>ক্যাটাগরি</th><th>পরিমাণ</th><th>কে মুছেছে</th><th>কারণ</th><th>কাজ</th></tr></thead>
+   <tbody>${d.deleted.map(e=>`<tr><td>${e.date}<br><small>${esc(e.txnId||'')}</small></td>
+    <td>${esc(e.category)}<br><small>${esc(e.customerName||'')}</small></td>
+    <td><b>${bn(e.amount)}</b></td><td>${esc(e.deletedBy||e.operator||'—')}</td>
+    <td>${esc(e.deleteNote||'—')}</td>
+    <td style="white-space:nowrap">
+     <button class="btn small greenb" onclick="adminRestore('${e.id}')">↩️ ফেরত আনো</button>
+     <button class="btn small red" onclick="adminPermanent('${e.id}')">স্থায়ী মোছা</button></td></tr>`).join('')}
+   </tbody></table></div>`
+  :'<div class="empty">মোছা এন্ট্রি নাই</div>'}
+ </section>
+ <section><h2>📜 Audit Log (কে, কী, কখন)</h2>
+  <div class="row">
+   <div><label>খুঁজো</label><input id="auditQ" placeholder="নাম, কাজ, ক্যাটাগরি..."></div>
+   <div><button class="btn gray" onclick="loadAudit()">দেখাও</button></div>
+  </div><div id="auditBox" style="margin-top:10px">${auditTable(d.audit)}</div>
+ </section>`;
+ $('controlsForm').onsubmit=async e=>{e.preventDefault();
+  try{await adminApi('/api/admin/controls',{method:'PUT',body:JSON.stringify({
+   lockEdit:$('ctlLockEdit').checked,lockDelete:$('ctlLockDelete').checked,
+   requireDeleteNote:$('ctlDeleteNote').checked,maxDiscountPct:$('ctlMaxDisc').value,
+   shopOpenHour:$('ctlOpen').value,shopCloseHour:$('ctlClose').value,
+   operators:[$('ctlOp0').value,$('ctlOp1').value,$('ctlOp2').value]})});
+   toast('✅ নিয়ম সেভ হয়েছে');meta=await api('/api/meta');loadAdmin(date);
+  }catch(err){alert(err.message)}};
+ const wf=$('writeOffForm');
+ if(wf)wf.onsubmit=async e=>{e.preventDefault();
+  if(!confirm('সত্যিই বাকি মাফ করবা? Audit log এ থেকে যাবে।'))return;
+  try{await adminApi(`/api/admin/customers/${$('woCust').value}/write-off`,
+   {method:'POST',body:JSON.stringify({amount:$('woAmt').value,note:$('woNote').value})});
+   toast('✅ বাকি মাফ হয়েছে');loadAdmin(date)}catch(err){alert(err.message)}};
+}
+function auditTable(list){
+ return list.length?`<div class="tblwrap"><table>
+  <thead><tr><th>সময়</th><th>কে</th><th>কাজ</th><th>বিবরণ</th></tr></thead>
+  <tbody>${list.map(h=>`<tr><td style="white-space:nowrap">${new Date(h.at).toLocaleString('bn-BD')}</td>
+   <td>${esc(h.operator||'—')}</td><td><b>${esc(h.action)}</b><br><small>${esc(h.entity||'')}</small></td>
+   <td>${esc(h.detail||'')}${fmtBeforeAfter(h)}</td></tr>`).join('')}
+  </tbody></table></div>`:'<div class="empty">Audit log খালি</div>';
+}
+async function loadAudit(){
+ try{const list=await adminApi('/api/admin/audit?q='+encodeURIComponent($('auditQ').value));
+  $('auditBox').innerHTML=auditTable(list)}catch(e){alert(e.message);vAdmin()}
+}
+async function adminRestore(id){
+ try{await adminApi(`/api/admin/entries/${id}/restore`,{method:'POST',body:'{}'});
+  toast('✅ এন্ট্রি ফেরত এসেছে');loadAdmin()}catch(e){alert(e.message)}}
+async function adminPermanent(id){
+ if(!confirm('স্থায়ীভাবে মুছে ফেলবা? আর ফেরত আনা যাবে না।'))return;
+ try{await adminApi(`/api/admin/entries/${id}/permanent`,{method:'DELETE'});
+  toast('স্থায়ীভাবে মোছা হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
+async function adminSetPin(){
+ try{const r=await adminApi('/api/admin/pin',{method:'POST',
+  body:JSON.stringify({pin:$('adminPin').value})});
+  toast(r.pinSet?'✅ PIN চালু হয়েছে':'PIN বন্ধ হয়েছে')}catch(e){alert(e.message)}}
+async function adminImport(){
+ const f=$('adminImportFile').files[0];if(!f)return alert('আগে JSON file বেছে নাও');
+ let data;try{data=JSON.parse(await f.text())}catch{return alert('ভুল JSON file')}
+ if($('adminImportReplace').checked&&!confirm('আগের সব data মুছে restore করবা?'))return;
+ try{const r=await adminApi('/api/import'+($('adminImportReplace').checked?'?replace=1':''),
+  {method:'POST',body:JSON.stringify(data)});
+  toast('✅ Restore হয়েছে: '+num(r.added)+' এন্ট্রি');loadAdmin()}catch(e){alert(e.message)}
+}
 </script>
 <script>
 async function vSettings(){
@@ -739,12 +942,11 @@ async function vSettings(){
  <section><h2>Backup / Restore</h2>
  <p style="color:var(--muted)">শেষ backup: ${settings.lastBackupAt?new Date(settings.lastBackupAt).toLocaleString('bn-BD'):'কখনো না'} •
  ডেটা MongoDB Atlas cloud এ থাকে।</p>
+ <p>🔒 Backup / Restore এখন শুধু <b>অ্যাডমিন প্যানেল</b> থেকে হয় (পাসওয়ার্ড লাগবে),
+ যাতে কেউ হিসাব বদলে ফেলতে না পারে।</p>
  <div class="row">
-  <div><button class="btn" onclick="location.href='/api/backup.json'">⬇️ JSON Backup</button></div>
+  <div><button class="btn" onclick="go('admin')">🔐 অ্যাডমিন প্যানেলে যাও</button></div>
   <div><button class="btn gray" onclick="location.href='/api/export.csv'">⬇️ CSV / Excel</button></div>
-  <div><label>JSON Restore</label><input type="file" id="importFile" accept=".json"></div>
-  <div><label><input type="checkbox" id="importReplace" style="width:auto"> আগের data মুছে restore</label></div>
-  <div><button class="btn" onclick="importJson()">⬆️ Restore করো</button></div>
  </div></section>`;
  $('settingsForm').onsubmit=async e=>{e.preventDefault();
   const body={shopName:$('setShop').value,ownerName:$('setOwner').value,phone:$('setPhone').value,
