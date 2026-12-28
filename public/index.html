@@ -2,6 +2,13 @@
 <html lang="bn"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>দোকান হিসাব — Premium Shop Accounting</title>
+<meta name="theme-color" content="#172554">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon.svg">
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
@@ -127,9 +134,23 @@ details.more[open]>summary::after{content:'⌃'}
  body.dark .bottomnav button.active{color:#BFDBFE}
 }
 @media(max-width:480px){form.grid{grid-template-columns:1fr}.topbar .btn{padding:9px 13px}}
+.pw-wrap{position:relative}
+.pw-wrap input{padding-right:48px}
+.pw-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;cursor:pointer;font-size:19px;padding:6px 8px;border-radius:9px;color:var(--muted);line-height:1}
+.pw-eye:hover{background:var(--bg)}
+#offlineBar{display:none;position:fixed;top:0;left:0;right:0;z-index:120;background:#B45309;color:#fff;text-align:center;padding:9px 14px;font-size:14px;font-weight:600}
+#offlineBar.show{display:block}
+#loginScreen{background:linear-gradient(160deg,var(--primary-soft),var(--bg) 55%)}
+.loginbox{border-radius:26px;padding:40px 32px}
+.loginbox .logo{width:76px;height:76px;margin:0 auto;display:flex;align-items:center;justify-content:center;font-size:40px;background:var(--primary-soft);border-radius:22px}
+.summary-text{white-space:pre-wrap;background:var(--bg);border:1px solid var(--border);border-radius:13px;padding:14px 16px;font-size:14.5px;line-height:1.7}
+.snaprow{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.snaprow:last-child{border-bottom:0}
+.kbd{background:var(--bg);border:1px solid var(--border);border-bottom-width:2px;border-radius:6px;padding:0 6px;font-size:12px}
 @media print{body>*{display:none!important}#printArea{display:block!important}}
 #printArea{display:none;padding:24px;color:#000;font-family:'Hind Siliguri',sans-serif}
 </style></head><body>
+<div id="offlineBar">📴 ইন্টারনেট নাই, হিসাব সেভ হবে না। সংযোগ ফিরলে আবার চেষ্টা করো।</div>
 <div id="loginScreen"><div class="loginbox">
  <div class="logo">🖨️</div><h1 id="loginShop">দোকান হিসাব</h1>
  <p>নিজের নাম বেছে পাসওয়ার্ড দিয়ে লগইন করো।<br>হিসাব তোমার নামেই উঠবে।</p>
@@ -137,7 +158,8 @@ details.more[open]>summary::after{content:'⌃'}
   <label>কে লগইন করছো?</label>
   <select id="loginUser" required></select>
   <label>পাসওয়ার্ড</label>
-  <input id="loginPw" type="password" placeholder="পাসওয়ার্ড" required autocomplete="current-password">
+  <div class="pw-wrap"><input id="loginPw" type="password" placeholder="পাসওয়ার্ড" required autocomplete="current-password">
+   <button type="button" class="pw-eye" onclick="togglePw('loginPw',this)" aria-label="পাসওয়ার্ড দেখাও/লুকাও" title="পাসওয়ার্ড দেখাও">👁️</button></div>
   <button class="btn" id="loginBtn">লগইন করো</button>
   <div id="loginError"></div>
  </form></div></div>
@@ -149,7 +171,9 @@ details.more[open]>summary::after{content:'⌃'}
 </aside>
 <main>
  <div class="topbar"><div><h1 id="pageTitle">ড্যাশবোর্ড</h1><small id="pageSub">আজকের ব্যবসার সারসংক্ষেপ</small></div>
- <div class="row" style="flex:0"><button class="iconbtn" onclick="toggleDark()" title="Dark mode">🌙</button>
+ <div class="row" style="flex:0"><button class="iconbtn" onclick="openSearch()" title="খুঁজো (Ctrl+K)">🔍</button>
+ <button class="iconbtn hidden" id="installBtn" onclick="installApp()" title="App install করো">📲 Install</button>
+ <button class="iconbtn" onclick="toggleDark()" title="Dark mode">🌙</button>
  <button class="btn" onclick="go('add')">+ নতুন হিসাব</button>
  <div class="userbox">👤 <b id="whoAmI">—</b>
   <button class="btn small gray" onclick="logout()">লগআউট</button></div></div></div>
@@ -227,6 +251,53 @@ function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';set
 function openModal(html){$('modalBox').innerHTML=html;$('modal').classList.add('open')}
 function closeModal(){$('modal').classList.remove('open')}
 $('modal').onclick=e=>{if(e.target===$('modal'))closeModal()};
+function togglePw(id,btn){const i=$(id);if(!i)return;
+ const show=i.type==='password';i.type=show?'text':'password';
+ if(btn){btn.textContent=show?'🙈':'👁️';btn.title=show?'পাসওয়ার্ড লুকাও':'পাসওয়ার্ড দেখাও'}
+ i.focus();}
+const pwField=(id,ph='পাসওয়ার্ড',extra='')=>
+ `<div class="pw-wrap"><input id="${id}" type="password" placeholder="${ph}" ${extra}>
+  <button type="button" class="pw-eye" onclick="togglePw('${id}',this)" aria-label="পাসওয়ার্ড দেখাও/লুকাও" title="পাসওয়ার্ড দেখাও">👁️</button></div>`;
+// offline notice
+function updateOnline(){$('offlineBar').classList.toggle('show',!navigator.onLine)}
+window.addEventListener('online',()=>{updateOnline();toast('✅ ইন্টারনেট ফিরেছে')});
+window.addEventListener('offline',updateOnline);
+// PWA install
+let deferredInstall=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;
+ const b=$('installBtn');if(b)b.classList.remove('hidden')});
+async function installApp(){if(!deferredInstall)return toast('Browser menu থেকে "Add to Home screen" দাও');
+ deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;
+ const b=$('installBtn');if(b)b.classList.add('hidden')}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+// quick search + shortcuts
+function openSearch(){
+ openModal(`<h2>🔍 খুঁজো</h2>
+  <input id="searchQ" placeholder="গ্রাহক, সার্ভিস, নোট, টাকার পরিমাণ..." autocomplete="off">
+  <div id="searchBox" style="margin-top:12px"><div class="empty">অন্তত ২ অক্ষর লিখো</div></div>
+  <p style="color:var(--muted);font-size:13px">Shortcut: <span class="kbd">Ctrl</span>+<span class="kbd">K</span> খুঁজো,
+  <span class="kbd">N</span> নতুন হিসাব</p>`);
+ const inp=$('searchQ');inp.focus();
+ let timer;inp.oninput=()=>{clearTimeout(timer);timer=setTimeout(async()=>{
+  const q=inp.value.trim();if(q.length<2)return;
+  try{const d=await api('/api/search?q='+encodeURIComponent(q));
+   $('searchBox').innerHTML=
+    (d.customers.length?'<h3>👥 গ্রাহক</h3>'+d.customers.map(c=>
+     `<div class="snaprow"><span><b>${esc(c.name)}</b> ${c.phone?'• '+esc(c.phone):''}</span>
+      <b class="${c.dueAmount>0?'red':'green'}">বাকি ${bn(c.dueAmount)}</b></div>`).join(''):'')
+    +(d.services.length?'<h3>🛠️ সার্ভিস</h3>'+d.services.map(x=>
+     `<div class="snaprow"><span>${esc(x.service)}</span><b>${bn(x.rate)}/${esc(x.unit||'টা')}</b></div>`).join(''):'')
+    +(d.entries.length?'<h3>🧾 হিসাব</h3>'+entryTable(d.entries,false):'')
+    +(!d.customers.length&&!d.services.length&&!d.entries.length?'<div class="empty">কিছু পাওয়া যায় নাই</div>':'');
+  }catch(e){$('searchBox').innerHTML='<div class="empty">⚠️ '+esc(e.message)+'</div>'}
+ },300)};}
+document.addEventListener('keydown',e=>{
+ const tag=(e.target.tagName||'').toLowerCase();
+ const typing=['input','select','textarea'].includes(tag)||e.target.isContentEditable;
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(currentUser)openSearch();return}
+ if(typing||!currentUser)return;
+ if(e.key.toLowerCase()==='n'){e.preventDefault();go('add')}
+});
 const TABS=[
  ['dash','📊','ড্যাশবোর্ড','আজকের ব্যবসার সারসংক্ষেপ'],
  ['add','➕','নতুন হিসাব','আয় বা খরচ যোগ করো'],
@@ -321,7 +392,8 @@ function editEntry(e){editId=e.id;go('add');setTimeout(()=>{
 </script>
 <script>
 async function vDash(){
- const[d,ins]=await Promise.all([api('/api/dashboard'),api('/api/insights')]);
+ const[d,ins,daySum]=await Promise.all([api('/api/dashboard'),api('/api/insights'),api('/api/daily-summary').catch(()=>null)]);
+ window._dailySummary=daySum?daySum.text:'';
  $('storage').textContent='ডেটা: '+d.storage;
  $('view').innerHTML=`
  <div class="cards">
@@ -330,6 +402,10 @@ async function vDash(){
   ${statCard('এই মাসের বিক্রি',bn(d.month.sales),'green')}
   ${statCard('মোট বাকি পাওনা',bn(d.totalDue),'red')}
  </div>
+ ${currentUser&&currentUser.role==='admin'&&d.backup&&d.backup.reminder?`<div class="alert">💾 <b>Backup reminder:</b>
+  ${d.backup.lastBackupAt?'বাইরে backup file নেওয়া হয় নাই '+num(d.backup.externalBackupAgeDays)+' দিন':'এখনো বাইরে কোনো backup file নেওয়া হয় নাই'}।
+  Database নষ্ট হওয়ার পর backup নেওয়া যাবে না, তাই এখনই file টা মোবাইল/Google Drive এ রাখো।
+  <button class="btn small" style="margin-left:8px" onclick="downloadAuthed('/api/backup.json','dokan-hishab-backup.json')">⬇️ এখনই backup নাও</button></div>`:''}
  ${d.lowStock.length?`<div class="alert">⚠️ স্টক কম: ${d.lowStock.map(s=>esc(s.name)+' ('+num(s.quantity)+' '+esc(s.unit||'')+')').join(', ')}</div>`:''}
  <section><h2>এই মাসের টার্গেট</h2>
   <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px">
@@ -368,6 +444,12 @@ async function vDash(){
     <span><b>${esc(c.name)}</b> <span style="color:var(--muted)">${c.phone?'• '+esc(c.phone):''} ${c.lastDueDate?'• '+c.lastDueDate:''}</span></span>
     <b class="red">${bn(c.dueAmount)}</b></div>`).join(''):'<div class="empty">কারো বাকি নাই 🎉</div>'}</section>
  </div>
+ <section><h2>📋 আজকের হিসাবের সারসংক্ষেপ (share/copy)</h2>
+  <div class="summary-text">${esc(window._dailySummary||'')}</div>
+  <div class="quick">
+   <button class="btn" onclick="shareDailySummary()">📤 Share করো</button>
+   <button class="btn gray" onclick="copyDailySummary()">📋 Copy করো</button>
+  </div></section>
  <section><h2>সাম্প্রতিক লেনদেন</h2>${entryTable(d.recent,false)}</section>`;
  if(typeof Chart==='undefined'){document.querySelectorAll('canvas').forEach(c=>{const sec=c.closest('section');if(sec)sec.style.display='none'});const mc0=$('moreCharts');if(mc0)mc0.style.display='none';return}
  const dark=document.body.classList.contains('dark');
@@ -391,6 +473,13 @@ async function vDash(){
  const mc=$('moreCharts');if(mc)mc.addEventListener('toggle',()=>{if(mc.open){charts.c3&&charts.c3.resize();charts.c4&&charts.c4.resize()}});
 }
 
+async function copyDailySummary(){
+ try{await navigator.clipboard.writeText(window._dailySummary||'');toast('✅ Copy হয়েছে')}
+ catch{prompt('Copy করো:',window._dailySummary||'')}}
+async function shareDailySummary(){
+ const text=window._dailySummary||'';
+ if(navigator.share){try{await navigator.share({title:'আজকের হিসাব',text});return}catch{}}
+ copyDailySummary();}
 function fillCats(){
  const cats=$('fType').value==='income'
   ?[...new Set([...prices.filter(p=>p.enabled!==false).map(p=>p.service),...meta.incomeCats])]
@@ -823,6 +912,7 @@ async function loadAdmin(date){
  const c=d.controls;
  const custs=await api('/api/customers?due=1').catch(()=>[]);
  const userList=await adminApi('/api/admin/users').catch(()=>[]);
+ const snapData=await adminApi('/api/admin/snapshots').catch(()=>({snapshots:[],status:{}}));
  $('view').innerHTML=`
  <div class="cards">
   ${statCard('গরমিল সন্দেহ',num(d.gormilCount)+'টা',d.gormilCount?'red':'green')}
@@ -845,7 +935,7 @@ async function loadAdmin(date){
   <form class="grid" id="userForm">
    <div><label>ইউজারনেম (ইংরেজি) *</label><input id="uUsername" required placeholder="যেমন rahim"></div>
    <div><label>নাম (হিসাবে এই নাম উঠবে) *</label><input id="uName" required placeholder="যেমন রহিম"></div>
-   <div><label>পাসওয়ার্ড *</label><input id="uPw" type="password" required placeholder="অন্তত ৪ অক্ষর"></div>
+   <div><label>পাসওয়ার্ড *</label>${pwField('uPw','অন্তত ৪ অক্ষর','required autocomplete="new-password"')}</div>
    <div><label>ভূমিকা</label><select id="uRole">
     <option value="user">সাধারণ user</option><option value="admin">অ্যাডমিন</option></select></div>
    <div style="align-self:end"><button class="btn">+ ইউজার তৈরি করো</button></div>
@@ -897,11 +987,30 @@ async function loadAdmin(date){
   </form>
  </section>
  <section><h2>💾 Backup / Restore (শুধু অ্যাডমিন)</h2>
-  <p style="color:var(--muted)">শেষ backup: ${d.lastBackupAt?new Date(d.lastBackupAt).toLocaleString('bn-BD'):'কখনো না'}</p>
+  ${snapData.status&&snapData.status.reminder?`<div class="alert" style="margin:0 0 12px">⚠️ <b>৭ দিনের বেশি বাইরে backup নেওয়া হয় নাই।</b>
+   এখনই JSON backup download করে মোবাইল/Google Drive/pen drive এ রাখো।</div>`:''}
+  <p style="color:var(--muted)">বাইরে শেষ backup file: ${d.lastBackupAt?new Date(d.lastBackupAt).toLocaleString('bn-BD'):'কখনো না'}<br>
+  Auto snapshot: প্রতিদিন নিজে নিজে তৈরি হয়, শেষ ৩০টা থাকে (এখন ${num(snapData.snapshots.length)}টা)।</p>
+  <div class="alert" style="margin:0 0 12px">📌 <b>মনে রাখো:</b> database নষ্ট হয়ে গেলে তখন আর backup নেওয়া যাবে না,
+  backup আগেই নিয়ে রাখতে হয়। Snapshot প্রতিদিন নিজে নিজে তৈরি হয়, কিন্তু সেটা একই database (Atlas) এর ভিতরে থাকে,
+  তাই ভুলে হিসাব মোছা/বদল থেকে বাঁচায়, কিন্তু <b>Atlas পুরা নষ্ট/বন্ধ হলে snapshot ও যাবে</b>।
+  সেই বিপদ থেকে বাঁচতে সপ্তাহে অন্তত ১বার উপরের <b>পুরা JSON Backup</b> download করে মোবাইল/Google Drive/pen drive এ রাখো।
+  নতুন খালি database হলেও ওই file দিয়ে হিসাব ফিরিয়ে আনা যাবে।</div>
   <div class="row">
-   <div><button class="btn" onclick="adminDownload('/api/backup.json','dokan-hishab-backup.json')">⬇️ JSON Backup</button></div>
+   <div><button class="btn" onclick="adminDownload('/api/backup.json','dokan-hishab-backup.json')">⬇️ পুরা JSON Backup</button></div>
+   <div><button class="btn gray" onclick="createSnapshot()">📸 এখনই Snapshot নাও</button></div>
    <div><button class="btn gray" onclick="adminDownload('/api/admin/audit.csv','audit-log.csv')">⬇️ Audit CSV</button></div>
   </div>
+  <h3>📸 Snapshot তালিকা</h3>
+  <div>${snapData.snapshots.length?snapData.snapshots.map(sn=>`<div class="snaprow">
+   <span><b>${new Date(sn.createdAt).toLocaleString('bn-BD')}</b><br>
+   <small style="color:var(--muted)">${sn.reason==='auto-daily'?'🤖 Auto (প্রতিদিন)':sn.reason==='pre-restore'?'🛟 Restore এর আগের':sn.reason==='manual'?'📸 নিজে নেওয়া':esc(sn.reason)}
+   • ${num(sn.counts.entries||0)} এন্ট্রি • ${num(sn.counts.customers||0)} গ্রাহক${sn.operator?' • '+esc(sn.operator):''}</small></span>
+   <span style="white-space:nowrap">
+    <button class="btn small gray" onclick="adminDownload('/api/admin/snapshots/${sn.id}.json','dokan-hishab-backup.json')">⬇️ File</button>
+    <button class="btn small greenb" onclick="restoreSnapshot('${sn.id}')">↩️ Restore</button>
+    <button class="btn small red" onclick="deleteSnapshot('${sn.id}')">🗑️</button></span></div>`).join('')
+   :'<div class="empty">Snapshot নাই, "এখনই Snapshot নাও" চাপো</div>'}</div>
   <div style="margin-top:14px"><label>JSON Restore</label>
    <input type="file" id="adminImportFile" accept=".json"></div>
   <label style="margin-top:8px"><input type="checkbox" id="adminImportReplace" style="width:auto">
@@ -974,17 +1083,34 @@ async function adminPermanent(id){
  if(!confirm('স্থায়ীভাবে মুছে ফেলবা? আর ফেরত আনা যাবে না।'))return;
  try{await adminApi(`/api/admin/entries/${id}/permanent`,{method:'DELETE'});
   toast('স্থায়ীভাবে মোছা হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
+async function createSnapshot(){
+ try{await adminApi('/api/admin/snapshots',{method:'POST',body:'{}'});
+  toast('✅ Snapshot তৈরি হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
+async function restoreSnapshot(id){
+ if(!confirm('এই snapshot এর হিসাব ফিরিয়ে আনবা? এখনকার হিসাব বদলে যাবে। (আগে এখনকার একটা safety snapshot নেওয়া হবে)'))return;
+ try{const r=await adminApi('/api/admin/snapshots/'+id+'/restore',{method:'POST',body:'{}'});
+  toast('✅ Restore হয়েছে: '+num(r.added)+' এন্ট্রি');loadAdmin()}catch(e){alert(e.message)}}
+async function deleteSnapshot(id){
+ if(!confirm('এই snapshot মুছে ফেলবা?'))return;
+ try{await adminApi('/api/admin/snapshots/'+id,{method:'DELETE'});
+  toast('Snapshot মোছা হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
 async function editUser(id,name,role){
  const newName=prompt('নাম (হিসাবে এই নাম উঠবে):',name);if(newName===null)return;
  const newRole=confirm('অ্যাডমিন বানাবা? OK = অ্যাডমিন, Cancel = সাধারণ user')?'admin':'user';
  try{await adminApi('/api/admin/users/'+id,{method:'PUT',
   body:JSON.stringify({name:newName,role:newRole})});
   toast('✅ ইউজার আপডেট হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
-async function resetUserPw(id,name){
- const pw=prompt(name+' এর নতুন পাসওয়ার্ড দাও:');if(!pw)return;
- try{await adminApi('/api/admin/users/'+id+'/reset-password',
-  {method:'POST',body:JSON.stringify({password:pw})});
-  toast('✅ পাসওয়ার্ড বদল হয়েছে')}catch(e){alert(e.message)}}
+function resetUserPw(id,name){
+ openModal(`<h2>🔑 নতুন পাসওয়ার্ড — ${esc(name)}</h2>
+ <form class="grid" id="resetPwForm">
+  <div><label>নতুন পাসওয়ার্ড *</label>${pwField('resetPw','অন্তত ৪ অক্ষর','required autocomplete="new-password"')}</div>
+  <div style="align-self:end"><button class="btn">পাসওয়ার্ড বদলাও</button>
+  <button class="btn gray" type="button" onclick="closeModal()">বাতিল</button></div></form>`);
+ $('resetPw').focus();
+ $('resetPwForm').onsubmit=async e=>{e.preventDefault();
+  try{await adminApi('/api/admin/users/'+id+'/reset-password',
+   {method:'POST',body:JSON.stringify({password:$('resetPw').value})});
+   closeModal();toast('✅ পাসওয়ার্ড বদল হয়েছে')}catch(err){alert(err.message)}}}
 async function toggleUser(id,disable){
  if(disable&&!confirm('এই ইউজার বন্ধ করবা? সে আর লগইন করতে পারবে না।'))return;
  try{await adminApi('/api/admin/users/'+id,{method:'PUT',
@@ -1015,8 +1141,10 @@ async function vSettings(){
  ${settings.logo?`<div><img src="${settings.logo}" style="max-height:56px;border-radius:8px"></div>`:''}</div>
  </section>
  <section><h2>Backup / Restore</h2>
- <p style="color:var(--muted)">শেষ backup: ${settings.lastBackupAt?new Date(settings.lastBackupAt).toLocaleString('bn-BD'):'কখনো না'} •
- ডেটা MongoDB Atlas cloud এ থাকে।</p>
+ <p style="color:var(--muted)">বাইরে শেষ backup file: ${settings.lastBackupAt?new Date(settings.lastBackupAt).toLocaleString('bn-BD'):'কখনো না'} •
+ ডেটা MongoDB Atlas cloud এ থাকে, প্রতিদিন auto snapshot ও হয় (শেষ ৩০টা)।</p>
+ <p>⚠️ Atlas পুরা নষ্ট হলে snapshot ও যাবে, তাই সপ্তাহে অন্তত ১বার অ্যাডমিন প্যানেল থেকে JSON backup
+ download করে মোবাইল/Google Drive এ রাখো।</p>
  <p>🔒 Backup / Restore এখন শুধু <b>অ্যাডমিন প্যানেল</b> থেকে হয় (পাসওয়ার্ড লাগবে),
  যাতে কেউ হিসাব বদলে ফেলতে না পারে। ইউজার তৈরি/বন্ধও ওইখান থেকে হয়।</p>
  <div class="row">
@@ -1052,6 +1180,7 @@ async function boot(first=true){
  if(first){buildNav();go('dash')}
 }
 $('loginForm').onsubmit=doLogin;
+updateOnline();
 (async()=>{
  if(authToken){
   try{const me=await api('/api/auth/me');currentUser=me.user;await enterApp();return}

@@ -25,7 +25,7 @@ const DEFAULT_STOCK=[
  {name:'টোনার',unit:'টা',quantity:0,lowLimit:1,purchasePrice:1200,sellingPrice:0,supplier:'',movements:[]},
  {name:'ল্যামিনেশন শিট',unit:'প্যাকেট',quantity:0,lowLimit:1,purchasePrice:350,sellingPrice:0,supplier:'',movements:[]}];
 let models={},usingMongo=false,savedPin='';
-const mem={entries:[],customers:[],prices:[],closings:[],stock:[],settings:{},history:[],recurring:[],adjustments:[],users:[]};
+const mem={entries:[],customers:[],prices:[],closings:[],stock:[],settings:{},history:[],recurring:[],adjustments:[],users:[],snapshots:[]};
 const uid=()=>crypto.randomUUID();
 const todayStr=()=>new Date().toISOString().slice(0,10);
 const money=n=>Math.round((Number(n)||0)*100)/100;
@@ -50,6 +50,7 @@ async function initDb(){
    models.History=mongoose.model('History',new S({action:String,entity:String,entityId:String,detail:String,operator:String,before:Mixed,after:Mixed,at:{type:Date,default:Date.now}},{strict:false}));
    models.Recurring=mongoose.model('Recurring',new S({category:String,description:String,amount:Number,paymentMethod:String,dayOfMonth:Number,enabled:{type:Boolean,default:true},lastGenerated:String,createdAt:{type:Date,default:Date.now}},{strict:false}));
    models.User=mongoose.model('User',new S({username:{type:String,unique:true,index:true},name:String,passwordHash:String,role:{type:String,enum:['admin','user'],default:'user'},disabled:{type:Boolean,default:false},createdAt:{type:Date,default:Date.now},lastLoginAt:Date},{strict:false}));
+   models.Snapshot=mongoose.model('Snapshot',new S({reason:String,operator:String,counts:Mixed,sizeBytes:Number,data:Mixed,createdAt:{type:Date,default:Date.now}},{strict:false}));
    models.Adjustment=mongoose.model('Adjustment',new S({date:String,amount:Number,note:String,createdAt:{type:Date,default:Date.now}},{strict:false}));
    usingMongo=true;console.log('✅ MongoDB Atlas connected');
    if((await models.Price.countDocuments())===0)await models.Price.insertMany(DEFAULT_PRICES);
@@ -72,7 +73,8 @@ function coll(name,modelName){return{
 };}
 const entries=coll('entries','Entry'),customers=coll('customers','Customer'),prices=coll('prices','Price'),
  closings=coll('closings','Closing'),stock=coll('stock','Stock'),history=coll('history','History'),
- recurring=coll('recurring','Recurring'),adjustments=coll('adjustments','Adjustment'),users=coll('users','User');
+ recurring=coll('recurring','Recurring'),adjustments=coll('adjustments','Adjustment'),users=coll('users','User'),
+ snapshots=coll('snapshots','Snapshot');
 const snap=e=>e?{type:e.type,category:e.category,amount:e.amount,paidAmount:e.paidAmount,dueAmount:e.dueAmount,date:e.date,customerName:e.customerName||'',paymentMethod:e.paymentMethod||'',note:e.note||'',operator:e.operator||'',txnId:e.txnId||'',deletedAt:e.deletedAt||null}:null;
 async function logHistory(action,entity,entityId,detail,extra={}){try{await history.add({action,entity,entityId:String(entityId||''),detail:detail||'',operator:str(extra.operator,60),before:extra.before||null,after:extra.after||null,at:new Date()});}catch{}}
 async function getSetting(key,def){if(usingMongo){const d=await models.Setting.findOne({key});return d?d.value:def;}return key in mem.settings?mem.settings[key]:def;}
@@ -86,6 +88,8 @@ const DEFAULT_CONTROLS={lockEdit:false,lockDelete:false,maxDiscountPct:20,requir
 async function getControls(){const c=await getSetting('adminControls',null);
  return{...DEFAULT_CONTROLS,...(c||{}),operators:(c&&Array.isArray(c.operators)&&c.operators.length?c.operators:DEFAULT_CONTROLS.operators).slice(0,10)};}
 const adminUsername=()=>str(process.env.ADMIN_USERNAME||'admin',40).toLowerCase()||'admin';
+// Owner display name: হিসাব/audit/login list-এ এই নাম উঠবে (username ভিতরে admin-ই থাকে)
+const adminDisplayName=()=>str(process.env.ADMIN_DISPLAY_NAME||'SHAMIM',60)||'SHAMIM';
 const adminPassword=()=>process.env.ADMIN_PASSWORD||'';
 const sessionSecret=process.env.SESSION_SECRET||adminPassword()||crypto.randomBytes(32).toString('hex');
 const SESSION_MS=7*24*60*60*1000;
@@ -129,7 +133,7 @@ async function sessionUser(req){
  if(!payload)return null;
  if(payload.uid==='env-admin'){
   if(!adminPassword()||payload.username!==adminUsername())return null;
-  return{id:'env-admin',username:adminUsername(),name:payload.name||adminUsername(),role:'admin',disabled:false};}
+  return{id:'env-admin',username:adminUsername(),name:adminDisplayName(),role:'admin',disabled:false};}
  const u=await users.get(payload.uid);
  if(!u||u.disabled)return null; // deleted/disabled user session stops working at once
  return publicUser(u);}
@@ -173,12 +177,14 @@ const loginAttempts=new Map(); // key -> {count,until}
 app.get('/api/auth/users',async(req,res)=>{
  const list=(await users.list()).filter(u=>!u.disabled)
   .map(u=>({username:u.username,name:u.name||u.username}));
- if(adminPassword()&&!list.some(u=>u.username===adminUsername()))
-  list.unshift({username:adminUsername(),name:adminUsername()});
- res.json(list);
+ // মালিক সবার আগে, নাম SHAMIM (username ভিতরে admin)
+ const rest=list.filter(u=>u.username!==adminUsername());
+ if(adminPassword())rest.unshift({username:adminUsername(),name:adminDisplayName()});
+ return res.json(rest);
 });
 app.post('/api/auth/login',async(req,res)=>{
- const username=str(req.body.username,40).toLowerCase(),password=String(req.body.password||'');
+ let username=str(req.body.username,40).toLowerCase();const password=String(req.body.password||'');
+ if(username==='shamim')username=adminUsername(); // SHAMIM নামেও মালিকের লগইন চলবে
  if(!username||!password)return res.status(400).json({error:'নাম বেছে পাসওয়ার্ড দাও'});
  const key=req.ip+'|'+username,now=Date.now();
  const att=loginAttempts.get(key);
@@ -191,7 +197,7 @@ app.post('/api/auth/login',async(req,res)=>{
  let user=null;
  if(username===adminUsername()&&adminPassword()&&safeEqual(password,adminPassword())){
   const dbAdmin=await findUserByUsername(username);
-  user={id:'env-admin',username,name:(dbAdmin&&dbAdmin.name)||username,role:'admin',disabled:false};
+  user={id:'env-admin',username,name:adminDisplayName(),role:'admin',disabled:false};
  }else{
   const u=await findUserByUsername(username);
   if(!u||u.disabled||!verifyPassword(password,u.passwordHash))return fail();
@@ -216,7 +222,7 @@ app.post('/api/auth/logout',async(req,res)=>{
  res.json({ok:true});});
 app.get('/api/meta',async(req,res)=>{const c=await getControls();
  res.json({incomeCats:INCOME_CATS,expenseCats:EXPENSE_CATS,paymentMethods:METHODS,
- storage:usingMongo?'MongoDB Atlas':'Demo (memory)',pinRequired:false,version:5,user:publicUser(req.user),
+ storage:usingMongo?'MongoDB Atlas':'Demo (memory)',pinRequired:false,version:6,user:publicUser(req.user),adminName:adminDisplayName(),
  operators:c.operators,lockEdit:c.lockEdit,lockDelete:c.lockDelete,requireDeleteNote:c.requireDeleteNote,
  maxDiscountPct:c.maxDiscountPct,adminConfigured:!!adminPassword()});});
 const PROFILE_KEYS=['shopName','ownerName','phone','address','logo','currency','dateFormat','monthlyGoal'];
@@ -322,6 +328,7 @@ app.get('/api/history',async(req,res)=>{
 
 // Dashboard + insights
 app.get('/api/dashboard',async(req,res)=>{
+ await autoDailySnapshot();
  const list=await liveEntries(),today=todayStr(),month=today.slice(0,7);
  const days=Number(req.query.days)||30;
  const last30=[];
@@ -354,6 +361,7 @@ app.get('/api/dashboard',async(req,res)=>{
   recentPayments:list.filter(e=>e.isCustomerPayment).slice(0,10),
   lowStock:stockList.filter(s=>(s.quantity||0)<=(s.lowLimit||0)),
   goal,goalProgress:goal>0?Math.min(100,Math.round(monthSum.sales/goal*100)):0,
+  backup:await backupStatus(),
   storage:usingMongo?'MongoDB Atlas':'Demo (memory)'});
 });
 app.get('/api/insights',async(req,res)=>{
@@ -424,6 +432,112 @@ app.get('/api/services/stats',async(req,res)=>{
  res.json(await serviceStats(list));
 });
 
+
+// ---- Backup safety: full export + auto snapshots (last 30, separate collection) ----
+// NOTE: snapshots live in the SAME database, so they protect against accidental
+// delete/edit, not against losing Atlas itself. External JSON download copy is essential.
+async function buildBackup(){
+ return{exportedAt:new Date().toISOString(),app:'dokan-hishab',version:6, // users/passwords never in backup
+  entries:await allEntries(),customers:await customers.list(),prices:await prices.list(),
+  closings:await closings.list(),stock:await stock.list(),recurring:await recurring.list(),
+  adjustments:await adjustments.list(),
+  settings:{monthlyGoal:await getSetting('monthlyGoal',30000),shopName:await getSetting('shopName','দোকান হিসাব'),
+   ownerName:await getSetting('ownerName',''),phone:await getSetting('phone',''),address:await getSetting('address',''),
+   currency:await getSetting('currency','৳'),dateFormat:await getSetting('dateFormat','YYYY-MM-DD'),
+   logo:await getSetting('logo','')}};
+}
+async function applyBackup(d,replace){
+ if(!d||!Array.isArray(d.entries))throw new Error('ভুল backup file');
+ for(const e of d.entries)if(e.type&&!(Number(e.amount)>0))throw new Error('backup এ ভুল amount আছে');
+ if(replace){await entries.clear();await customers.clear();await closings.clear();
+  await stock.clear();await recurring.clear();await adjustments.clear();await prices.clear();}
+ let added=0;
+ const strip=o=>{const{id,_id,__v,createdAt,...rest}=o;return rest;};
+ for(const e of d.entries){const r=strip(e);if(r.type&&Number(r.amount)>0&&validDate(r.date)){await entries.add(r);added++;}}
+ for(const c of(d.customers||[])){const r=strip(c);if(r.name)await customers.add(r);}
+ for(const c of(d.closings||[]))await closings.add(strip(c));
+ for(const s of(d.stock||[])){const r=strip(s);if(r.name)await stock.add(r);}
+ for(const r of(d.recurring||[]))await recurring.add(strip(r));
+ for(const a of(d.adjustments||[]))await adjustments.add(strip(a));
+ const haveSvc=new Set((await prices.list()).map(p=>p.service));
+ for(const pr of(d.prices||[])){const r=strip(pr);
+  if(r.service&&!haveSvc.has(r.service)){await prices.add(r);haveSvc.add(r.service);}}
+ if(d.settings)for(const k of PROFILE_KEYS)if(d.settings[k]!==undefined)await setSetting(k,d.settings[k]);
+ return added;
+}
+const snapshotMeta=s=>({id:s.id,createdAt:s.createdAt,reason:s.reason||'',operator:s.operator||'',
+ counts:s.counts||{},sizeBytes:s.sizeBytes||0});
+async function listSnapshots(){
+ const list=await snapshots.list({createdAt:-1});
+ return list.sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
+}
+async function createSnapshot(reason,operator){
+ const data=await buildBackup();
+ const counts={entries:data.entries.length,customers:data.customers.length,
+  closings:data.closings.length,stock:data.stock.length};
+ const snap=await snapshots.add({reason:reason||'manual',operator:operator||'',
+  counts,sizeBytes:Buffer.byteLength(JSON.stringify(data)),data});
+ const all=await listSnapshots(); // keep last 30 only
+ for(const old of all.slice(30))await snapshots.remove(old.id);
+ await setSetting('lastSnapshotAt',new Date().toISOString());
+ return snap;
+}
+async function backupStatus(){
+ const lastBackupAt=await getSetting('lastBackupAt','');
+ const snaps=await listSnapshots().catch(()=>[]);
+ const lastSnapshotAt=snaps.length?String(snaps[0].createdAt):'';
+ const ageDays=lastBackupAt?Math.floor((Date.now()-Date.parse(lastBackupAt))/864e5):null;
+ return{lastBackupAt,lastSnapshotAt,snapshotCount:snaps.length,
+  externalBackupAgeDays:ageDays,reminder:ageDays===null||ageDays>=7};
+}
+const dhakaDateStr=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka'}).format(new Date());
+let lastAutoCheck=0;
+async function autoDailySnapshot(force=false){
+ // Render free tier ঘুমিয়ে থাকে, তাই startup + ৬ ঘণ্টা interval-এর পাশাপাশি
+ // dashboard/admin খুললেও (ঘণ্টায় সর্বোচ্চ ১বার check) আজকের snapshot নিশ্চিত করা হয়।
+ if(!force&&Date.now()-lastAutoCheck<60*60*1000)return;
+ lastAutoCheck=Date.now();
+ try{
+  const snaps=await listSnapshots();
+  const todayDhaka=dhakaDateStr();
+  const hasToday=snaps.some(s=>s.reason==='auto-daily'&&
+   new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka'}).format(new Date(s.createdAt))===todayDhaka);
+  if(!hasToday){await createSnapshot('auto-daily','system');
+   console.log('💾 Auto daily backup snapshot তৈরি হয়েছে');}
+ }catch(e){console.warn('⚠️ Auto snapshot হয় নাই:',e.message);}
+}
+// Daily summary text (share/copy) + quick search
+app.get('/api/daily-summary',async(req,res)=>{
+ const date=validDate(req.query.date)?req.query.date:todayStr();
+ const list=(await liveEntries()).filter(e=>e.date===date);
+ const s=summarize(list);
+ const custs=await customers.list();
+ const totalDue=money(custs.reduce((t,c)=>t+(c.dueAmount||0),0));
+ const shop=await getSetting('shopName','দোকান হিসাব');
+ const byOp={};
+ list.forEach(e=>{const n=(e.operator==='admin')?adminDisplayName():(e.operator||'অজানা');
+  byOp[n]=byOp[n]||[];byOp[n].push(e);});
+ const opLines=Object.entries(byOp).map(([n,v])=>{
+  const o=summarize(v);return `👤 ${n}: বিক্রি ৳${o.sales}, হাতে ৳${o.collected}, খরচ ৳${o.expense}`;});
+ const text=[`🖨️ ${shop} — ${date} এর হিসাব`,
+  `💰 বিক্রি: ৳${s.sales}`,`💵 হাতে পাওয়া: ৳${s.collected}`,
+  `🧾 খরচ: ৳${s.expense}`,`📈 লাভ: ৳${s.profit}`,
+  `📒 মোট বাকি পাওনা: ৳${totalDue}`,
+  ...(opLines.length?['— কে কত তুললো —',...opLines]:[])].join('\n');
+ res.json({date,summary:s,totalDue,text});
+});
+app.get('/api/search',async(req,res)=>{
+ const q=str(req.query.q,80).toLowerCase();
+ if(q.length<2)return res.json({entries:[],customers:[],services:[]});
+ const list=await liveEntries();
+ const found=list.filter(e=>JSON.stringify(e).toLowerCase().includes(q)).slice(0,20);
+ const custs=(await customers.list())
+  .filter(c=>JSON.stringify(c).toLowerCase().includes(q)).slice(0,10);
+ const svcs=(await prices.list())
+  .filter(p=>String(p.service).toLowerCase().includes(q)).slice(0,10);
+ res.json({entries:found,customers:custs,services:svcs});
+});
+
 // Export / backup / import
 app.get('/api/export.csv',async(req,res)=>{
  const list=(await liveEntries()).filter(e=>inRange(e,req.query.from,req.query.to));
@@ -436,33 +550,56 @@ app.get('/api/export.csv',async(req,res)=>{
  res.send('\uFEFF'+rows.map(r=>r.map(esc).join(',')).join('\n'));
 });
 app.get('/api/backup.json',requireAdmin,async(req,res)=>{
- const data={exportedAt:new Date().toISOString(),app:'dokan-hishab',version:5, // users/passwords never in backup
-  entries:await allEntries(),customers:await customers.list(),prices:await prices.list(),
-  closings:await closings.list(),stock:await stock.list(),recurring:await recurring.list(),
-  adjustments:await adjustments.list(),
-  settings:{monthlyGoal:await getSetting('monthlyGoal',30000),shopName:await getSetting('shopName','দোকান হিসাব'),
-   ownerName:await getSetting('ownerName',''),phone:await getSetting('phone',''),address:await getSetting('address','')}};
+ const data=await buildBackup();
  await setSetting('lastBackupAt',data.exportedAt);
- res.setHeader('Content-Disposition','attachment; filename="dokan-hishab-backup.json"');
+ await logHistory('Backup download','backup','',`${data.entries.length} entries`,{operator:operatorOf(req)});
+ res.setHeader('Content-Disposition',
+  `attachment; filename="dokan-hishab-backup-${todayStr()}.json"`);
  res.json(data);
 });
 app.post('/api/import',requireAdmin,async(req,res)=>{
- const d=req.body||{};
- if(!Array.isArray(d.entries))return res.status(400).json({error:'ভুল backup file'});
- for(const e of d.entries)if(e.type&&!(Number(e.amount)>0))return res.status(400).json({error:'backup এ ভুল amount আছে'});
  const replace=req.query.replace==='1';
- if(replace){await entries.clear();await customers.clear();await closings.clear();await stock.clear();await recurring.clear();await adjustments.clear();}
- let added=0;
- const strip=o=>{const{id,_id,__v,createdAt,...rest}=o;return rest;};
- for(const e of d.entries){const r=strip(e);if(r.type&&Number(r.amount)>0&&validDate(r.date)){await entries.add(r);added++;}}
- for(const c of(d.customers||[])){const r=strip(c);if(r.name)await customers.add(r);}
- for(const c of(d.closings||[]))await closings.add(strip(c));
- for(const s of(d.stock||[])){const r=strip(s);if(r.name)await stock.add(r);}
- for(const r of(d.recurring||[]))await recurring.add(strip(r));
- for(const a of(d.adjustments||[]))await adjustments.add(strip(a));
- if(d.settings)for(const k of PROFILE_KEYS)if(d.settings[k]!==undefined)await setSetting(k,d.settings[k]);
- await logHistory('Import','backup','',`${added} entries${replace?' (replace)':''}`,{operator:operatorOf(req)});
- res.json({ok:true,added});
+ try{
+  if(replace)await createSnapshot('pre-restore',operatorOf(req)); // safety net first
+  const added=await applyBackup(req.body||{},replace);
+  await logHistory('Import','backup','',`${added} entries${replace?' (replace)':''}`,{operator:operatorOf(req)});
+  res.json({ok:true,added});
+ }catch(e){res.status(400).json({error:e.message});}
+});
+// ---- Snapshot admin routes ----
+app.get('/api/admin/snapshots',requireAdmin,async(req,res)=>{
+ const list=await listSnapshots();
+ res.json({snapshots:list.map(snapshotMeta),status:await backupStatus(),
+  note:'Snapshot একই database এ থাকে, ভুলে মোছা/বদল থেকে বাঁচায়। Atlas পুরা নষ্ট হলে বাঁচতে বাইরে JSON backup file রাখতেই হবে।'});
+});
+app.post('/api/admin/snapshots',requireAdmin,async(req,res)=>{
+ const snap=await createSnapshot('manual',operatorOf(req));
+ await logHistory('Snapshot তৈরি','backup',snap.id,`${snap.counts.entries} entries`,{operator:operatorOf(req)});
+ res.status(201).json(snapshotMeta(snap));
+});
+app.get('/api/admin/snapshots/:id.json',requireAdmin,async(req,res)=>{
+ const snap=await snapshots.get(req.params.id);
+ if(!snap)return res.status(404).json({error:'Snapshot পাওয়া যায় নাই'});
+ await setSetting('lastBackupAt',new Date().toISOString()); // external copy taken
+ const d=String(snap.createdAt).slice(0,10);
+ res.setHeader('Content-Disposition',`attachment; filename="dokan-hishab-backup-${d}.json"`);
+ res.json(snap.data);
+});
+app.post('/api/admin/snapshots/:id/restore',requireAdmin,async(req,res)=>{
+ const snap=await snapshots.get(req.params.id);
+ if(!snap)return res.status(404).json({error:'Snapshot পাওয়া যায় নাই'});
+ try{
+  await createSnapshot('pre-restore',operatorOf(req));
+  const added=await applyBackup(snap.data,true);
+  await logHistory('Snapshot restore','backup',snap.id,
+   `${String(snap.createdAt).slice(0,10)} এর snapshot থেকে ${added} entries`,{operator:operatorOf(req)});
+  res.json({ok:true,added});
+ }catch(e){res.status(400).json({error:e.message});}
+});
+app.delete('/api/admin/snapshots/:id',requireAdmin,async(req,res)=>{
+ const ok=await snapshots.remove(req.params.id);
+ await logHistory('Snapshot মোছা','backup',req.params.id,'',{operator:operatorOf(req)});
+ res.json({ok});
 });
 
 // Services (prices extended)
@@ -685,7 +822,7 @@ app.get('/api/admin/users',requireAdmin,async(req,res)=>{
  const list=(await users.list()).map(publicUser)
   .sort((a,b)=>String(a.username).localeCompare(String(b.username)));
  if(adminPassword()&&!list.some(u=>u.username===adminUsername()))
-  list.unshift({id:'env-admin',username:adminUsername(),name:adminUsername(),
+  list.unshift({id:'env-admin',username:adminUsername(),name:adminDisplayName(),
    role:'admin',disabled:false,isEnvAdmin:true,createdAt:null,lastLoginAt:null});
  res.json(list);
 });
@@ -696,8 +833,8 @@ app.post('/api/admin/users',requireAdmin,async(req,res)=>{
  const role=req.body.role==='admin'?'admin':'user';
  if(!validUsername(username))
   return res.status(400).json({error:'ইউজারনেম ইংরেজি ছোট হাতের অক্ষর/সংখ্যায় দাও (২-৪০)'});
- if(username===adminUsername())
-  return res.status(400).json({error:'এই ইউজারনেমটা মালিকের (admin), অন্য নাম দাও'});
+ if(username===adminUsername()||username==='shamim')
+  return res.status(400).json({error:'এই ইউজারনেমটা মালিকের (SHAMIM), অন্য নাম দাও'});
  if(password.length<4)return res.status(400).json({error:'পাসওয়ার্ড অন্তত ৪ অক্ষরের দাও'});
  if(await findUserByUsername(username))
   return res.status(400).json({error:'এই ইউজারনেম আগেই আছে'});
@@ -716,7 +853,7 @@ app.put('/api/admin/users/:id',requireAdmin,async(req,res)=>{
  if(req.body.disabled!==undefined)patch.disabled=!!req.body.disabled;
  if(req.body.username!==undefined){
   const username=str(req.body.username,40).toLowerCase();
-  if(!validUsername(username)||username===adminUsername())
+  if(!validUsername(username)||username===adminUsername()||username==='shamim')
    return res.status(400).json({error:'ইউজারনেম ঠিক নাই'});
   const clash=await findUserByUsername(username);
   if(clash&&clash.id!==old.id)return res.status(400).json({error:'এই ইউজারনেম আগেই আছে'});
@@ -889,10 +1026,11 @@ async function operatorSummary(date){
  const controls=await getControls();
  const list=(await liveEntries()).filter(e=>!date||e.date===date);
  const userNames=(await users.list()).map(u=>u.name||u.username);
- if(adminPassword())userNames.push(adminUsername());
+ if(adminPassword())userNames.push(adminDisplayName());
  const names=[...new Set([...userNames,...controls.operators,...list.map(e=>e.operator||'অজানা')])];
- return names.map(name=>{
-  const mine=list.filter(e=>(e.operator||'অজানা')===name);
+ const normOp=n=>(n===adminUsername()||n==='admin')?adminDisplayName():(n||'অজানা');
+ return names.filter(n=>n!==adminUsername()&&n!=='admin').map(name=>{
+  const mine=list.filter(e=>normOp(e.operator)===name);
   const s=summarize(mine);
   return{operator:name,date:date||'সব',entries:mine.length,sales:s.sales,collected:s.collected,
    expense:s.expense,profit:s.profit,
@@ -902,6 +1040,7 @@ async function operatorSummary(date){
 app.get('/api/admin/operators',requireAdmin,async(req,res)=>
  res.json(await operatorSummary(req.query.date||todayStr())));
 app.get('/api/admin/overview',requireAdmin,async(req,res)=>{
+ await autoDailySnapshot();
  const date=req.query.date||todayStr();
  const[gormil,deleted,audit,operators,controls]=await Promise.all([
   gormilList(req.query.from,req.query.to),
@@ -912,12 +1051,14 @@ app.get('/api/admin/overview',requireAdmin,async(req,res)=>{
   gormilHigh:gormil.filter(g=>g.severity==='high').length,
   gormil:gormil.slice(0,100),deletedCount:deleted.length,deleted:deleted.slice(0,100),
   audit:audit.slice(0,200),
-  lastBackupAt:await getSetting('lastBackupAt','')});
+  lastBackupAt:await getSetting('lastBackupAt',''),backup:await backupStatus()});
 });
 
 app.get('*',(req,res)=>res.sendFile(path.join(__dirname,'public','index.html')));
 const PORT=process.env.PORT||3000;
 initDb().then(async()=>{
  savedPin=String(await getSetting('pin','')||'');
- app.listen(PORT,()=>console.log(`🖨️ Dokan Hishab v5 running: http://localhost:${PORT}`));
+ await autoDailySnapshot(true);
+ setInterval(()=>autoDailySnapshot(true),6*60*60*1000).unref();
+ app.listen(PORT,()=>console.log(`🖨️ Dokan Hishab v6 running: http://localhost:${PORT}`));
 });

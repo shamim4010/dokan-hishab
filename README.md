@@ -76,3 +76,10 @@ cash by method + closing + adjustments, shop profile/logo, PIN, backup/restore v
 - **Controls**: এডিট লক, ডিলিট লক, মোছায় কারণ বাধ্যতামূলক, সর্বোচ্চ ছাড় %, দোকানের সময়, ৩ অপারেটরের নাম, PIN বদল।
 - মোছা এন্ট্রি restore / স্থায়ী মোছা, বাকি মাফ (write-off) শুধু অ্যাডমিন; Backup/Restore-ও এখন শুধু অ্যাডমিন প্যানেল থেকে।
 - এন্ট্রি ফর্মে অপারেটর বেছে নিতে হয় (মনে থাকে), অ্যাডমিনে অপারেটর অনুযায়ী দিনের হিসাব দেখা যায়।
+
+## v6 — SHAMIM নাম, password দেখা, backup safety
+- মালিকের নাম সব জায়গায় **SHAMIM**: login dropdown, হিসাবের operator, audit log, অপারেটর summary। ভিতরে username `admin`-ই থাকে, আগের `ADMIN_PASSWORD`-ই চলবে (`shamim` লিখেও login হয়)। নাম বদলাতে চাইলে `ADMIN_DISPLAY_NAME` env।
+- সব password field-এ 👁️ show/hide toggle (login, নতুন user, password reset)।
+- **Auto daily snapshot**: প্রতিদিন নিজে নিজে backup snapshot তৈরি হয়, আলাদা `snapshots` collection-এ শেষ ৩০টা থাকে। Admin Panel থেকে snapshot list/download/restore/delete, এক click-এ পুরা JSON backup। Restore-এর আগে এখনকার data-র safety snapshot নেওয়া হয়।
+- ⚠️ Snapshot একই Atlas database-এর ভিতরে থাকে, তাই ভুলে মোছা/বদল থেকে বাঁচায়, কিন্তু **Atlas পুরা নষ্ট হলে snapshot-ও যাবে**। সেজন্য সপ্তাহে অন্তত ১বার JSON backup file download করে মোবাইল/Google Drive/pen drive-এ রাখতে হবে। ৭ দিন বাইরে backup না নিলে dashboard + admin panel-এ reminder আসবে।
+- সুন্দর feature: আজকের হিসাবের summary share/copy, 🔍 quick search (Ctrl+K), N চাপলে নতুন হিসাব, PWA (মোবাইলে app হিসেবে install), offline হলে উপরে সতর্কবার্তা, সুন্দর login page।
