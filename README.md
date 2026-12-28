@@ -83,3 +83,32 @@ cash by method + closing + adjustments, shop profile/logo, PIN, backup/restore v
 - **Auto daily snapshot**: প্রতিদিন নিজে নিজে backup snapshot তৈরি হয়, আলাদা `snapshots` collection-এ শেষ ৩০টা থাকে। Admin Panel থেকে snapshot list/download/restore/delete, এক click-এ পুরা JSON backup। Restore-এর আগে এখনকার data-র safety snapshot নেওয়া হয়।
 - ⚠️ Snapshot একই Atlas database-এর ভিতরে থাকে, তাই ভুলে মোছা/বদল থেকে বাঁচায়, কিন্তু **Atlas পুরা নষ্ট হলে snapshot-ও যাবে**। সেজন্য সপ্তাহে অন্তত ১বার JSON backup file download করে মোবাইল/Google Drive/pen drive-এ রাখতে হবে। ৭ দিন বাইরে backup না নিলে dashboard + admin panel-এ reminder আসবে।
 - সুন্দর feature: আজকের হিসাবের summary share/copy, 🔍 quick search (Ctrl+K), N চাপলে নতুন হিসাব, PWA (মোবাইলে app হিসেবে install), offline হলে উপরে সতর্কবার্তা, সুন্দর login page।
+
+
+## v7 — Google Drive Auto Backup
+
+Admin Panel → Backup অংশে **☁️ Google Drive Auto Backup** কার্ড আছে।
+
+- একবার Google Drive connect করলে প্রতিদিনের JSON backup নিজে নিজে তোমার Drive-এর
+  **Dokan Hishab Backup** folder-এ উঠে যাবে (app খুললেই/৬ ঘণ্টা পরপর check হয়)।
+- Admin Panel থেকে Drive-এ থাকা backup-এর তালিকা দেখা, যেকোনোটা বেছে **Restore**
+  (নতুন/খালি database-এও), মোছা, folder বাছা/বানানো, auto বন্ধ/চালু করা যায়।
+- Permission শুধু `drive.file`: app শুধু নিজের বানানো folder/file দেখতে পায়,
+  Drive-এর অন্য কিছু দেখতে পারে না। Refresh token server-এ encrypted থাকে,
+  browser-এ কখনো যায় না, backup file-এও থাকে না।
+
+### একবারের setup (মালিককে করতে হবে)
+
+1. https://console.cloud.google.com → নতুন project (Dokan Hishab)।
+2. APIs & Services → Library → **Google Drive API** Enable।
+3. OAuth consent screen: External, app name Dokan Hishab, Test users-এ নিজের Gmail।
+4. Credentials → Create credentials → OAuth client ID → **Web application**।
+5. Authorized redirect URI: `https://dokan-hishab.onrender.com/api/admin/drive/callback`
+   (Admin Panel-এর কার্ডেও হুবহু এই link দেখাবে)।
+6. Client ID/Secret Render dashboard → dokan-hishab → Environment-এ
+   `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` নামে বসিয়ে deploy।
+7. App-এর Admin Panel → **Google Drive Connect করো** → নিজের account বেছে Allow।
+   Connect হলেই প্রথম backup সাথে সাথে Drive-এ উঠবে।
+
+Setup না করা থাকলেও app ঠিকমতো চলবে; কার্ডে ধাপগুলো বাংলায় দেখাবে আর নিজের
+Drive folder link রেখে manually JSON upload করার fallback থাকবে।

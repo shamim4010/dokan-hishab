@@ -246,6 +246,12 @@ async function enterApp(){
  $('appLayout').style.display='';$('bottomNav').style.display='';
  $('whoAmI').textContent=currentUser?(currentUser.name+(currentUser.role==='admin'?' (অ্যাডমিন)':'')):'—';
  await boot(true);
+ const dp=new URLSearchParams(location.search);
+ if(dp.get('drive')){
+  history.replaceState({},'',location.pathname);
+  if(dp.get('drive')==='connected'){toast('✅ Google Drive connect হয়েছে, প্রথম backup উঠতেছে');go('admin')}
+  else alert('⚠️ Drive connect হয় নাই: '+(dp.get('msg')||'আবার চেষ্টা করো'));
+ }
 }
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2400)}
 function openModal(html){$('modalBox').innerHTML=html;$('modal').classList.add('open')}
@@ -913,6 +919,9 @@ async function loadAdmin(date){
  const custs=await api('/api/customers?due=1').catch(()=>[]);
  const userList=await adminApi('/api/admin/users').catch(()=>[]);
  const snapData=await adminApi('/api/admin/snapshots').catch(()=>({snapshots:[],status:{}}));
+ const drive=await adminApi('/api/admin/drive/status').catch(()=>null);
+ const driveBackups=(drive&&drive.connected)?await adminApi('/api/admin/drive/backups').catch(()=>null):null;
+ const driveFolders=(drive&&drive.connected)?await adminApi('/api/admin/drive/folders').catch(()=>null):null;
  $('view').innerHTML=`
  <div class="cards">
   ${statCard('গরমিল সন্দেহ',num(d.gormilCount)+'টা',d.gormilCount?'red':'green')}
@@ -1000,6 +1009,62 @@ async function loadAdmin(date){
    <div><button class="btn" onclick="adminDownload('/api/backup.json','dokan-hishab-backup.json')">⬇️ পুরা JSON Backup</button></div>
    <div><button class="btn gray" onclick="createSnapshot()">📸 এখনই Snapshot নাও</button></div>
    <div><button class="btn gray" onclick="adminDownload('/api/admin/audit.csv','audit-log.csv')">⬇️ Audit CSV</button></div>
+  </div>
+
+  <div style="border:1px solid var(--border);border-radius:14px;padding:14px;margin:12px 0">
+   <h3 style="margin-top:0">☁️ Google Drive Auto Backup</h3>
+   ${!drive?'<div class="empty">Drive অবস্থা পাওয়া যায় নাই</div>'
+   :drive.connected?`
+    <p style="color:var(--muted);margin:4px 0">✅ Connect আছে: <b>${esc(drive.email||'Google Drive')}</b><br>
+    Folder: <b>${esc(drive.folderName)}</b> (তোমার নিজের Drive এ)<br>
+    শেষ Drive backup: ${drive.lastBackupAt?new Date(drive.lastBackupAt).toLocaleString('bn-BD'):'এখনো হয় নাই'}
+    ${drive.lastBackupFile?'<br><small>'+esc(drive.lastBackupFile)+'</small>':''}
+    ${drive.lastError?'<br><span style="color:#dc2626">⚠️ শেষ ভুল: '+esc(drive.lastError)+'</span>':''}</p>
+    <label><input type="checkbox" id="driveAuto" style="width:auto" ${drive.autoDaily?'checked':''}
+     onchange="driveAutoToggle(this.checked)"> প্রতিদিন নিজে নিজে Drive এ backup যাবে</label>
+    <div class="row" style="margin-top:10px">
+     <div><button class="btn" onclick="driveBackupNow()">☁️ এখনই Drive এ Backup নাও</button></div>
+     <div><button class="btn gray" onclick="driveDisconnect()">Drive Disconnect</button></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+     <div><label>Backup folder বেছে নাও</label><select id="driveFolderSel">
+      ${(driveFolders&&driveFolders.folders||[]).map(f=>`<option value="${f.id}" ${f.id===drive.folderId?'selected':''}>${esc(f.name)}</option>`).join('')}
+      </select></div>
+     <div style="align-self:end"><button class="btn gray" onclick="driveSelectFolder()">এই folder এ রাখো</button></div>
+     <div><label>নতুন folder নাম</label><input id="driveNewFolder" value="Dokan Hishab Backup"></div>
+     <div style="align-self:end"><button class="btn gray" onclick="driveCreateFolder()">+ Folder বানাও</button></div>
+    </div>
+    <p style="color:var(--muted);font-size:13px">নিরাপত্তার জন্য app শুধু নিজের বানানো folder/file দেখতে পায়,
+    তোমার Drive এর অন্য কিছু দেখতে পারে না। নতুন database হলেও এখান থেকে Drive backup বেছে Restore করলেই হিসাব ফিরবে।</p>
+    <h3>☁️ Drive এ থাকা backup</h3>
+    <div>${driveBackups&&driveBackups.backups.length?driveBackups.backups.map(b=>`<div class="snaprow">
+     <span><b>${esc(b.name)}</b><br><small style="color:var(--muted)">
+     ${b.createdTime?new Date(b.createdTime).toLocaleString('bn-BD'):''}${b.size?' • '+Math.max(1,Math.round(b.size/1024))+' KB':''}</small></span>
+     <span style="white-space:nowrap">
+      <button class="btn small greenb" onclick="driveRestore('${b.id}')">↩️ Restore</button>
+      <button class="btn small red" onclick="driveDeleteBackup('${b.id}')">🗑️</button></span></div>`).join('')
+     :'<div class="empty">Drive এ এখনো backup নাই, "এখনই Drive এ Backup নাও" চাপো</div>'}</div>`
+   :drive.configured?`
+    <p style="color:var(--muted)">তোমার Google Drive connect করলে প্রতিদিনের backup নিজে নিজে
+    <b>Dokan Hishab Backup</b> folder এ উঠে যাবে। Database নষ্ট হলেও Drive থেকে Restore করা যাবে।</p>
+    <button class="btn" onclick="driveConnect()">☁️ Google Drive Connect করো</button>`
+   :`
+    <p style="color:var(--muted)">Auto Drive backup চালু করতে একবার Google এর অনুমতি (Client ID/Secret) লাগবে।
+    নিচের ধাপগুলা একবার করলেই হবে, তারপর প্রতিদিন নিজে নিজে backup যাবে:</p>
+    <ol style="color:var(--muted);font-size:14px;line-height:1.7;padding-left:20px">
+     ${(drive.setupSteps||[]).map(x=>`<li>${esc(x.replace(/^[০-৯]\)\s*/,''))}</li>`).join('')}
+    </ol>
+    <p style="font-size:13px">Redirect URI (হুবহু কপি করো):<br><code style="word-break:break-all">${esc(drive.redirectUri||'')}</code></p>
+    <h3>ততদিনের জন্য (নিজে upload)</h3>
+    <p style="color:var(--muted);font-size:14px">নিজের Drive folder এর link এখানে রেখে দাও। JSON Backup download করে
+    ওই folder এ upload করে রাখলেই বাইরে copy থাকবে, নতুন database এ ওই file দিয়েই Restore হবে।</p>
+    <div class="row">
+     <div><label>Drive folder link</label><input id="driveFolderLink" value="${esc(drive.folderLink||'')}"
+      placeholder="https://drive.google.com/drive/folders/..."></div>
+     <div style="align-self:end"><button class="btn gray" onclick="driveSaveLink()">Link সেভ করো</button></div>
+     ${drive.folderLink?`<div style="align-self:end"><a class="btn gray" target="_blank" rel="noopener"
+      href="${esc(drive.folderLink)}">📁 Drive folder খোলো</a></div>`:''}
+    </div>`}
   </div>
   <h3>📸 Snapshot তালিকা</h3>
   <div>${snapData.snapshots.length?snapData.snapshots.map(sn=>`<div class="snaprow">
@@ -1094,6 +1159,42 @@ async function deleteSnapshot(id){
  if(!confirm('এই snapshot মুছে ফেলবা?'))return;
  try{await adminApi('/api/admin/snapshots/'+id,{method:'DELETE'});
   toast('Snapshot মোছা হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
+
+async function driveConnect(){
+ try{const r=await adminApi('/api/admin/drive/connect');location.href=r.url}
+ catch(e){alert(e.message);loadAdmin()}}
+async function driveBackupNow(){
+ try{toast('☁️ Drive এ backup উঠতেছে...');
+  const r=await adminApi('/api/admin/drive/backup-now',{method:'POST',body:'{}'});
+  toast('✅ Drive backup হয়েছে: '+r.name);loadAdmin()}catch(e){alert(e.message)}}
+async function driveDisconnect(){
+ if(!confirm('Google Drive disconnect করবা? Auto backup বন্ধ হয়ে যাবে, Drive এ থাকা পুরনো backup থেকে যাবে।'))return;
+ try{await adminApi('/api/admin/drive/disconnect',{method:'POST',body:'{}'});
+  toast('Drive disconnect হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
+async function driveAutoToggle(on){
+ try{await adminApi('/api/admin/drive/settings',{method:'PUT',body:JSON.stringify({autoDaily:on})});
+  toast(on?'✅ প্রতিদিন Drive auto backup চালু':'Drive auto backup বন্ধ')}catch(e){alert(e.message);loadAdmin()}}
+async function driveSelectFolder(){
+ try{await adminApi('/api/admin/drive/folder',{method:'POST',
+  body:JSON.stringify({folderId:$('driveFolderSel').value})});
+  toast('✅ Backup folder ঠিক হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
+async function driveCreateFolder(){
+ try{await adminApi('/api/admin/drive/folders',{method:'POST',
+  body:JSON.stringify({name:$('driveNewFolder').value})});
+  toast('✅ Folder বানানো হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
+async function driveSaveLink(){
+ try{await adminApi('/api/admin/drive/settings',{method:'PUT',
+  body:JSON.stringify({folderLink:$('driveFolderLink').value})});
+  toast('✅ Drive folder link সেভ হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
+async function driveRestore(id){
+ if(!confirm('Drive এর এই backup থেকে হিসাব ফিরিয়ে আনবা? এখনকার হিসাব বদলে যাবে। (আগে এখনকার safety snapshot নেওয়া হবে)'))return;
+ try{const r=await adminApi('/api/admin/drive/backups/'+id+'/restore',
+  {method:'POST',body:JSON.stringify({replace:true})});
+  toast('✅ Drive থেকে Restore হয়েছে: '+num(r.added)+' এন্ট্রি');loadAdmin()}catch(e){alert(e.message)}}
+async function driveDeleteBackup(id){
+ if(!confirm('Drive থেকে এই backup মুছে ফেলবা?'))return;
+ try{await adminApi('/api/admin/drive/backups/'+id,{method:'DELETE'});
+  toast('Drive backup মোছা হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
 async function editUser(id,name,role){
  const newName=prompt('নাম (হিসাবে এই নাম উঠবে):',name);if(newName===null)return;
  const newRole=confirm('অ্যাডমিন বানাবা? OK = অ্যাডমিন, Cancel = সাধারণ user')?'admin':'user';

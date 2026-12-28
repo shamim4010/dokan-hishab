@@ -1,6 +1,7 @@
 require('dotenv').config();
 const express=require('express'),cors=require('cors'),path=require('path'),crypto=require('crypto');
 const app=express();
+app.set('trust proxy',1);
 app.use(cors());app.use(express.json({limit:'5mb'}));
 app.use(express.static(path.join(__dirname,'public')));
 const INCOME_CATS=['ফটোকপি','প্রিন্ট (সাদা-কালো)','প্রিন্ট (কালার)','ছবি / পাসপোর্ট সাইজ','ছবি এডিটিং','চাকরির আবেদন','অনলাইন ফর্ম','ল্যামিনেশন','স্ক্যানিং','স্পাইরাল বাইন্ডিং','কম্পিউটার সার্ভিস','অন্যান্য আয়'];
@@ -211,7 +212,7 @@ app.post('/api/auth/login',async(req,res)=>{
 });
 // Everything else under /api requires login
 app.use('/api',async(req,res,next)=>{
- if(req.path==='/auth/users'||req.path==='/auth/login')return next();
+ if(req.path==='/auth/users'||req.path==='/auth/login'||req.path==='/admin/drive/callback')return next();
  const user=await sessionUser(req);
  if(!user)return res.status(401).json({error:'আগে লগইন করো'});
  req.user=user;next();
@@ -222,7 +223,7 @@ app.post('/api/auth/logout',async(req,res)=>{
  res.json({ok:true});});
 app.get('/api/meta',async(req,res)=>{const c=await getControls();
  res.json({incomeCats:INCOME_CATS,expenseCats:EXPENSE_CATS,paymentMethods:METHODS,
- storage:usingMongo?'MongoDB Atlas':'Demo (memory)',pinRequired:false,version:6,user:publicUser(req.user),adminName:adminDisplayName(),
+ storage:usingMongo?'MongoDB Atlas':'Demo (memory)',pinRequired:false,version:7,user:publicUser(req.user),adminName:adminDisplayName(),
  operators:c.operators,lockEdit:c.lockEdit,lockDelete:c.lockDelete,requireDeleteNote:c.requireDeleteNote,
  maxDiscountPct:c.maxDiscountPct,adminConfigured:!!adminPassword()});});
 const PROFILE_KEYS=['shopName','ownerName','phone','address','logo','currency','dateFormat','monthlyGoal'];
@@ -437,7 +438,7 @@ app.get('/api/services/stats',async(req,res)=>{
 // NOTE: snapshots live in the SAME database, so they protect against accidental
 // delete/edit, not against losing Atlas itself. External JSON download copy is essential.
 async function buildBackup(){
- return{exportedAt:new Date().toISOString(),app:'dokan-hishab',version:6, // users/passwords never in backup
+ return{exportedAt:new Date().toISOString(),app:'dokan-hishab',version:7, // users/passwords never in backup
   entries:await allEntries(),customers:await customers.list(),prices:await prices.list(),
   closings:await closings.list(),stock:await stock.list(),recurring:await recurring.list(),
   adjustments:await adjustments.list(),
@@ -487,8 +488,11 @@ async function backupStatus(){
  const snaps=await listSnapshots().catch(()=>[]);
  const lastSnapshotAt=snaps.length?String(snaps[0].createdAt):'';
  const ageDays=lastBackupAt?Math.floor((Date.now()-Date.parse(lastBackupAt))/864e5):null;
+ const drv=await getDriveCfg().catch(()=>({}));
  return{lastBackupAt,lastSnapshotAt,snapshotCount:snaps.length,
-  externalBackupAgeDays:ageDays,reminder:ageDays===null||ageDays>=7};
+  externalBackupAgeDays:ageDays,reminder:ageDays===null||ageDays>=7,
+  driveConfigured:driveConfigured(),driveConnected:!!drv.refreshTokenEnc,
+  driveLastBackupAt:drv.lastBackupAt||'',driveFolderName:drv.folderName||DRIVE_FOLDER_NAME};
 }
 const dhakaDateStr=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka'}).format(new Date());
 let lastAutoCheck=0;
@@ -505,6 +509,7 @@ async function autoDailySnapshot(force=false){
   if(!hasToday){await createSnapshot('auto-daily','system');
    console.log('💾 Auto daily backup snapshot তৈরি হয়েছে');}
  }catch(e){console.warn('⚠️ Auto snapshot হয় নাই:',e.message);}
+ autoDailyDriveBackup();
 }
 // Daily summary text (share/copy) + quick search
 app.get('/api/daily-summary',async(req,res)=>{
@@ -601,6 +606,265 @@ app.delete('/api/admin/snapshots/:id',requireAdmin,async(req,res)=>{
  await logHistory('Snapshot মোছা','backup',req.params.id,'',{operator:operatorOf(req)});
  res.json({ok});
 });
+
+
+// ---- Google Drive auto-backup (OAuth, admin only) ----
+// Refresh token is encrypted (AES-256-GCM, key from SESSION_SECRET/ADMIN_PASSWORD)
+// and stored server-side in settings; it is NEVER sent to the client.
+// Scope drive.file: app can only see/manage files & folders it created itself.
+const DRIVE_FOLDER_NAME='Dokan Hishab Backup';
+const driveClientId=()=>process.env.GOOGLE_CLIENT_ID||'';
+const driveClientSecret=()=>process.env.GOOGLE_CLIENT_SECRET||'';
+const driveConfigured=()=>!!(driveClientId()&&driveClientSecret());
+const driveAuthBase=()=>process.env.GOOGLE_AUTH_URL||'https://accounts.google.com/o/oauth2/v2/auth';
+const driveTokenUrl=()=>process.env.GOOGLE_TOKEN_URL||'https://oauth2.googleapis.com/token';
+const driveApiBase=()=>(process.env.DRIVE_API_BASE||'https://www.googleapis.com/drive/v3').replace(/\/$/,'');
+const driveUploadBase=()=>(process.env.DRIVE_UPLOAD_BASE||'https://www.googleapis.com/upload/drive/v3').replace(/\/$/,'');
+const driveRedirectUri=req=>process.env.GOOGLE_REDIRECT_URI||
+ `${req.protocol}://${req.get('host')}/api/admin/drive/callback`;
+function driveKey(){return crypto.createHash('sha256').update('drive:'+sessionSecret).digest();}
+function encryptSecret(plain){const iv=crypto.randomBytes(12);
+ const c=crypto.createCipheriv('aes-256-gcm',driveKey(),iv);
+ const enc=Buffer.concat([c.update(String(plain),'utf8'),c.final()]);
+ return ['gcm',iv.toString('base64url'),c.getAuthTag().toString('base64url'),enc.toString('base64url')].join('$');}
+function decryptSecret(stored){try{
+ const[algo,iv,tag,enc]=String(stored||'').split('$');
+ if(algo!=='gcm')return '';
+ const d=crypto.createDecipheriv('aes-256-gcm',driveKey(),Buffer.from(iv,'base64url'));
+ d.setAuthTag(Buffer.from(tag,'base64url'));
+ return Buffer.concat([d.update(Buffer.from(enc,'base64url')),d.final()]).toString('utf8');
+ }catch{return '';}}
+async function getDriveCfg(){return await getSetting('googleDrive',null)||{};}
+async function saveDriveCfg(patch){const cur=await getDriveCfg();
+ const next={...cur,...patch};await setSetting('googleDrive',next);return next;}
+let driveTokenCache={token:'',exp:0};
+async function driveAccessToken(){
+ if(driveTokenCache.token&&driveTokenCache.exp>Date.now()+60000)return driveTokenCache.token;
+ const cfg=await getDriveCfg();
+ const refresh=decryptSecret(cfg.refreshTokenEnc||'');
+ if(!driveConfigured())throw new Error('Google Drive setup করা নাই (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET নাই)');
+ if(!refresh)throw new Error('Google Drive connect করা নাই, Admin Panel থেকে connect করো');
+ const r=await fetch(driveTokenUrl(),{method:'POST',
+  headers:{'Content-Type':'application/x-www-form-urlencoded'},
+  body:new URLSearchParams({client_id:driveClientId(),client_secret:driveClientSecret(),
+   refresh_token:refresh,grant_type:'refresh_token'})});
+ const j=await r.json().catch(()=>({}));
+ if(!r.ok||!j.access_token)throw new Error('Drive token পাওয়া যায় নাই: '+(j.error_description||j.error||r.status));
+ driveTokenCache={token:j.access_token,exp:Date.now()+(Number(j.expires_in)||3600)*1000};
+ return driveTokenCache.token;}
+async function driveApi(path,opts={}){
+ const token=await driveAccessToken();
+ const r=await fetch(driveApiBase()+path,{...opts,headers:{
+  Authorization:'Bearer '+token,...(opts.headers||{})}});
+ const text=await r.text();
+ let j=null;try{j=JSON.parse(text);}catch{}
+ if(!r.ok)throw new Error('Drive error '+r.status+': '+((j&&j.error&&j.error.message)||text.slice(0,200)));
+ return j;}
+async function driveEnsureFolder(){
+ const cfg=await getDriveCfg();
+ if(cfg.folderId){
+  try{const f=await driveApi('/files/'+encodeURIComponent(cfg.folderId)+'?fields=id,name,trashed');
+   if(f&&!f.trashed)return f;}catch{/* folder gone, recreate below */}
+ }
+ const created=await driveApi('/files',{method:'POST',
+  headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({name:cfg.folderName||DRIVE_FOLDER_NAME,
+   mimeType:'application/vnd.google-apps.folder'})});
+ await saveDriveCfg({folderId:created.id,folderName:created.name||DRIVE_FOLDER_NAME});
+ return created;}
+let driveUploadInFlight=null;
+function driveUploadBackup(operator,reason){
+ if(driveUploadInFlight)return driveUploadInFlight; // no duplicate concurrent uploads
+ driveUploadInFlight=driveUploadBackupInner(operator,reason)
+  .finally(()=>{driveUploadInFlight=null;});
+ return driveUploadInFlight;}
+async function driveUploadBackupInner(operator,reason){
+ const folder=await driveEnsureFolder();
+ const data=await buildBackup();
+ const stamp=new Date().toISOString().replace(/[:.]/g,'-').slice(0,16);
+ const name=`dokan-hishab-backup-${dhakaDateStr()}-${stamp.slice(11)}.json`;
+ const boundary='dh'+crypto.randomBytes(12).toString('hex');
+ const meta=JSON.stringify({name,parents:[folder.id],mimeType:'application/json',
+  description:'Dokan Hishab auto backup '+(reason||'')});
+ const body=`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n`+
+  `--${boundary}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(data)}\r\n--${boundary}--`;
+ const token=await driveAccessToken();
+ const r=await fetch(driveUploadBase()+'/files?uploadType=multipart&fields=id,name,size,createdTime',
+  {method:'POST',headers:{Authorization:'Bearer '+token,
+   'Content-Type':'multipart/related; boundary='+boundary},body});
+ const j=await r.json().catch(()=>({}));
+ if(!r.ok)throw new Error('Drive upload হয় নাই: '+((j.error&&j.error.message)||r.status));
+ const now=new Date().toISOString();
+ await saveDriveCfg({lastBackupAt:now,lastBackupFile:j.name||name,lastBackupId:j.id||'',lastError:''});
+ await setSetting('lastBackupAt',now); // external copy exists now
+ await logHistory('Drive backup','backup',j.id||'',
+  `${j.name||name} (${data.entries.length} entries, ${reason||'manual'})`,{operator:operator||''});
+ return{id:j.id,name:j.name||name,size:j.size||null,createdTime:j.createdTime||now,
+  entries:data.entries.length,folderId:folder.id,folderName:folder.name};}
+let lastDriveAutoTry=0;
+async function autoDailyDriveBackup(){
+ try{
+  const cfg=await getDriveCfg();
+  if(!driveConfigured()||!cfg.refreshTokenEnc||cfg.autoDaily===false)return;
+  const today=dhakaDateStr();
+  const lastDay=cfg.lastBackupAt?new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka'})
+   .format(new Date(cfg.lastBackupAt)):'';
+  if(lastDay===today)return;
+  if(Date.now()-lastDriveAutoTry<60*60*1000)return; // retry at most hourly on failure
+  lastDriveAutoTry=Date.now();
+  const up=await driveUploadBackup('system','auto-daily');
+  console.log('☁️ Google Drive auto backup হয়েছে:',up.name);
+ }catch(e){
+  console.warn('⚠️ Drive auto backup হয় নাই:',e.message);
+  try{await saveDriveCfg({lastError:e.message,lastErrorAt:new Date().toISOString()});}catch{}
+ }}
+const driveSetupSteps=req=>[
+ '১) console.cloud.google.com এ যাও, নতুন project বানাও (নাম: Dokan Hishab)',
+ '২) APIs & Services → Library → Google Drive API চালু (Enable) করো',
+ '৩) APIs & Services → OAuth consent screen: External, app name Dokan Hishab, নিজের email দাও; Test users এ নিজের Gmail যোগ করো',
+ '৪) APIs & Services → Credentials → Create credentials → OAuth client ID → Web application',
+ '৫) Authorized redirect URI তে হুবহু এইটা বসাও: '+driveRedirectUri(req),
+ '৬) Client ID আর Client Secret কপি করে Render dashboard → dokan-hishab → Environment এ GOOGLE_CLIENT_ID আর GOOGLE_CLIENT_SECRET নামে বসাও, save/deploy করো',
+ '৭) তারপর এই Admin Panel এ এসে "Google Drive Connect করো" চাপো, নিজের Drive account বেছে Allow দাও'];
+async function driveStatus(req){
+ const cfg=await getDriveCfg();
+ return{configured:driveConfigured(),connected:!!cfg.refreshTokenEnc,
+  email:cfg.email||'',folderId:cfg.folderId||'',folderName:cfg.folderName||DRIVE_FOLDER_NAME,
+  folderLink:cfg.folderLink||'',autoDaily:cfg.autoDaily!==false,
+  lastBackupAt:cfg.lastBackupAt||'',lastBackupFile:cfg.lastBackupFile||'',
+  lastError:cfg.lastError||'',connectedAt:cfg.connectedAt||'',
+  redirectUri:driveRedirectUri(req),
+  setupSteps:driveConfigured()?[]:driveSetupSteps(req)};}
+app.get('/api/admin/drive/status',requireAdmin,async(req,res)=>{
+ autoDailyDriveBackup();
+ res.json(await driveStatus(req));});
+app.get('/api/admin/drive/connect',requireAdmin,(req,res)=>{
+ if(!driveConfigured())return res.status(503).json({
+  error:'Google Drive setup করা নাই। আগে Google Cloud থেকে Client ID/Secret বানিয়ে Render Environment এ GOOGLE_CLIENT_ID আর GOOGLE_CLIENT_SECRET বসাও।',
+  setupSteps:driveSetupSteps(req),redirectUri:driveRedirectUri(req)});
+ const stateBody=b64u({uid:req.user.id,username:req.user.username,exp:Date.now()+10*60*1000});
+ const state=stateBody+'.'+crypto.createHmac('sha256',sessionSecret).update('drive:'+stateBody).digest('base64url');
+ const params=new URLSearchParams({client_id:driveClientId(),
+  redirect_uri:driveRedirectUri(req),response_type:'code',
+  scope:'https://www.googleapis.com/auth/drive.file openid email',
+  access_type:'offline',prompt:'consent',state});
+ res.json({url:driveAuthBase()+'?'+params.toString()});});
+app.get('/api/admin/drive/callback',async(req,res)=>{
+ const fail=msg=>res.redirect('/?drive=error&msg='+encodeURIComponent(msg));
+ try{
+  const{ code,state,error}=req.query;
+  if(error)return fail('Google অনুমতি দেয় নাই: '+error);
+  const[body,sig]=String(state||'').split('.');
+  const exp=crypto.createHmac('sha256',sessionSecret).update('drive:'+body).digest('base64url');
+  if(!body||!safeEqual(sig||'',exp))return fail('ভুল/মেয়াদ শেষ link, Admin Panel থেকে আবার connect করো');
+  const payload=JSON.parse(Buffer.from(body,'base64url').toString());
+  if(!payload.exp||payload.exp<Date.now())return fail('Link এর মেয়াদ শেষ, আবার connect করো');
+  if(!code)return fail('Google code পাঠায় নাই');
+  const r=await fetch(driveTokenUrl(),{method:'POST',
+   headers:{'Content-Type':'application/x-www-form-urlencoded'},
+   body:new URLSearchParams({code:String(code),client_id:driveClientId(),
+    client_secret:driveClientSecret(),redirect_uri:driveRedirectUri(req),
+    grant_type:'authorization_code'})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||!j.access_token)return fail('Token পাওয়া যায় নাই: '+(j.error_description||j.error||r.status));
+  const prev=await getDriveCfg();
+  const refresh=j.refresh_token||decryptSecret(prev.refreshTokenEnc||'');
+  if(!refresh)return fail('Refresh token আসে নাই, Google account এর third-party access সরিয়ে আবার connect করো');
+  let email='';
+  try{const u=await fetch((process.env.GOOGLE_USERINFO_URL||'https://openidconnect.googleapis.com/v1/userinfo'),
+   {headers:{Authorization:'Bearer '+j.access_token}});
+   const uj=await u.json().catch(()=>({}));email=uj.email||'';}catch{}
+  driveTokenCache={token:j.access_token,exp:Date.now()+(Number(j.expires_in)||3600)*1000};
+  await saveDriveCfg({refreshTokenEnc:encryptSecret(refresh),email,
+   connectedAt:new Date().toISOString(),autoDaily:true,lastError:''});
+  const folder=await driveEnsureFolder().catch(()=>null);
+  await logHistory('Drive connect','backup','',email||'Google Drive connected',{operator:adminDisplayName()});
+  // first backup right away so owner sees it working
+  driveUploadBackup(adminDisplayName(),'first-connect').catch(async e=>{
+   try{await saveDriveCfg({lastError:e.message});}catch{}});
+  return res.redirect('/?drive=connected');
+ }catch(e){return fail(e.message);}});
+app.post('/api/admin/drive/disconnect',requireAdmin,async(req,res)=>{
+ const cfg=await getDriveCfg();
+ const refresh=decryptSecret(cfg.refreshTokenEnc||'');
+ if(refresh)fetch(process.env.GOOGLE_REVOKE_URL||'https://oauth2.googleapis.com/revoke',
+  {method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
+   body:new URLSearchParams({token:refresh})}).catch(()=>{});
+ driveTokenCache={token:'',exp:0};
+ await saveDriveCfg({refreshTokenEnc:'',email:'',connectedAt:''});
+ await logHistory('Drive disconnect','backup','','',{operator:operatorOf(req)});
+ res.json({ok:true});});
+app.put('/api/admin/drive/settings',requireAdmin,async(req,res)=>{
+ const patch={};
+ if(req.body.autoDaily!==undefined)patch.autoDaily=!!req.body.autoDaily;
+ if(req.body.folderLink!==undefined){
+  const link=str(req.body.folderLink,500);
+  if(link&&!/^https:\/\/(drive|docs)\.google\.com\//.test(link))
+   return res.status(400).json({error:'শুধু Google Drive এর link দাও'});
+  patch.folderLink=link;}
+ if(req.body.folderName!==undefined)patch.folderName=str(req.body.folderName,80)||DRIVE_FOLDER_NAME;
+ await saveDriveCfg(patch);
+ res.json(await driveStatus(req));});
+app.get('/api/admin/drive/folders',requireAdmin,async(req,res)=>{
+ try{
+  const q=encodeURIComponent("mimeType='application/vnd.google-apps.folder' and trashed=false");
+  const j=await driveApi(`/files?q=${q}&fields=files(id,name,createdTime)&orderBy=name&pageSize=100`);
+  const cfg=await getDriveCfg();
+  res.json({folders:j.files||[],selectedId:cfg.folderId||'',
+   note:'App শুধু নিজের বানানো folder দেখতে পায় (drive.file permission), তাই backup folder app দিয়েই বানাও।'});
+ }catch(e){res.status(400).json({error:e.message});}});
+app.post('/api/admin/drive/folders',requireAdmin,async(req,res)=>{
+ try{
+  const name=str(req.body.name,80)||DRIVE_FOLDER_NAME;
+  const created=await driveApi('/files',{method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({name,mimeType:'application/vnd.google-apps.folder'})});
+  await saveDriveCfg({folderId:created.id,folderName:created.name||name});
+  await logHistory('Drive folder','backup',created.id,created.name||name,{operator:operatorOf(req)});
+  res.status(201).json({id:created.id,name:created.name||name});
+ }catch(e){res.status(400).json({error:e.message});}});
+app.post('/api/admin/drive/folder',requireAdmin,async(req,res)=>{
+ try{
+  const id=str(req.body.folderId,120);
+  if(!id)return res.status(400).json({error:'folder বেছে দাও'});
+  const f=await driveApi('/files/'+encodeURIComponent(id)+'?fields=id,name,mimeType,trashed');
+  if(!f||f.trashed||f.mimeType!=='application/vnd.google-apps.folder')
+   return res.status(400).json({error:'এইটা ঠিক folder না'});
+  await saveDriveCfg({folderId:f.id,folderName:f.name});
+  res.json({ok:true,folderId:f.id,folderName:f.name});
+ }catch(e){res.status(400).json({error:e.message});}});
+app.post('/api/admin/drive/backup-now',requireAdmin,async(req,res)=>{
+ try{res.status(201).json(await driveUploadBackup(operatorOf(req),'manual'));}
+ catch(e){await saveDriveCfg({lastError:e.message}).catch(()=>{});
+  res.status(400).json({error:e.message});}});
+app.get('/api/admin/drive/backups',requireAdmin,async(req,res)=>{
+ try{
+  const folder=await driveEnsureFolder();
+  const q=encodeURIComponent(`'${folder.id}' in parents and trashed=false`);
+  const j=await driveApi(`/files?q=${q}&fields=files(id,name,size,createdTime,modifiedTime)&orderBy=createdTime desc&pageSize=100`);
+  res.json({folder:{id:folder.id,name:folder.name},backups:j.files||[],
+   status:await driveStatus(req)});
+ }catch(e){res.status(400).json({error:e.message});}});
+app.post('/api/admin/drive/backups/:id/restore',requireAdmin,async(req,res)=>{
+ try{
+  const token=await driveAccessToken();
+  const r=await fetch(driveApiBase()+'/files/'+encodeURIComponent(req.params.id)+'?alt=media',
+   {headers:{Authorization:'Bearer '+token}});
+  if(!r.ok)throw new Error('Drive থেকে backup নামানো যায় নাই ('+r.status+')');
+  const data=await r.json().catch(()=>null);
+  if(!data||!Array.isArray(data.entries))throw new Error('Drive backup file ঠিক নাই');
+  const replace=req.body&&req.body.replace===false?false:true;
+  if(replace)await createSnapshot('pre-restore',operatorOf(req));
+  const added=await applyBackup(data,replace);
+  await logHistory('Drive restore','backup',req.params.id,
+   `${added} entries${replace?' (replace)':''}`,{operator:operatorOf(req)});
+  res.json({ok:true,added});
+ }catch(e){res.status(400).json({error:e.message});}});
+app.delete('/api/admin/drive/backups/:id',requireAdmin,async(req,res)=>{
+ try{await driveApi('/files/'+encodeURIComponent(req.params.id),{method:'DELETE'});
+  await logHistory('Drive backup মোছা','backup',req.params.id,'',{operator:operatorOf(req)});
+  res.json({ok:true});}
+ catch(e){res.status(400).json({error:e.message});}});
 
 // Services (prices extended)
 app.get('/api/prices',async(req,res)=>res.json(await prices.list()));
@@ -1060,5 +1324,5 @@ initDb().then(async()=>{
  savedPin=String(await getSetting('pin','')||'');
  await autoDailySnapshot(true);
  setInterval(()=>autoDailySnapshot(true),6*60*60*1000).unref();
- app.listen(PORT,()=>console.log(`🖨️ Dokan Hishab v6 running: http://localhost:${PORT}`));
+ app.listen(PORT,()=>console.log(`🖨️ Dokan Hishab v7 running: http://localhost:${PORT}`));
 });
