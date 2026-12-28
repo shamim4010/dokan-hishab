@@ -1,402 +1,541 @@
 require('dotenv').config();
-const express = require('express');
-const cors = require('cors');
-const path = require('path');
-const crypto = require('crypto');
-const app = express();
-app.use(cors());
-app.use(express.json({ limit: '5mb' }));
-app.use(express.static(path.join(__dirname, 'public')));
-const INCOME_CATS = ['ফটোকপি','প্রিন্ট (সাদা-কালো)','প্রিন্ট (কালার)','ছবি / পাসপোর্ট সাইজ','চাকরির আবেদন','অনলাইন ফর্ম','ল্যামিনেশন','স্পাইরাল বাইন্ডিং','কম্পিউটার সার্ভিস','অন্যান্য আয়'];
-const EXPENSE_CATS = ['কাগজ','কালি / টোনার','বিদ্যুৎ বিল','দোকান ভাড়া','ইন্টারনেট','যাতায়াত','অন্যান্য খরচ'];
-const DEFAULT_PRICES = [
-  { service:'ফটোকপি', unit:'পৃষ্ঠা', rate:2 }, { service:'প্রিন্ট (সাদা-কালো)', unit:'পৃষ্ঠা', rate:10 },
-  { service:'প্রিন্ট (কালার)', unit:'পৃষ্ঠা', rate:30 }, { service:'ছবি / পাসপোর্ট সাইজ', unit:'কপি', rate:100 },
-  { service:'চাকরির আবেদন', unit:'টা', rate:100 }, { service:'অনলাইন ফর্ম', unit:'টা', rate:50 },
-  { service:'ল্যামিনেশন', unit:'টা', rate:50 }, { service:'স্পাইরাল বাইন্ডিং', unit:'টা', rate:80 },
-  { service:'কম্পিউটার সার্ভিস', unit:'টা', rate:200 }
-];
-let models = {}, usingMongo = false;
-const mem = { entries:[], customers:[], prices:[], closings:[], stock:[], settings:{}, history:[] };
-const uid = () => crypto.randomUUID();
-const todayStr = () => new Date().toISOString().slice(0,10);
+const express=require('express'),cors=require('cors'),path=require('path'),crypto=require('crypto');
+const app=express();
+app.use(cors());app.use(express.json({limit:'5mb'}));
+app.use(express.static(path.join(__dirname,'public')));
+const INCOME_CATS=['ফটোকপি','প্রিন্ট (সাদা-কালো)','প্রিন্ট (কালার)','ছবি / পাসপোর্ট সাইজ','ছবি এডিটিং','চাকরির আবেদন','অনলাইন ফর্ম','ল্যামিনেশন','স্ক্যানিং','স্পাইরাল বাইন্ডিং','কম্পিউটার সার্ভিস','অন্যান্য আয়'];
+const EXPENSE_CATS=['কাগজ','কালি / টোনার','বিদ্যুৎ বিল','দোকান ভাড়া','ইন্টারনেট','রক্ষণাবেক্ষণ','কর্মচারী বেতন','যন্ত্রপাতি কেনা','যাতায়াত','অন্যান্য খরচ'];
+const METHODS=['নগদ','bKash','Nagad','ব্যাংক','অন্যান্য'];
+const DEFAULT_PRICES=[
+ {service:'ফটোকপি',unit:'পৃষ্ঠা',rate:2,cost:1,category:'প্রিন্ট',enabled:true},
+ {service:'প্রিন্ট (সাদা-কালো)',unit:'পৃষ্ঠা',rate:10,cost:3,category:'প্রিন্ট',enabled:true},
+ {service:'প্রিন্ট (কালার)',unit:'পৃষ্ঠা',rate:30,cost:10,category:'প্রিন্ট',enabled:true},
+ {service:'ছবি / পাসপোর্ট সাইজ',unit:'কপি',rate:100,cost:30,category:'ছবি',enabled:true},
+ {service:'ছবি এডিটিং',unit:'টা',rate:50,cost:0,category:'ছবি',enabled:true},
+ {service:'চাকরির আবেদন',unit:'টা',rate:100,cost:10,category:'অনলাইন',enabled:true},
+ {service:'অনলাইন ফর্ম',unit:'টা',rate:50,cost:5,category:'অনলাইন',enabled:true},
+ {service:'ল্যামিনেশন',unit:'টা',rate:50,cost:15,category:'সার্ভিস',enabled:true},
+ {service:'স্ক্যানিং',unit:'পৃষ্ঠা',rate:20,cost:2,category:'সার্ভিস',enabled:true},
+ {service:'স্পাইরাল বাইন্ডিং',unit:'টা',rate:80,cost:30,category:'সার্ভিস',enabled:true},
+ {service:'কম্পিউটার সার্ভিস',unit:'টা',rate:200,cost:0,category:'সার্ভিস',enabled:true}];
+const DEFAULT_STOCK=[
+ {name:'A4 কাগজ',unit:'রিম',quantity:0,lowLimit:1,purchasePrice:550,sellingPrice:0,supplier:'',movements:[]},
+ {name:'ছবির কাগজ',unit:'প্যাকেট',quantity:0,lowLimit:1,purchasePrice:300,sellingPrice:0,supplier:'',movements:[]},
+ {name:'প্রিন্টার কালি',unit:'বোতল',quantity:0,lowLimit:1,purchasePrice:400,sellingPrice:0,supplier:'',movements:[]},
+ {name:'টোনার',unit:'টা',quantity:0,lowLimit:1,purchasePrice:1200,sellingPrice:0,supplier:'',movements:[]},
+ {name:'ল্যামিনেশন শিট',unit:'প্যাকেট',quantity:0,lowLimit:1,purchasePrice:350,sellingPrice:0,supplier:'',movements:[]}];
+let models={},usingMongo=false,savedPin='';
+const mem={entries:[],customers:[],prices:[],closings:[],stock:[],settings:{},history:[],recurring:[],adjustments:[]};
+const uid=()=>crypto.randomUUID();
+const todayStr=()=>new Date().toISOString().slice(0,10);
+const money=n=>Math.round((Number(n)||0)*100)/100;
+const str=(v,max=200)=>String(v??'').trim().slice(0,max);
+const validDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'')&&!isNaN(Date.parse(d));
+let txnSeq=0;
+const txnId=()=>'DH-'+todayStr().replace(/-/g,'')+'-'+(++txnSeq).toString().padStart(4,'0')+'-'+crypto.randomBytes(2).toString('hex').toUpperCase();
 
-async function initDb() {
-  const uri = process.env.MONGODB_URI;
-  if (uri && uri.startsWith('mongodb')) {
-    try {
-      const mongoose = require('mongoose');
-      await mongoose.connect(uri, { serverSelectionTimeoutMS: 8000 });
-      const S = mongoose.Schema;
-      models.Entry = mongoose.model('Entry', new S({
-        type:{type:String,enum:['income','expense'],required:true}, category:String,
-        amount:{type:Number,required:true}, quantity:Number, rate:Number,
-        note:String, customerName:String, customerId:String, paymentMethod:String,
-        date:{type:String,required:true}, createdAt:{type:Date,default:Date.now}, updatedAt:Date
-      }));
-      models.Customer = mongoose.model('Customer', new S({
-        name:{type:String,required:true}, phone:String, dueAmount:{type:Number,default:0},
-        note:String, lastDueDate:String, payments:[{amount:Number,date:String,note:String}],
-        createdAt:{type:Date,default:Date.now}
-      }));
-      models.Price = mongoose.model('Price', new S({ service:String, unit:String, rate:Number }));
-      models.Closing = mongoose.model('Closing', new S({
-        date:String, openingCash:Number, incomeCash:Number, expenseCash:Number,
-        expectedCash:Number, closingCash:Number, difference:Number, note:String,
-        createdAt:{type:Date,default:Date.now}
-      }));
-      models.Stock = mongoose.model('Stock', new S({
-        name:String, unit:String, quantity:{type:Number,default:0}, lowLimit:{type:Number,default:0}, note:String
-      }));
-      models.Setting = mongoose.model('Setting', new S({ key:{type:String,unique:true}, value:S.Types.Mixed }));
-      models.History = mongoose.model('History', new S({
-        action:String, entity:String, entityId:String, detail:String, at:{type:Date,default:Date.now}
-      }));
-      usingMongo = true;
-      console.log('✅ MongoDB Atlas connected');
-      if ((await models.Price.countDocuments()) === 0) await models.Price.insertMany(DEFAULT_PRICES);
-      return;
-    } catch (e) { console.warn('⚠️ MongoDB connect failed, demo mode:', e.message); }
-  }
-  mem.prices = DEFAULT_PRICES.map(p => ({ ...p, id: uid() }));
-  console.log('ℹ️ Demo mode (in-memory).');
+async function initDb(){
+ const uri=process.env.MONGODB_URI;
+ if(uri&&uri.startsWith('mongodb')){
+  try{
+   const mongoose=require('mongoose');
+   await mongoose.connect(uri,{serverSelectionTimeoutMS:8000});
+   const S=mongoose.Schema,Mixed=S.Types.Mixed;
+   models.Entry=mongoose.model('Entry',new S({type:{type:String,enum:['income','expense'],required:true},category:String,amount:{type:Number,required:true},paidAmount:Number,dueAmount:Number,paymentStatus:String,quantity:Number,rate:Number,costAmount:Number,note:String,customerName:String,customerId:String,paymentMethod:String,date:{type:String,required:true},txnId:String,serviceId:String,recurringId:String,isCustomerPayment:Boolean,deletedAt:Date,createdAt:{type:Date,default:Date.now},updatedAt:Date},{strict:false}));
+   models.Customer=mongoose.model('Customer',new S({name:{type:String,required:true},phone:String,address:String,dueAmount:{type:Number,default:0},note:String,lastDueDate:String,payments:[Mixed],createdAt:{type:Date,default:Date.now}},{strict:false}));
+   models.Price=mongoose.model('Price',new S({service:String,unit:String,rate:Number,cost:Number,category:String,enabled:{type:Boolean,default:true}},{strict:false}));
+   models.Closing=mongoose.model('Closing',new S({date:String,openingCash:Number,incomeCash:Number,expenseCash:Number,expectedCash:Number,closingCash:Number,difference:Number,note:String,createdAt:{type:Date,default:Date.now}},{strict:false}));
+   models.Stock=mongoose.model('Stock',new S({name:String,unit:String,quantity:{type:Number,default:0},lowLimit:{type:Number,default:0},purchasePrice:Number,sellingPrice:Number,supplier:String,note:String,movements:[Mixed]},{strict:false}));
+   models.Setting=mongoose.model('Setting',new S({key:{type:String,unique:true},value:Mixed}));
+   models.History=mongoose.model('History',new S({action:String,entity:String,entityId:String,detail:String,at:{type:Date,default:Date.now}}));
+   models.Recurring=mongoose.model('Recurring',new S({category:String,description:String,amount:Number,paymentMethod:String,dayOfMonth:Number,enabled:{type:Boolean,default:true},lastGenerated:String,createdAt:{type:Date,default:Date.now}},{strict:false}));
+   models.Adjustment=mongoose.model('Adjustment',new S({date:String,amount:Number,note:String,createdAt:{type:Date,default:Date.now}},{strict:false}));
+   usingMongo=true;console.log('✅ MongoDB Atlas connected');
+   if((await models.Price.countDocuments())===0)await models.Price.insertMany(DEFAULT_PRICES);
+   if((await models.Stock.countDocuments())===0)await models.Stock.insertMany(DEFAULT_STOCK);
+   return;
+  }catch(e){console.warn('⚠️ MongoDB connect failed, demo mode:',e.message);}
+ }
+ mem.prices=DEFAULT_PRICES.map(p=>({...p,id:uid()}));
+ mem.stock=DEFAULT_STOCK.map(p=>({...p,id:uid()}));
+ console.log('ℹ️ Demo mode (in-memory).');
 }
-const norm = d => { const o = d.toObject ? d.toObject() : { ...d }; o.id = String(o._id || o.id); delete o._id; delete o.__v; return o; };
+const norm=d=>{const o=d.toObject?d.toObject():{...d};o.id=String(o._id||o.id);delete o._id;delete o.__v;return o;};
+function coll(name,modelName){return{
+ async list(sort){if(usingMongo)return(await models[modelName].find().sort(sort||{createdAt:-1})).map(norm);return[...mem[name]];},
+ async add(obj){if(usingMongo)return norm(await models[modelName].create(obj));const n={...obj,id:uid(),createdAt:new Date()};mem[name].push(n);return n;},
+ async get(id){if(usingMongo){try{const d=await models[modelName].findById(id);return d&&norm(d);}catch{return null;}}return mem[name].find(x=>x.id===id)||null;},
+ async update(id,obj){if(usingMongo){try{const d=await models[modelName].findByIdAndUpdate(id,obj,{new:true});return d&&norm(d);}catch{return null;}}const i=mem[name].findIndex(x=>x.id===id);if(i<0)return null;mem[name][i]={...mem[name][i],...obj};return mem[name][i];},
+ async remove(id){if(usingMongo){try{return!!(await models[modelName].findByIdAndDelete(id));}catch{return false;}}const n=mem[name].length;mem[name]=mem[name].filter(x=>x.id!==id);return mem[name].length<n;},
+ async clear(){if(usingMongo)await models[modelName].deleteMany({});else mem[name]=[];}
+};}
+const entries=coll('entries','Entry'),customers=coll('customers','Customer'),prices=coll('prices','Price'),
+ closings=coll('closings','Closing'),stock=coll('stock','Stock'),history=coll('history','History'),
+ recurring=coll('recurring','Recurring'),adjustments=coll('adjustments','Adjustment');
+async function logHistory(action,entity,entityId,detail){try{await history.add({action,entity,entityId:String(entityId||''),detail:detail||'',at:new Date()});}catch{}}
+async function getSetting(key,def){if(usingMongo){const d=await models.Setting.findOne({key});return d?d.value:def;}return key in mem.settings?mem.settings[key]:def;}
+async function setSetting(key,value){if(usingMongo)await models.Setting.findOneAndUpdate({key},{key,value},{upsert:true});else mem.settings[key]=value;return value;}
 
-// generic CRUD over mongo model or memory array
-function coll(name, modelName) {
-  return {
-    async list(sort) {
-      if (usingMongo) return (await models[modelName].find().sort(sort || { createdAt: -1 })).map(norm);
-      return [...mem[name]];
-    },
-    async add(obj) {
-      if (usingMongo) return norm(await models[modelName].create(obj));
-      const n = { ...obj, id: uid(), createdAt: new Date() }; mem[name].push(n); return n;
-    },
-    async get(id) {
-      if (usingMongo) { try { const d = await models[modelName].findById(id); return d && norm(d); } catch { return null; } }
-      return mem[name].find(x => x.id === id) || null;
-    },
-    async update(id, obj) {
-      if (usingMongo) { try { const d = await models[modelName].findByIdAndUpdate(id, obj, { new: true }); return d && norm(d); } catch { return null; } }
-      const i = mem[name].findIndex(x => x.id === id); if (i < 0) return null;
-      mem[name][i] = { ...mem[name][i], ...obj }; return mem[name][i];
-    },
-    async remove(id) {
-      if (usingMongo) { try { return !!(await models[modelName].findByIdAndDelete(id)); } catch { return false; } }
-      const n = mem[name].length; mem[name] = mem[name].filter(x => x.id !== id); return mem[name].length < n;
-    },
-    async clear() { if (usingMongo) await models[modelName].deleteMany({}); else mem[name] = []; }
-  };
+// Accounting definitions:
+// amount = total sales (income) or expense. paidAmount = cash actually received/paid.
+// isCustomerPayment entries = cash collection against old due, NOT new revenue (no double count).
+const paidOf=e=>e.paidAmount!==undefined&&e.paidAmount!==null?money(e.paidAmount):money(e.amount);
+const isRevenue=e=>e.type==='income'&&!e.isCustomerPayment&&!e.deletedAt;
+const isExpense=e=>e.type==='expense'&&!e.deletedAt;
+async function allEntries(){const l=await entries.list({date:-1,createdAt:-1});
+ return l.sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.createdAt).localeCompare(String(a.createdAt)));}
+async function liveEntries(){return(await allEntries()).filter(e=>!e.deletedAt);}
+function summarize(list){
+ const rev=list.filter(isRevenue),exp=list.filter(isExpense);
+ const sales=money(rev.reduce((s,e)=>s+money(e.amount),0));
+ const collected=money(list.filter(e=>e.type==='income'&&!e.deletedAt).reduce((s,e)=>s+paidOf(e),0));
+ const expense=money(exp.reduce((s,e)=>s+money(e.amount),0));
+ const expensePaid=money(exp.reduce((s,e)=>s+paidOf(e),0));
+ const byCat={},expByCat={};
+ rev.forEach(e=>byCat[e.category]=money((byCat[e.category]||0)+money(e.amount)));
+ exp.forEach(e=>expByCat[e.category]=money((expByCat[e.category]||0)+money(e.amount)));
+ return{income:sales,sales,collected,expense,expensePaid,profit:money(sales-expense),
+  cashProfit:money(collected-expensePaid),count:rev.length+exp.length,byCat,expByCat};
 }
-const entries = coll('entries','Entry'), customers = coll('customers','Customer'),
-  prices = coll('prices','Price'), closings = coll('closings','Closing'),
-  stock = coll('stock','Stock'), history = coll('history','History');
+const inRange=(e,from,to)=>(!from||e.date>=from)&&(!to||e.date<=to);
 
-async function logHistory(action, entity, entityId, detail) {
-  try { await history.add({ action, entity, entityId: String(entityId||''), detail: detail||'', at: new Date() }); } catch {}
+// PIN auth
+app.use('/api',async(req,res,next)=>{
+ const pin=process.env.APP_PIN||savedPin;
+ if(!pin||req.path==='/login')return next();
+ if(req.headers['x-app-pin']===pin)return next();
+ res.status(401).json({error:'PIN lagbe'});
+});
+app.post('/api/login',(req,res)=>{
+ const pin=process.env.APP_PIN||savedPin;
+ if(!pin||String(req.body.pin||'')===pin)return res.json({ok:true});
+ res.status(401).json({error:'ভুল PIN'});
+});
+app.get('/api/meta',(req,res)=>res.json({incomeCats:INCOME_CATS,expenseCats:EXPENSE_CATS,paymentMethods:METHODS,
+ storage:usingMongo?'MongoDB Atlas':'Demo (memory)',pinRequired:!!(process.env.APP_PIN||savedPin),version:3}));
+const PROFILE_KEYS=['shopName','ownerName','phone','address','logo','currency','dateFormat','monthlyGoal'];
+app.get('/api/settings',async(req,res)=>{
+ const o={monthlyGoal:await getSetting('monthlyGoal',30000),shopName:await getSetting('shopName','দোকান হিসাব'),
+  ownerName:await getSetting('ownerName',''),phone:await getSetting('phone',''),address:await getSetting('address',''),
+  logo:await getSetting('logo',''),currency:await getSetting('currency','৳'),dateFormat:await getSetting('dateFormat','YYYY-MM-DD'),
+  lastBackupAt:await getSetting('lastBackupAt',''),pinSet:!!(process.env.APP_PIN||savedPin)};
+ res.json(o);
+});
+app.put('/api/settings',async(req,res)=>{
+ for(const k of PROFILE_KEYS)if(req.body[k]!==undefined)
+   await setSetting(k,k==='monthlyGoal'?money(req.body[k]):str(req.body[k],k==='logo'?200000:200));
+ if(req.body.pin!==undefined){savedPin=str(req.body.pin,20);await setSetting('pin',savedPin);}
+ await logHistory('সেটিংস','settings','','profile updated');
+ res.json({ok:true});
+});
+
+// Entries / transactions
+app.get('/api/entries',async(req,res)=>{
+ let list=await liveEntries();
+ const{from,to,type,category,q,status,method}=req.query;
+ list=list.filter(e=>inRange(e,from,to));
+ if(type)list=list.filter(e=>e.type===type);
+ if(category)list=list.filter(e=>e.category===category);
+ if(method)list=list.filter(e=>(e.paymentMethod||'নগদ')===method);
+ if(status)list=list.filter(e=>(e.paymentStatus||(paidOf(e)>=money(e.amount)?'paid':'due'))===status);
+ if(q){const s=q.toLowerCase();list=list.filter(e=>JSON.stringify(e).toLowerCase().includes(s));}
+ res.json(list);
+});
+function validateEntry(b){
+ const qty=money(b.quantity),rate=money(b.rate);
+ const amount=money(b.amount)>0?money(b.amount):money(qty*rate);
+ if(!['income','expense'].includes(b.type))return{error:'ধরন ঠিক নাই'};
+ if(!(amount>0))return{error:'পরিমাণ ০ এর বেশি হতে হবে'};
+ if(!validDate(b.date))return{error:'তারিখ ঠিক নাই'};
+ let paid=b.paidAmount===undefined||b.paidAmount==='' ? amount : money(b.paidAmount);
+ if(paid<0||paid>amount)return{error:'জমা মোটের বেশি হতে পারবে না'};
+ const method=METHODS.includes(b.paymentMethod)?b.paymentMethod:'নগদ';
+ return{value:{type:b.type,category:str(b.category,80)||'অন্যান্য',amount,paidAmount:paid,
+  dueAmount:money(amount-paid),paymentStatus:paid>=amount?'paid':paid>0?'partial':'due',
+  quantity:qty||undefined,rate:rate||undefined,costAmount:money(b.costAmount)||undefined,
+  note:str(b.note),customerName:str(b.customerName,80),customerId:str(b.customerId,80),
+  serviceId:str(b.serviceId,80),paymentMethod:method,date:b.date}};
 }
-async function getSetting(key, def) {
-  if (usingMongo) { const d = await models.Setting.findOne({ key }); return d ? d.value : def; }
-  return key in mem.settings ? mem.settings[key] : def;
+app.post('/api/entries',async(req,res)=>{
+ const v=validateEntry(req.body);if(v.error)return res.status(400).json({error:v.error});
+ const e=await entries.add({...v.value,txnId:txnId()});
+ // income with due + named customer: add to baki khata
+ if(e.type==='income'&&e.dueAmount>0&&e.customerName){
+  const custs=await customers.list();
+  let c=e.customerId?custs.find(x=>x.id===e.customerId):custs.find(x=>x.name===e.customerName);
+  if(!c)c=await customers.add({name:e.customerName,phone:str(req.body.customerPhone,20),address:'',dueAmount:0,note:'',payments:[],lastDueDate:e.date});
+  await customers.update(c.id,{dueAmount:money((c.dueAmount||0)+e.dueAmount),lastDueDate:e.date});
+  await entries.update(e.id,{customerId:c.id});e.customerId=c.id;
+ }
+ await logHistory('যোগ','entry',e.id,`${e.txnId} ${e.category} ৳${e.amount} জমা ৳${e.paidAmount}`);
+ res.status(201).json(e);
+});
+app.put('/api/entries/:id',async(req,res)=>{
+ const old=await entries.get(req.params.id);
+ if(!old||old.deletedAt)return res.status(404).json({error:'pawa jay ni'});
+ const v=validateEntry({...old,...req.body});if(v.error)return res.status(400).json({error:v.error});
+ const u=await entries.update(req.params.id,{...v.value,updatedAt:new Date()});
+ await logHistory('ঠিক','entry',u.id,`${old.category} ৳${old.amount} → ${u.category} ৳${u.amount}`);
+ res.json(u);
+});
+app.delete('/api/entries/:id',async(req,res)=>{ // soft delete
+ const old=await entries.get(req.params.id);
+ if(!old||old.deletedAt)return res.json({ok:false});
+ await entries.update(req.params.id,{deletedAt:new Date()});
+ await logHistory('মোছা (soft)','entry',req.params.id,`${old.txnId||''} ${old.category} ৳${old.amount}`);
+ res.json({ok:true});
+});
+app.get('/api/history',async(req,res)=>{
+ const list=await history.list({at:-1});
+ res.json(list.sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,300));
+});
+
+// Dashboard + insights
+app.get('/api/dashboard',async(req,res)=>{
+ const list=await liveEntries(),today=todayStr(),month=today.slice(0,7);
+ const days=Number(req.query.days)||30;
+ const last30=[];
+ for(let i=days-1;i>=0;i--){
+  const d=new Date(Date.now()-i*864e5).toISOString().slice(0,10);
+  const s=summarize(list.filter(e=>e.date===d));
+  last30.push({date:d,income:s.sales,expense:s.expense,collected:s.collected,profit:s.profit});
+ }
+ const months=[];
+ for(let i=11;i>=0;i--){
+  const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);
+  const m=d.toISOString().slice(0,7),s=summarize(list.filter(e=>e.date.startsWith(m)));
+  months.push({month:m,income:s.sales,expense:s.expense,profit:s.profit,collected:s.collected});
+ }
+ const monthList=list.filter(e=>e.date.startsWith(month)),monthSum=summarize(monthList);
+ const best=Object.entries(monthSum.byCat).sort((a,b)=>b[1]-a[1])[0]||null;
+ const custs=await customers.list();
+ const dueList=custs.filter(c=>(c.dueAmount||0)>0).sort((a,b)=>(b.dueAmount||0)-(a.dueAmount||0));
+ const stockList=await stock.list();
+ const goal=await getSetting('monthlyGoal',30000);
+ const prevD=new Date();prevD.setDate(1);prevD.setMonth(prevD.getMonth()-1);
+ const prevMonth=summarize(list.filter(e=>e.date.startsWith(prevD.toISOString().slice(0,7))));
+ res.json({today:summarize(list.filter(e=>e.date===today)),month:monthSum,prevMonth,all:summarize(list),
+  last30,months,catIncome:monthSum.byCat,catExpense:monthSum.expByCat,
+  bestService:best?{name:best[0],amount:best[1]}:null,
+  totalDue:money(custs.reduce((s,c)=>s+(c.dueAmount||0),0)),
+  totalCollection:money(list.filter(e=>e.isCustomerPayment).reduce((s,e)=>s+paidOf(e),0)),
+  dueReminders:dueList.slice(0,10),
+  recent:list.slice(0,10),
+  recentPayments:list.filter(e=>e.isCustomerPayment).slice(0,10),
+  lowStock:stockList.filter(s=>(s.quantity||0)<=(s.lowLimit||0)),
+  goal,goalProgress:goal>0?Math.min(100,Math.round(monthSum.sales/goal*100)):0,
+  storage:usingMongo?'MongoDB Atlas':'Demo (memory)'});
+});
+app.get('/api/insights',async(req,res)=>{
+ const list=await liveEntries(),today=todayStr(),month=today.slice(0,7);
+ const all=summarize(list),m=summarize(list.filter(e=>e.date.startsWith(month)));
+ const prevD=new Date();prevD.setDate(1);prevD.setMonth(prevD.getMonth()-1);
+ const prev=summarize(list.filter(e=>e.date.startsWith(prevD.toISOString().slice(0,7))));
+ const custs=await customers.list();
+ const totalDue=money(custs.reduce((s,c)=>s+(c.dueAmount||0),0));
+ const bestSvc=Object.entries(all.byCat).sort((a,b)=>b[1]-a[1])[0];
+ const topExp=Object.entries(all.expByCat).sort((a,b)=>b[1]-a[1])[0];
+ const activeDays=new Set(list.filter(isRevenue).map(e=>e.date)).size||1;
+ const monthsData={};
+ list.forEach(e=>{const k=e.date.slice(0,7);monthsData[k]=monthsData[k]||[];monthsData[k].push(e);});
+ const bestMonth=Object.entries(monthsData).map(([k,v])=>[k,summarize(v).profit]).sort((a,b)=>b[1]-a[1])[0];
+ const diff=prev.sales>0?Math.round((m.sales-prev.sales)/prev.sales*100):null;
+ const items=[];
+ if(bestSvc)items.push(`সবচেয়ে বেশি আয় আসে "${bestSvc[0]}" থেকে, মোট ৳${bestSvc[1]}।`);
+ if(bestMonth)items.push(`সবচেয়ে লাভের মাস ${bestMonth[0]}, লাভ ৳${bestMonth[1]}।`);
+ items.push(`এখন মোট বাকি পাওনা ৳${totalDue}, ${custs.filter(c=>c.dueAmount>0).length} জন গ্রাহকের কাছে।`);
+ if(topExp)items.push(`সবচেয়ে বেশি খরচ "${topExp[0]}" খাতে, মোট ৳${topExp[1]}।`);
+ items.push(`কাজের দিনে গড় আয় ৳${money(all.sales/activeDays)}।`);
+ if(diff!==null)items.push(`এই মাসের আয় আগের মাসের চেয়ে ${Math.abs(diff)}% ${diff>=0?'বেশি':'কম'}।`);
+ items.push(`মোট বিক্রি ৳${all.sales}, হাতে পাওয়া ৳${all.collected}, খরচ ৳${all.expense}, লাভ ৳${all.profit}।`);
+ res.json({items,totalDue,bestService:bestSvc?{name:bestSvc[0],amount:bestSvc[1]}:null,
+  topExpense:topExp?{name:topExp[0],amount:topExp[1]}:null,dailyAvg:money(all.sales/activeDays),monthDiffPct:diff});
+});
+
+// Reports
+function periodRange(kind,from,to){
+ const today=todayStr();
+ if(from&&to)return[from,to];
+ if(kind==='daily')return[today,today];
+ if(kind==='weekly'){const d=new Date(Date.now()-6*864e5).toISOString().slice(0,10);return[d,today];}
+ if(kind==='yearly')return[today.slice(0,4)+'-01-01',today];
+ return[today.slice(0,8)+'01',today]; // monthly default
 }
-async function setSetting(key, value) {
-  if (usingMongo) await models.Setting.findOneAndUpdate({ key }, { key, value }, { upsert: true });
-  else mem.settings[key] = value;
-  return value;
+app.get('/api/report',async(req,res)=>{
+ const[from,to]=periodRange(req.query.kind,req.query.from,req.query.to);
+ const list=(await liveEntries()).filter(e=>inRange(e,from,to));
+ const byDay={};
+ list.forEach(e=>{byDay[e.date]=byDay[e.date]||{date:e.date,income:0,expense:0,collected:0};
+  if(isRevenue(e))byDay[e.date].income=money(byDay[e.date].income+money(e.amount));
+  if(isExpense(e))byDay[e.date].expense=money(byDay[e.date].expense+money(e.amount));
+  if(e.type==='income')byDay[e.date].collected=money(byDay[e.date].collected+paidOf(e));});
+ const custs=await customers.list(),stockList=await stock.list(),svc=await serviceStats(list);
+ res.json({from,to,summary:summarize(list),
+  byDay:Object.values(byDay).sort((a,b)=>a.date.localeCompare(b.date)),
+  entries:list,services:svc,
+  dueReport:custs.filter(c=>c.dueAmount>0).sort((a,b)=>b.dueAmount-a.dueAmount),
+  inventory:stockList.map(s=>({...s,value:money((s.quantity||0)*(s.purchasePrice||0))})),
+  inventoryValue:money(stockList.reduce((t,s)=>t+(s.quantity||0)*(s.purchasePrice||0),0))});
+});
+async function serviceStats(list){
+ const svcList=await prices.list(),map={};
+ svcList.forEach(p=>map[p.service]={service:p.service,rate:p.rate||0,cost:p.cost||0,enabled:p.enabled!==false,
+  category:p.category||'',unit:p.unit||'',qty:0,sales:0,profit:0,count:0});
+ list.filter(isRevenue).forEach(e=>{
+  if(!map[e.category])map[e.category]={service:e.category,rate:e.rate||0,cost:0,enabled:true,category:'',unit:'',qty:0,sales:0,profit:0,count:0};
+  const m=map[e.category],q=e.quantity||1;
+  m.qty+=q;m.sales=money(m.sales+money(e.amount));m.count++;
+  m.profit=money(m.profit+money(e.amount)-(e.costAmount!==undefined?money(e.costAmount):money(q*(m.cost||0))));
+ });
+ return Object.values(map).sort((a,b)=>b.sales-a.sales);
 }
-
-// PIN: env APP_PIN or saved setting pin
-let savedPin = '';
-app.use('/api', async (req, res, next) => {
-  const pin = process.env.APP_PIN || savedPin;
-  if (!pin || req.path === '/login') return next();
-  if (req.headers['x-app-pin'] === pin) return next();
-  res.status(401).json({ error: 'PIN lagbe' });
-});
-app.post('/api/login', (req, res) => {
-  const pin = process.env.APP_PIN || savedPin;
-  if (!pin || req.body.pin === pin) return res.json({ ok: true });
-  res.status(401).json({ error: 'ভুল PIN' });
-});
-app.get('/api/meta', (req, res) => res.json({
-  incomeCats: INCOME_CATS, expenseCats: EXPENSE_CATS,
-  storage: usingMongo ? 'MongoDB Atlas' : 'Demo (memory)',
-  pinRequired: !!(process.env.APP_PIN || savedPin)
-}));
-app.get('/api/settings', async (req, res) => res.json({
-  monthlyGoal: await getSetting('monthlyGoal', 30000),
-  shopName: await getSetting('shopName', 'দোকান হিসাব'),
-  pinSet: !!(process.env.APP_PIN || savedPin)
-}));
-app.put('/api/settings', async (req, res) => {
-  if (req.body.monthlyGoal !== undefined) await setSetting('monthlyGoal', Number(req.body.monthlyGoal) || 0);
-  if (req.body.shopName !== undefined) await setSetting('shopName', String(req.body.shopName));
-  if (req.body.pin !== undefined) { savedPin = String(req.body.pin || ''); await setSetting('pin', savedPin); }
-  res.json({ ok: true });
+app.get('/api/services/stats',async(req,res)=>{
+ const list=(await liveEntries()).filter(e=>inRange(e,req.query.from,req.query.to));
+ res.json(await serviceStats(list));
 });
 
-// Entries
-async function listEntriesSorted() {
-  const list = await entries.list({ date: -1, createdAt: -1 });
-  return list.sort((a,b) => b.date.localeCompare(a.date) || String(b.createdAt).localeCompare(String(a.createdAt)));
+// Export / backup / import
+app.get('/api/export.csv',async(req,res)=>{
+ const list=(await liveEntries()).filter(e=>inRange(e,req.query.from,req.query.to));
+ const esc=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+ const rows=[['Txn ID','তারিখ','ধরন','ক্যাটাগরি','পরিমাণ','রেট','মোট বিক্রি (৳)','জমা (৳)','বাকি (৳)','পেমেন্ট মাধ্যম','গ্রাহক','নোট'],
+  ...list.map(e=>[e.txnId||'',e.date,e.isCustomerPayment?'বাকি জমা':e.type==='income'?'আয়':'খরচ',e.category,
+   e.quantity||'',e.rate||'',e.amount,paidOf(e),money(money(e.amount)-paidOf(e)),e.paymentMethod||'নগদ',e.customerName||'',e.note||''])];
+ res.setHeader('Content-Type','text/csv; charset=utf-8');
+ res.setHeader('Content-Disposition','attachment; filename="dokan-hishab.csv"');
+ res.send('\uFEFF'+rows.map(r=>r.map(esc).join(',')).join('\n'));
+});
+app.get('/api/backup.json',async(req,res)=>{
+ const data={exportedAt:new Date().toISOString(),app:'dokan-hishab',version:3,
+  entries:await allEntries(),customers:await customers.list(),prices:await prices.list(),
+  closings:await closings.list(),stock:await stock.list(),recurring:await recurring.list(),
+  adjustments:await adjustments.list(),
+  settings:{monthlyGoal:await getSetting('monthlyGoal',30000),shopName:await getSetting('shopName','দোকান হিসাব'),
+   ownerName:await getSetting('ownerName',''),phone:await getSetting('phone',''),address:await getSetting('address','')}};
+ await setSetting('lastBackupAt',data.exportedAt);
+ res.setHeader('Content-Disposition','attachment; filename="dokan-hishab-backup.json"');
+ res.json(data);
+});
+app.post('/api/import',async(req,res)=>{
+ const d=req.body||{};
+ if(!Array.isArray(d.entries))return res.status(400).json({error:'ভুল backup file'});
+ for(const e of d.entries)if(e.type&&!(Number(e.amount)>0))return res.status(400).json({error:'backup এ ভুল amount আছে'});
+ const replace=req.query.replace==='1';
+ if(replace){await entries.clear();await customers.clear();await closings.clear();await stock.clear();await recurring.clear();await adjustments.clear();}
+ let added=0;
+ const strip=o=>{const{id,_id,__v,createdAt,...rest}=o;return rest;};
+ for(const e of d.entries){const r=strip(e);if(r.type&&Number(r.amount)>0&&validDate(r.date)){await entries.add(r);added++;}}
+ for(const c of(d.customers||[])){const r=strip(c);if(r.name)await customers.add(r);}
+ for(const c of(d.closings||[]))await closings.add(strip(c));
+ for(const s of(d.stock||[])){const r=strip(s);if(r.name)await stock.add(r);}
+ for(const r of(d.recurring||[]))await recurring.add(strip(r));
+ for(const a of(d.adjustments||[]))await adjustments.add(strip(a));
+ if(d.settings)for(const k of PROFILE_KEYS)if(d.settings[k]!==undefined)await setSetting(k,d.settings[k]);
+ await logHistory('Import','backup','',`${added} entries${replace?' (replace)':''}`);
+ res.json({ok:true,added});
+});
+
+// Services (prices extended)
+app.get('/api/prices',async(req,res)=>res.json(await prices.list()));
+app.post('/api/prices',async(req,res)=>{
+ if(!str(req.body.service))return res.status(400).json({error:'service lagbe'});
+ res.status(201).json(await prices.add({service:str(req.body.service,80),unit:str(req.body.unit,20)||'টা',
+  rate:money(req.body.rate),cost:money(req.body.cost),category:str(req.body.category,40),enabled:req.body.enabled!==false}));
+});
+app.put('/api/prices/:id',async(req,res)=>{
+ const old=await prices.get(req.params.id);if(!old)return res.status(404).json({error:'pawa jay ni'});
+ const u=await prices.update(req.params.id,{service:str(req.body.service,80)||old.service,
+  unit:str(req.body.unit,20)||old.unit,rate:req.body.rate!==undefined?money(req.body.rate):old.rate,
+  cost:req.body.cost!==undefined?money(req.body.cost):old.cost||0,
+  category:req.body.category!==undefined?str(req.body.category,40):old.category||'',
+  enabled:req.body.enabled!==undefined?!!req.body.enabled:old.enabled!==false});
+ res.json(u);
+});
+app.delete('/api/prices/:id',async(req,res)=>res.json({ok:await prices.remove(req.params.id)}));
+
+// Recurring expenses (idempotent per month)
+app.get('/api/recurring',async(req,res)=>res.json(await recurring.list()));
+app.post('/api/recurring',async(req,res)=>{
+ if(!str(req.body.category)||!(money(req.body.amount)>0))return res.status(400).json({error:'category, amount lagbe'});
+ res.status(201).json(await recurring.add({category:str(req.body.category,80),description:str(req.body.description),
+  amount:money(req.body.amount),paymentMethod:METHODS.includes(req.body.paymentMethod)?req.body.paymentMethod:'নগদ',
+  dayOfMonth:Math.min(28,Math.max(1,Number(req.body.dayOfMonth)||1)),enabled:true,lastGenerated:''}));
+});
+app.put('/api/recurring/:id',async(req,res)=>{
+ const old=await recurring.get(req.params.id);if(!old)return res.status(404).json({error:'pawa jay ni'});
+ res.json(await recurring.update(req.params.id,{...old,...req.body,amount:money(req.body.amount??old.amount),id:undefined}));
+});
+app.delete('/api/recurring/:id',async(req,res)=>res.json({ok:await recurring.remove(req.params.id)}));
+app.post('/api/recurring/generate',async(req,res)=>{
+ const month=(req.body.month||todayStr().slice(0,7)),made=[];
+ for(const r of await recurring.list()){
+  if(r.enabled===false||r.lastGenerated===month)continue;
+  const date=`${month}-${String(r.dayOfMonth||1).padStart(2,'0')}`;
+  const e=await entries.add({type:'expense',category:r.category,amount:r.amount,paidAmount:r.amount,dueAmount:0,
+   paymentStatus:'paid',note:r.description||'নিয়মিত খরচ',paymentMethod:r.paymentMethod||'নগদ',date,txnId:txnId(),recurringId:r.id});
+  await recurring.update(r.id,{lastGenerated:month});made.push(e);
+ }
+ await logHistory('Recurring','expense','',`${month}: ${made.length}টা`);
+ res.json({ok:true,created:made.length,entries:made});
+});
+
+// Cash management
+app.get('/api/cash',async(req,res)=>{
+ const list=(await liveEntries()).filter(e=>inRange(e,req.query.from,req.query.to));
+ const byMethod={};
+ METHODS.forEach(m=>byMethod[m]={method:m,income:0,expense:0,net:0});
+ list.forEach(e=>{
+  const m=METHODS.includes(e.paymentMethod)?e.paymentMethod:'নগদ';
+  if(e.type==='income')byMethod[m].income=money(byMethod[m].income+paidOf(e));
+  else byMethod[m].expense=money(byMethod[m].expense+paidOf(e));
+ });
+ Object.values(byMethod).forEach(m=>m.net=money(m.income-m.expense));
+ const adj=(await adjustments.list()).filter(a=>inRange(a,req.query.from,req.query.to));
+ const today=todayStr();
+ res.json({byMethod:Object.values(byMethod),
+  adjustments:adj.sort((a,b)=>String(b.date).localeCompare(String(a.date))),
+  adjustmentTotal:money(adj.reduce((s,a)=>s+money(a.amount),0)),
+  todayCash:summarize(list.filter(e=>e.date===today)),
+  closings:(await closings.list()).sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,30)});
+});
+app.post('/api/cash/adjust',async(req,res)=>{
+ if(!validDate(req.body.date||todayStr()))return res.status(400).json({error:'তারিখ ঠিক নাই'});
+ const a=await adjustments.add({date:req.body.date||todayStr(),amount:money(req.body.amount),note:str(req.body.note)});
+ await logHistory('Cash adjustment','cash',a.id,`৳${a.amount} ${a.note}`);
+ res.status(201).json(a);
+});
+app.delete('/api/cash/adjust/:id',async(req,res)=>res.json({ok:await adjustments.remove(req.params.id)}));
+app.get('/api/closings',async(req,res)=>res.json((await closings.list()).sort((a,b)=>String(b.date).localeCompare(String(a.date)))));
+app.post('/api/closings',async(req,res)=>{
+ const date=req.body.date||todayStr();
+ if(!validDate(date))return res.status(400).json({error:'তারিখ ঠিক নাই'});
+ const openingCash=money(req.body.openingCash),closingCash=money(req.body.closingCash);
+ const day=(await liveEntries()).filter(e=>e.date===date&&(e.paymentMethod||'নগদ')==='নগদ');
+ const incomeCash=money(day.filter(e=>e.type==='income').reduce((s,e)=>s+paidOf(e),0));
+ const expenseCash=money(day.filter(e=>e.type==='expense').reduce((s,e)=>s+paidOf(e),0));
+ const expectedCash=money(openingCash+incomeCash-expenseCash);
+ const c=await closings.add({date,openingCash,incomeCash,expenseCash,expectedCash,closingCash,
+  difference:money(closingCash-expectedCash),note:str(req.body.note)});
+ await logHistory('Cash closing','closing',c.id,`${date} difference ৳${c.difference}`);
+ res.status(201).json(c);
+});
+app.delete('/api/closings/:id',async(req,res)=>res.json({ok:await closings.remove(req.params.id)}));
+
+// Stock / inventory
+app.get('/api/stock',async(req,res)=>{
+ const list=await stock.list();
+ res.json(list.map(s=>({...s,value:money((s.quantity||0)*(s.purchasePrice||0)),low:(s.quantity||0)<=(s.lowLimit||0)})));
+});
+app.post('/api/stock',async(req,res)=>{
+ if(!str(req.body.name))return res.status(400).json({error:'name lagbe'});
+ res.status(201).json(await stock.add({name:str(req.body.name,80),unit:str(req.body.unit,20)||'টা',
+  quantity:money(req.body.quantity),lowLimit:money(req.body.lowLimit),
+  purchasePrice:money(req.body.purchasePrice),sellingPrice:money(req.body.sellingPrice),
+  supplier:str(req.body.supplier,80),note:str(req.body.note),movements:[]}));
+});
+app.put('/api/stock/:id',async(req,res)=>{
+ const old=await stock.get(req.params.id);if(!old)return res.status(404).json({error:'pawa jay ni'});
+ const u=await stock.update(req.params.id,{name:str(req.body.name,80)||old.name,unit:str(req.body.unit,20)||old.unit,
+  quantity:req.body.quantity!==undefined?money(req.body.quantity):old.quantity,
+  lowLimit:req.body.lowLimit!==undefined?money(req.body.lowLimit):old.lowLimit,
+  purchasePrice:req.body.purchasePrice!==undefined?money(req.body.purchasePrice):old.purchasePrice||0,
+  sellingPrice:req.body.sellingPrice!==undefined?money(req.body.sellingPrice):old.sellingPrice||0,
+  supplier:req.body.supplier!==undefined?str(req.body.supplier,80):old.supplier||'',
+  note:req.body.note!==undefined?str(req.body.note):old.note||''});
+ res.json(u);
+});
+app.post('/api/stock/:id/adjust',async(req,res)=>{
+ const s=await stock.get(req.params.id);if(!s)return res.status(404).json({error:'pawa jay ni'});
+ const delta=money(req.body.delta);
+ const q=Math.max(0,money((s.quantity||0)+delta));
+ const movements=[...(s.movements||[]),{date:req.body.date||todayStr(),delta,quantity:q,
+  type:delta>=0?'in':'out',note:str(req.body.note),supplier:str(req.body.supplier,80)}];
+ res.json(await stock.update(req.params.id,{quantity:q,movements}));
+});
+app.delete('/api/stock/:id',async(req,res)=>res.json({ok:await stock.remove(req.params.id)}));
+
+// Customers / baki khata
+async function customerView(c,list){
+ const mine=list.filter(e=>e.customerId===c.id||(e.customerName&&e.customerName===c.name));
+ const purchases=money(mine.filter(isRevenue).reduce((s,e)=>s+money(e.amount),0));
+ const paidAtSale=money(mine.filter(isRevenue).reduce((s,e)=>s+paidOf(e),0));
+ const collected=money(mine.filter(e=>e.isCustomerPayment).reduce((s,e)=>s+paidOf(e),0));
+ const paySum=money((c.payments||[]).reduce((s,p)=>s+money(p.amount),0));
+ const ageDays=c.lastDueDate?Math.max(0,Math.floor((Date.now()-Date.parse(c.lastDueDate))/864e5)):null;
+ return{...c,totalPurchases:purchases,totalPaid:money(paidAtSale+Math.max(collected,paySum)),
+  ageDays,ageBucket:ageDays===null?'—':ageDays<=7?'০-৭ দিন':ageDays<=30?'৮-৩০ দিন':ageDays<=90?'৩১-৯০ দিন':'৯০+ দিন'};
 }
-app.get('/api/entries', async (req, res) => {
-  let list = await listEntriesSorted();
-  const { from, to, type, category, q } = req.query;
-  if (from) list = list.filter(e => e.date >= from);
-  if (to) list = list.filter(e => e.date <= to);
-  if (type) list = list.filter(e => e.type === type);
-  if (category) list = list.filter(e => e.category === category);
-  if (q) { const s = q.toLowerCase(); list = list.filter(e => JSON.stringify(e).toLowerCase().includes(s)); }
-  res.json(list);
+app.get('/api/customers',async(req,res)=>{
+ let list=await customers.list();const entriesList=await liveEntries();
+ if(req.query.q){const s=req.query.q.toLowerCase();list=list.filter(c=>JSON.stringify(c).toLowerCase().includes(s));}
+ if(req.query.due==='1')list=list.filter(c=>(c.dueAmount||0)>0);
+ const views=[];for(const c of list)views.push(await customerView(c,entriesList));
+ res.json(views.sort((a,b)=>(b.dueAmount||0)-(a.dueAmount||0)));
 });
-app.post('/api/entries', async (req, res) => {
-  const b = req.body;
-  const qty = Number(b.quantity) || 0, rate = Number(b.rate) || 0;
-  const amount = Number(b.amount) > 0 ? Number(b.amount) : qty * rate;
-  if (!['income','expense'].includes(b.type) || !(amount > 0) || !b.date)
-    return res.status(400).json({ error: 'type, amount, date lagbe' });
-  const e = await entries.add({
-    type: b.type, category: b.category || 'অন্যান্য', amount, quantity: qty || undefined,
-    rate: rate || undefined, note: b.note || '', customerName: b.customerName || '',
-    customerId: b.customerId || '', paymentMethod: b.paymentMethod || 'নগদ', date: b.date
-  });
-  await logHistory('যোগ', 'entry', e.id, `${e.category} ৳${amount}`);
-  res.status(201).json(e);
+app.post('/api/customers',async(req,res)=>{
+ if(!str(req.body.name))return res.status(400).json({error:'name lagbe'});
+ res.status(201).json(await customers.add({name:str(req.body.name,80),phone:str(req.body.phone,20),
+  address:str(req.body.address),dueAmount:money(req.body.dueAmount),note:str(req.body.note),
+  payments:[],lastDueDate:money(req.body.dueAmount)>0?todayStr():''}));
 });
-app.put('/api/entries/:id', async (req, res) => {
-  const old = await entries.get(req.params.id);
-  const b = req.body;
-  const u = await entries.update(req.params.id, {
-    type: b.type, category: b.category, amount: Number(b.amount),
-    quantity: Number(b.quantity) || undefined, rate: Number(b.rate) || undefined,
-    note: b.note, customerName: b.customerName, date: b.date, updatedAt: new Date()
-  });
-  if (!u) return res.status(404).json({ error: 'pawa jay ni' });
-  await logHistory('ঠিক', 'entry', u.id, `${old ? old.category + ' ৳' + old.amount : ''} → ${u.category} ৳${u.amount}`);
-  res.json(u);
+app.put('/api/customers/:id',async(req,res)=>{
+ const old=await customers.get(req.params.id);if(!old)return res.status(404).json({error:'pawa jay ni'});
+ const u=await customers.update(req.params.id,{name:str(req.body.name,80)||old.name,
+  phone:req.body.phone!==undefined?str(req.body.phone,20):old.phone,
+  address:req.body.address!==undefined?str(req.body.address):old.address||'',
+  dueAmount:req.body.dueAmount!==undefined?money(req.body.dueAmount):old.dueAmount,
+  note:req.body.note!==undefined?str(req.body.note):old.note});
+ res.json(u);
 });
-app.delete('/api/entries/:id', async (req, res) => {
-  const old = await entries.get(req.params.id);
-  const ok = await entries.remove(req.params.id);
-  if (ok) await logHistory('মোছা', 'entry', req.params.id, old ? `${old.category} ৳${old.amount}` : '');
-  res.json({ ok });
+app.delete('/api/customers/:id',async(req,res)=>res.json({ok:await customers.remove(req.params.id)}));
+app.get('/api/customers/:id/ledger',async(req,res)=>{
+ const c=await customers.get(req.params.id);if(!c)return res.status(404).json({error:'pawa jay ni'});
+ const list=await liveEntries();
+ const mine=list.filter(e=>e.customerId===c.id||(e.customerName&&e.customerName===c.name))
+   .sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+ let balance=0;
+ const rows=mine.map(e=>{
+  if(isRevenue(e))balance=money(balance+money(e.amount)-paidOf(e));
+  if(e.isCustomerPayment)balance=money(balance-paidOf(e));
+  return{...e,balanceAfter:balance};
+ });
+ res.json({customer:await customerView(c,list),rows,
+  payments:(c.payments||[]).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)))});
 });
-app.get('/api/history', async (req, res) => {
-  const list = await history.list({ at: -1 });
-  res.json(list.sort((a,b) => String(b.at).localeCompare(String(a.at))).slice(0, 200));
+app.post('/api/customers/:id/pay',async(req,res)=>{
+ const c=await customers.get(req.params.id);if(!c)return res.status(404).json({error:'pawa jay ni'});
+ const amount=money(req.body.amount);
+ if(!(amount>0))return res.status(400).json({error:'amount lagbe'});
+ if(amount>money(c.dueAmount||0))return res.status(400).json({error:'বাকির চেয়ে বেশি জমা দেওয়া যাবে না'});
+ const date=validDate(req.body.date)?req.body.date:todayStr();
+ const method=METHODS.includes(req.body.paymentMethod)?req.body.paymentMethod:'নগদ';
+ const payments=[...(c.payments||[]),{amount,date,note:str(req.body.note),paymentMethod:method}];
+ const dueAmount=money((c.dueAmount||0)-amount);
+ const u=await customers.update(req.params.id,{payments,dueAmount});
+ // cash collection only, NOT new revenue
+ await entries.add({type:'income',isCustomerPayment:true,category:'বাকি জমা',amount,paidAmount:amount,
+  dueAmount:0,paymentStatus:'paid',note:str(req.body.note)||'বাকি জমা',customerName:c.name,customerId:c.id,
+  paymentMethod:method,date,txnId:txnId()});
+ await logHistory('বাকি জমা','customer',c.id,`${c.name} ৳${amount} (${method})`);
+ res.json(u);
 });
-
-// Dashboard / analytics
-function summarize(list) {
-  const income = list.filter(e=>e.type==='income').reduce((s,e)=>s+e.amount,0);
-  const expense = list.filter(e=>e.type==='expense').reduce((s,e)=>s+e.amount,0);
-  const byCat = {};
-  list.forEach(e => { byCat[e.category] = (byCat[e.category]||0) + (e.type==='income' ? e.amount : -e.amount); });
-  return { income, expense, profit: income - expense, count: list.length, byCat };
-}
-app.get('/api/dashboard', async (req, res) => {
-  const list = await listEntriesSorted();
-  const today = todayStr(), month = today.slice(0,7);
-  const last30 = [];
-  for (let i = 29; i >= 0; i--) {
-    const d = new Date(Date.now() - i*864e5).toISOString().slice(0,10);
-    const day = list.filter(e=>e.date===d);
-    last30.push({ date: d,
-      income: day.filter(e=>e.type==='income').reduce((s,e)=>s+e.amount,0),
-      expense: day.filter(e=>e.type==='expense').reduce((s,e)=>s+e.amount,0) });
-  }
-  const months = [];
-  for (let i = 11; i >= 0; i--) {
-    const d = new Date(); d.setMonth(d.getMonth() - i);
-    const m = d.toISOString().slice(0,7);
-    const ml = list.filter(e => e.date.startsWith(m));
-    const s = summarize(ml);
-    months.push({ month: m, income: s.income, expense: s.expense, profit: s.profit });
-  }
-  const monthList = list.filter(e => e.date.startsWith(month));
-  const catIncome = {};
-  monthList.filter(e=>e.type==='income').forEach(e => catIncome[e.category] = (catIncome[e.category]||0) + e.amount);
-  const best = Object.entries(catIncome).sort((a,b)=>b[1]-a[1])[0] || null;
-  const custs = await customers.list();
-  const dueList = custs.filter(c => (c.dueAmount||0) > 0)
-    .sort((a,b) => (b.dueAmount||0) - (a.dueAmount||0));
-  const stockList = await stock.list();
-  const goal = await getSetting('monthlyGoal', 30000);
-  const monthSum = summarize(monthList);
-  res.json({
-    today: summarize(list.filter(e=>e.date===today)), month: monthSum, all: summarize(list),
-    last30, months, catIncome,
-    bestService: best ? { name: best[0], amount: best[1] } : null,
-    totalDue: custs.reduce((s,c)=>s+(c.dueAmount||0),0), dueReminders: dueList.slice(0,10),
-    lowStock: stockList.filter(s => (s.quantity||0) <= (s.lowLimit||0)),
-    goal, goalProgress: goal > 0 ? Math.min(100, Math.round(monthSum.income / goal * 100)) : 0,
-    storage: usingMongo ? 'MongoDB Atlas' : 'Demo (memory)'
-  });
-});
-app.get('/api/report', async (req, res) => {
-  let list = await listEntriesSorted();
-  const { from, to } = req.query;
-  if (from) list = list.filter(e=>e.date>=from);
-  if (to) list = list.filter(e=>e.date<=to);
-  const byDay = {};
-  list.forEach(e => { byDay[e.date] = byDay[e.date] || { date: e.date, income: 0, expense: 0 }; byDay[e.date][e.type] += e.amount; });
-  res.json({ summary: summarize(list), byDay: Object.values(byDay).sort((a,b)=>a.date.localeCompare(b.date)), entries: list });
+app.post('/api/customers/:id/add-due',async(req,res)=>{
+ const c=await customers.get(req.params.id);if(!c)return res.status(404).json({error:'pawa jay ni'});
+ const amount=money(req.body.amount);
+ if(!(amount>0))return res.status(400).json({error:'amount lagbe'});
+ const date=validDate(req.body.date)?req.body.date:todayStr();
+ // record as a sale fully on due so revenue + ledger stay consistent
+ await entries.add({type:'income',category:str(req.body.category,80)||'অন্যান্য আয়',amount,paidAmount:0,
+  dueAmount:amount,paymentStatus:'due',note:str(req.body.note)||'বাকিতে কাজ',customerName:c.name,
+  customerId:c.id,paymentMethod:'নগদ',date,txnId:txnId()});
+ const u=await customers.update(req.params.id,{dueAmount:money((c.dueAmount||0)+amount),lastDueDate:date});
+ await logHistory('বাকি যোগ','customer',c.id,`${c.name} ৳${amount}`);
+ res.json(u);
 });
 
-// Export / import backup
-app.get('/api/export.csv', async (req, res) => {
-  let list = await listEntriesSorted();
-  const { from, to } = req.query;
-  if (from) list = list.filter(e=>e.date>=from);
-  if (to) list = list.filter(e=>e.date<=to);
-  const esc = v => `"${String(v ?? '').replace(/"/g,'""')}"`;
-  const rows = [['তারিখ','ধরন','ক্যাটাগরি','পরিমাণ','রেট','মোট (৳)','গ্রাহক','নোট'],
-    ...list.map(e=>[e.date, e.type==='income'?'আয়':'খরচ', e.category, e.quantity||'', e.rate||'', e.amount, e.customerName||'', e.note||''])];
-  res.setHeader('Content-Type','text/csv; charset=utf-8');
-  res.setHeader('Content-Disposition','attachment; filename="dokan-hishab.csv"');
-  res.send('\uFEFF' + rows.map(r=>r.map(esc).join(',')).join('\n'));
-});
-app.get('/api/backup.json', async (req, res) => {
-  const data = {
-    exportedAt: new Date().toISOString(), app: 'dokan-hishab', version: 2,
-    entries: await listEntriesSorted(), customers: await customers.list(),
-    prices: await prices.list(), closings: await closings.list(), stock: await stock.list(),
-    settings: { monthlyGoal: await getSetting('monthlyGoal', 30000), shopName: await getSetting('shopName', 'দোকান হিসাব') }
-  };
-  res.setHeader('Content-Disposition','attachment; filename="dokan-hishab-backup.json"');
-  res.json(data);
-});
-app.post('/api/import', async (req, res) => {
-  const d = req.body || {};
-  if (!Array.isArray(d.entries)) return res.status(400).json({ error: 'ভুল backup file' });
-  const replace = req.query.replace === '1';
-  if (replace) { await entries.clear(); await customers.clear(); await closings.clear(); await stock.clear(); }
-  let added = 0;
-  for (const e of d.entries) {
-    const { id, _id, createdAt, ...rest } = e;
-    if (rest.type && Number(rest.amount) > 0 && rest.date) { await entries.add(rest); added++; }
-  }
-  for (const c of (d.customers || [])) { const { id, _id, createdAt, ...rest } = c; if (rest.name) await customers.add(rest); }
-  for (const c of (d.closings || [])) { const { id, _id, createdAt, ...rest } = c; await closings.add(rest); }
-  for (const s of (d.stock || [])) { const { id, _id, createdAt, ...rest } = s; if (rest.name) await stock.add(rest); }
-  if (d.settings && d.settings.monthlyGoal) await setSetting('monthlyGoal', Number(d.settings.monthlyGoal));
-  await logHistory('Import', 'backup', '', `${added} entries`);
-  res.json({ ok: true, added });
-});
-
-// Prices
-app.get('/api/prices', async (req, res) => res.json(await prices.list()));
-app.post('/api/prices', async (req, res) => {
-  if (!req.body.service) return res.status(400).json({ error: 'service lagbe' });
-  res.status(201).json(await prices.add({ service: req.body.service, unit: req.body.unit || 'টা', rate: Number(req.body.rate) || 0 }));
-});
-app.put('/api/prices/:id', async (req, res) => {
-  const u = await prices.update(req.params.id, { service: req.body.service, unit: req.body.unit, rate: Number(req.body.rate) || 0 });
-  if (!u) return res.status(404).json({ error: 'pawa jay ni' });
-  res.json(u);
-});
-app.delete('/api/prices/:id', async (req, res) => res.json({ ok: await prices.remove(req.params.id) }));
-
-// Daily cash closing
-app.get('/api/closings', async (req, res) => {
-  const list = await closings.list({ date: -1 });
-  res.json(list.sort((a,b) => String(b.date).localeCompare(String(a.date))));
-});
-app.post('/api/closings', async (req, res) => {
-  const date = req.body.date || todayStr();
-  const openingCash = Number(req.body.openingCash) || 0;
-  const closingCash = Number(req.body.closingCash) || 0;
-  const day = (await listEntriesSorted()).filter(e => e.date === date);
-  const incomeCash = day.filter(e=>e.type==='income').reduce((s,e)=>s+e.amount,0);
-  const expenseCash = day.filter(e=>e.type==='expense').reduce((s,e)=>s+e.amount,0);
-  const expectedCash = openingCash + incomeCash - expenseCash;
-  const c = await closings.add({
-    date, openingCash, incomeCash, expenseCash, expectedCash, closingCash,
-    difference: closingCash - expectedCash, note: req.body.note || ''
-  });
-  await logHistory('Cash closing', 'closing', c.id, `${date} difference ৳${c.difference}`);
-  res.status(201).json(c);
-});
-app.delete('/api/closings/:id', async (req, res) => res.json({ ok: await closings.remove(req.params.id) }));
-
-// Stock
-app.get('/api/stock', async (req, res) => res.json(await stock.list()));
-app.post('/api/stock', async (req, res) => {
-  if (!req.body.name) return res.status(400).json({ error: 'name lagbe' });
-  res.status(201).json(await stock.add({
-    name: req.body.name, unit: req.body.unit || 'টা',
-    quantity: Number(req.body.quantity) || 0, lowLimit: Number(req.body.lowLimit) || 0, note: req.body.note || ''
-  }));
-});
-app.put('/api/stock/:id', async (req, res) => {
-  const u = await stock.update(req.params.id, {
-    name: req.body.name, unit: req.body.unit,
-    quantity: Number(req.body.quantity) || 0, lowLimit: Number(req.body.lowLimit) || 0, note: req.body.note
-  });
-  if (!u) return res.status(404).json({ error: 'pawa jay ni' });
-  res.json(u);
-});
-app.post('/api/stock/:id/adjust', async (req, res) => {
-  const s = await stock.get(req.params.id);
-  if (!s) return res.status(404).json({ error: 'pawa jay ni' });
-  const q = Math.max(0, (s.quantity || 0) + (Number(req.body.delta) || 0));
-  res.json(await stock.update(req.params.id, { quantity: q }));
-});
-app.delete('/api/stock/:id', async (req, res) => res.json({ ok: await stock.remove(req.params.id) }));
-
-// Customers / due
-app.get('/api/customers', async (req, res) => {
-  let list = await customers.list();
-  if (req.query.q) { const s = req.query.q.toLowerCase(); list = list.filter(c=>JSON.stringify(c).toLowerCase().includes(s)); }
-  if (req.query.due === '1') list = list.filter(c => (c.dueAmount||0) > 0);
-  res.json(list.sort((a,b) => (b.dueAmount||0) - (a.dueAmount||0)));
-});
-app.post('/api/customers', async (req, res) => {
-  const { name, phone, dueAmount, note } = req.body;
-  if (!name) return res.status(400).json({ error: 'name lagbe' });
-  res.status(201).json(await customers.add({
-    name, phone: phone || '', dueAmount: Number(dueAmount) || 0, note: note || '',
-    payments: [], lastDueDate: Number(dueAmount) > 0 ? todayStr() : ''
-  }));
-});
-app.put('/api/customers/:id', async (req, res) => {
-  const u = await customers.update(req.params.id, {
-    name: req.body.name, phone: req.body.phone,
-    dueAmount: Number(req.body.dueAmount) || 0, note: req.body.note
-  });
-  if (!u) return res.status(404).json({ error: 'pawa jay ni' });
-  res.json(u);
-});
-app.delete('/api/customers/:id', async (req, res) => res.json({ ok: await customers.remove(req.params.id) }));
-app.post('/api/customers/:id/pay', async (req, res) => {
-  const c = await customers.get(req.params.id);
-  if (!c) return res.status(404).json({ error: 'pawa jay ni' });
-  const amount = Number(req.body.amount);
-  if (!(amount > 0)) return res.status(400).json({ error: 'amount lagbe' });
-  const date = req.body.date || todayStr();
-  const payments = [...(c.payments || []), { amount, date, note: req.body.note || '' }];
-  const dueAmount = Math.max(0, (c.dueAmount || 0) - amount);
-  const u = await customers.update(req.params.id, { payments, dueAmount });
-  await entries.add({ type:'income', category:'অন্যান্য আয়', amount, note:'বাকি জমা', customerName: c.name, customerId: c.id, date });
-  await logHistory('বাকি জমা', 'customer', c.id, `${c.name} ৳${amount}`);
-  res.json(u);
-});
-app.post('/api/customers/:id/add-due', async (req, res) => {
-  const c = await customers.get(req.params.id);
-  if (!c) return res.status(404).json({ error: 'pawa jay ni' });
-  const amount = Number(req.body.amount);
-  if (!(amount > 0)) return res.status(400).json({ error: 'amount lagbe' });
-  res.json(await customers.update(req.params.id, {
-    dueAmount: (c.dueAmount || 0) + amount, lastDueDate: todayStr()
-  }));
-});
-
-app.get('*', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
-const PORT = process.env.PORT || 3000;
-initDb().then(async () => {
-  savedPin = String(await getSetting('pin', '') || '');
-  app.listen(PORT, () => console.log(`🖨️ Dokan Hishab running: http://localhost:${PORT}`));
+app.get('*',(req,res)=>res.sendFile(path.join(__dirname,'public','index.html')));
+const PORT=process.env.PORT||3000;
+initDb().then(async()=>{
+ savedPin=String(await getSetting('pin','')||'');
+ app.listen(PORT,()=>console.log(`🖨️ Dokan Hishab v3 running: http://localhost:${PORT}`));
 });

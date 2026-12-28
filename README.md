@@ -52,3 +52,15 @@ npm start
 - PIN লক সেটিংস থেকে, Dark mode 🌙
 - স্টক: কাগজ/কালি inventory, কম হলে সতর্ক
 - মাসিক টার্গেট ও progress bar
+
+## v3 Premium (2026-12-29)
+Navy/slate premium design, Hind Siliguri, sidebar desktop + bottom nav mobile.
+Dashboard sales vs collected vs profit, 4 charts, Bengali insights.
+Services with price/cost/category/enable-disable + sales/profit stats.
+Transactions: payment method (Cash/bKash/Nagad/Bank), paid/due split, unique txn ID,
+soft delete, audit history, validation (paid cannot exceed total).
+Customer ledger: profile, partial payments, statement print, due aging.
+Accounting rule: customer due payment is cash collection only, never new revenue.
+Recurring expenses (idempotent per month), inventory in/out + valuation + supplier,
+reports daily/weekly/monthly/yearly + P&L + due + service, CSV/Excel + print/PDF,
+cash by method + closing + adjustments, shop profile/logo, PIN, backup/restore v3.
