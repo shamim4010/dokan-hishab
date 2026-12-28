@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="bn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>দোকান হিসাব 🖨️</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box}body{font-family:'Noto Sans Bengali',system-ui,sans-serif;margin:0;background:#f1f5f9;color:#0f172a}
+header{background:linear-gradient(135deg,#14532d,#166534);color:#fff;padding:16px;text-align:center}
+header h1{margin:0;font-size:24px}header small{opacity:.85}
+nav{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:10px;background:#fff;position:sticky;top:0;box-shadow:0 1px 4px #0002;z-index:5}
+nav button{border:0;background:#e2e8f0;padding:9px 14px;border-radius:20px;font-size:15px;cursor:pointer}
+nav button.active{background:#14532d;color:#fff}
+main{max-width:1000px;margin:auto;padding:14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.card{background:#fff;border-radius:14px;padding:14px;box-shadow:0 1px 4px #0001}
+.card .lbl{font-size:13px;color:#64748b}.card .val{font-size:24px;font-weight:700}
+.green{color:#15803d}.red{color:#dc2626}.blue{color:#2563eb}
+section{background:#fff;border-radius:14px;padding:16px;margin-top:14px;box-shadow:0 1px 4px #0001}
+h2{margin:0 0 12px;font-size:19px}
+form.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px;font-family:inherit}
+label{font-size:13px;color:#475569;display:block;margin-bottom:4px}
+.btn{background:#14532d;color:#fff;border:0;padding:11px 18px;border-radius:10px;font-size:15px;cursor:pointer}
+.btn.gray{background:#475569}.btn.red{background:#dc2626}.btn.small{padding:5px 10px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 6px;border-bottom:1px solid #e2e8f0;text-align:left}
+th{background:#f8fafc}
+.tblwrap{overflow-x:auto}
+.hidden{display:none}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+.row>div{flex:1;min-width:130px}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#14532d;color:#fff;padding:11px 20px;border-radius:24px;display:none;z-index:99}
+</style></head><body>
+<header><h1>🖨️ দোকান হিসাব</h1><small>কম্পিউটার • প্রিন্ট • ফটোকপি • ছবি • চাকরির আবেদন</small><div id="storage" style="font-size:12px;margin-top:4px"></div></header>
+<nav>
+<button data-tab="dash" class="active">ড্যাশবোর্ড</button>
+<button data-tab="add">➕ আয়/খরচ</button>
+<button data-tab="list">তালিকা</button>
+<button data-tab="due">বাকি খাতা</button>
+<button data-tab="report">রিপোর্ট</button>
+</nav>
+<main>
+<!-- Dashboard -->
+<div id="tab-dash">
+  <div class="cards">
+    <div class="card"><div class="lbl">আজকের আয়</div><div class="val green" id="tInc">৳0</div></div>
+    <div class="card"><div class="lbl">আজকের খরচ</div><div class="val red" id="tExp">৳0</div></div>
+    <div class="card"><div class="lbl">আজকের লাভ</div><div class="val blue" id="tProf">৳0</div></div>
+    <div class="card"><div class="lbl">এই মাসের আয়</div><div class="val green" id="mInc">৳0</div></div>
+    <div class="card"><div class="lbl">এই মাসের খরচ</div><div class="val red" id="mExp">৳0</div></div>
+    <div class="card"><div class="lbl">এই মাসের লাভ</div><div class="val blue" id="mProf">৳0</div></div>
+    <div class="card"><div class="lbl">মোট বাকি পাওনা</div><div class="val red" id="tDue">৳0</div></div>
+  </div>
+  <section><h2>📊 শেষ ৩০ দিনের আয়-খরচ</h2><canvas id="chart" height="120"></canvas></section>
+  <section><h2>ক্যাটাগরি অনুযায়ী (এই মাস)</h2><div id="byCat"></div></section>
+</div>
+
+<!-- Add entry -->
+<div id="tab-add" class="hidden">
+  <section><h2 id="formTitle">➕ নতুন আয় / খরচ যোগ করো</h2>
+  <form class="grid" id="entryForm">
+    <div><label>ধরন</label><select id="fType"><option value="income">আয়</option><option value="expense">খরচ</option></select></div>
+    <div><label>ক্যাটাগরি</label><select id="fCat"></select></div>
+    <div><label>পরিমাণ (৳)</label><input id="fAmt" type="number" min="1" step="any" required placeholder="যেমন ৫০"></div>
+    <div><label>তারিখ</label><input id="fDate" type="date" required></div>
+    <div><label>গ্রাহকের নাম (ঐচ্ছিক)</label><input id="fCust" placeholder="নাম"></div>
+    <div><label>নোট</label><input id="fNote" placeholder="বিবরণ"></div>
+    <div style="align-self:end"><button class="btn" type="submit" id="saveBtn">💾 সেভ করো</button>
+    <button class="btn gray hidden" type="button" id="cancelEdit">বাতিল</button></div>
+  </form></section>
+  <section><h2>⚡ দ্রুত যোগ (এক ক্লিকে)</h2><div class="row" id="quick"></div></section>
+</div>
+
+<!-- List -->
+<div id="tab-list" class="hidden">
+  <section><h2>📋 সব এন্ট্রি</h2>
+    <div class="row">
+      <div><label>খুঁজো</label><input id="q" placeholder="নাম, নোট, ক্যাটাগরি..."></div>
+      <div><label>থেকে</label><input id="from" type="date"></div>
+      <div><label>পর্যন্ত</label><input id="to" type="date"></div>
+      <div><label>ধরন</label><select id="typeF"><option value="">সব</option><option value="income">আয়</option><option value="expense">খরচ</option></select></div>
+      <div><button class="btn" onclick="loadList()">দেখাও</button></div>
+      <div><button class="btn gray" onclick="exportCsv()">⬇️ CSV</button></div>
+    </div>
+    <div class="tblwrap"><table><thead><tr><th>তারিখ</th><th>ধরন</th><th>ক্যাটাগরি</th><th>পরিমাণ</th><th>গ্রাহক/নোট</th><th></th></tr></thead>
+    <tbody id="entryRows"></tbody></table></div>
+  </section>
+</div>
+
+<!-- Due -->
+<div id="tab-due" class="hidden">
+  <section><h2>📒 বাকি খাতা (গ্রাহক)</h2>
+  <form class="grid" id="custForm">
+    <div><label>নাম *</label><input id="cName" required></div>
+    <div><label>মোবাইল</label><input id="cPhone" placeholder="01XXXXXXXXX"></div>
+    <div><label>বাকির পরিমাণ (৳)</label><input id="cDue" type="number" min="0" step="any" value="0"></div>
+    <div><label>নোট</label><input id="cNote"></div>
+    <div style="align-self:end"><button class="btn">➕ যোগ করো</button></div>
+  </form>
+  <div style="margin-top:12px"><input id="cq" placeholder="গ্রাহক খুঁজো..." oninput="loadCustomers()"></div>
+  <div class="tblwrap"><table><thead><tr><th>নাম</th><th>মোবাইল</th><th>বাকি</th><th>নোট</th><th>কাজ</th></tr></thead>
+  <tbody id="custRows"></tbody></table></div></section>
+</div>
+
+<!-- Report -->
+<div id="tab-report" class="hidden">
+  <section><h2>📅 রিপোর্ট</h2>
+    <div class="row">
+      <div><label>থেকে</label><input id="rFrom" type="date"></div>
+      <div><label>পর্যন্ত</label><input id="rTo" type="date"></div>
+      <div><button class="btn" onclick="loadReport()">রিপোর্ট দেখাও</button></div>
+      <div><button class="btn gray" onclick="monthReport()">এই মাস</button></div>
+      <div><button class="btn gray" onclick="exportCsv(true)">⬇️ CSV ডাউনলোড</button></div>
+    </div>
+    <div class="cards" style="margin-top:14px">
+      <div class="card"><div class="lbl">মোট আয়</div><div class="val green" id="rInc">৳0</div></div>
+      <div class="card"><div class="lbl">মোট খরচ</div><div class="val red" id="rExp">৳0</div></div>
+      <div class="card"><div class="lbl">লাভ</div><div class="val blue" id="rProf">৳0</div></div>
+    </div>
+    <div class="tblwrap" style="margin-top:12px"><table><thead><tr><th>তারিখ</th><th>আয়</th><th>খরচ</th><th>লাভ</th></tr></thead>
+    <tbody id="reportRows"></tbody></table></div>
+  </section>
+</div>
+</main>
+<div id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+const bn=n=>'৳'+Number(n||0).toLocaleString('bn-BD');
+const today=()=>new Date().toISOString().slice(0,10);
+let meta={incomeCats:[],expenseCats:[]}, editId=null, chart=null;
+let pin=localStorage.getItem('appPin')||'';
+async function api(url,opts={}){
+  opts.headers={'Content-Type':'application/json','x-app-pin':pin,...(opts.headers||{})};
+  let r=await fetch(url,opts);
+  if(r.status===401){ pin=prompt('PIN দাও:')||''; localStorage.setItem('appPin',pin);
+    opts.headers['x-app-pin']=pin; r=await fetch(url,opts); }
+  if(!r.ok) throw new Error((await r.json().catch(()=>({}))).error||'সমস্যা হয়েছে');
+  return r.json();
+}
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2200)}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));b.classList.add('active');
+  ['dash','add','list','due','report'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==b.dataset.tab));
+  if(b.dataset.tab==='dash')loadDash(); if(b.dataset.tab==='list')loadList();
+  if(b.dataset.tab==='due')loadCustomers(); if(b.dataset.tab==='report')monthReport();
+});
+function fillCats(){const cats=$('fType').value==='income'?meta.incomeCats:meta.expenseCats;
+  $('fCat').innerHTML=cats.map(c=>`<option>${c}</option>`).join('')}
+$('fType').onchange=fillCats;
+async function loadDash(){
+  const d=await api('/api/dashboard');
+  $('storage').textContent='ডেটা: '+d.storage;
+  $('tInc').textContent=bn(d.today.income);$('tExp').textContent=bn(d.today.expense);$('tProf').textContent=bn(d.today.profit);
+  $('mInc').textContent=bn(d.month.income);$('mExp').textContent=bn(d.month.expense);$('mProf').textContent=bn(d.month.profit);
+  $('tDue').textContent=bn(d.totalDue);
+  $('byCat').innerHTML=Object.entries(d.month.byCat).sort((a,b)=>b[1]-a[1])
+    .map(([k,v])=>`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #eee"><span>${k}</span><b class="${v>=0?'green':'red'}">${bn(Math.abs(v))}</b></div>`).join('')||'এই মাসে কোনো এন্ট্রি নাই';
+  if(chart)chart.destroy();
+  chart=new Chart($('chart'),{type:'bar',data:{labels:d.last30.map(x=>x.date.slice(5)),
+    datasets:[{label:'আয়',data:d.last30.map(x=>x.income),backgroundColor:'#16a34a'},
+              {label:'খরচ',data:d.last30.map(x=>x.expense),backgroundColor:'#dc2626'}]},
+    options:{responsive:true,scales:{x:{ticks:{maxTicksLimit:10}}}}});
+}
+$('entryForm').onsubmit=async e=>{e.preventDefault();
+  const body={type:$('fType').value,category:$('fCat').value,amount:$('fAmt').value,
+    date:$('fDate').value,customerName:$('fCust').value,note:$('fNote').value};
+  try{
+    if(editId){await api('/api/entries/'+editId,{method:'PUT',body:JSON.stringify(body)});toast('✅ আপডেট হয়েছে');cancelEditFn();}
+    else{await api('/api/entries',{method:'POST',body:JSON.stringify(body)});toast('✅ সেভ হয়েছে');}
+    $('fAmt').value='';$('fNote').value='';$('fCust').value='';loadDash();
+  }catch(err){alert(err.message)}
+};
+function cancelEditFn(){editId=null;$('formTitle').textContent='➕ নতুন আয় / খরচ যোগ করো';$('saveBtn').textContent='💾 সেভ করো';$('cancelEdit').classList.add('hidden')}
+$('cancelEdit').onclick=cancelEditFn;
+async function loadList(){
+  const p=new URLSearchParams({q:$('q').value,from:$('from').value,to:$('to').value,type:$('typeF').value});
+  const list=await api('/api/entries?'+p);
+  $('entryRows').innerHTML=list.map(e=>`<tr><td>${e.date}</td>
+    <td class="${e.type==='income'?'green':'red'}">${e.type==='income'?'আয়':'খরচ'}</td>
+    <td>${e.category}</td><td><b>${bn(e.amount)}</b></td>
+    <td>${[e.customerName,e.note].filter(Boolean).join(' — ')}</td>
+    <td style="white-space:nowrap"><button class="btn small gray" onclick='editEntry(${JSON.stringify(e)})'>✏️</button>
+    <button class="btn small red" onclick="delEntry('${e.id}')">🗑️</button></td></tr>`).join('')
+    ||'<tr><td colspan="6">কোনো এন্ট্রি নাই</td></tr>';
+}
+function editEntry(e){editId=e.id;$('fType').value=e.type;fillCats();$('fCat').value=e.category;
+  $('fAmt').value=e.amount;$('fDate').value=e.date;$('fCust').value=e.customerName||'';$('fNote').value=e.note||'';
+  $('formTitle').textContent='✏️ এন্ট্রি ঠিক করো';$('saveBtn').textContent='আপডেট করো';$('cancelEdit').classList.remove('hidden');
+  document.querySelector('[data-tab=add]').click();}
+async function delEntry(id){if(!confirm('মুছে ফেলবা?'))return;await api('/api/entries/'+id,{method:'DELETE'});toast('মুছে গেছে');loadList();loadDash()}
+function exportCsv(report){
+  const from=report?$('rFrom').value:$('from').value, to=report?$('rTo').value:$('to').value;
+  location.href=`/api/export.csv?from=${from}&to=${to}`;
+}
+$('custForm').onsubmit=async e=>{e.preventDefault();
+  await api('/api/customers',{method:'POST',body:JSON.stringify({name:$('cName').value,phone:$('cPhone').value,dueAmount:$('cDue').value,note:$('cNote').value})});
+  e.target.reset();$('cDue').value=0;toast('✅ গ্রাহক যোগ হয়েছে');loadCustomers();loadDash();};
+async function loadCustomers(){
+  const list=await api('/api/customers?q='+encodeURIComponent($('cq').value));
+  $('custRows').innerHTML=list.map(c=>`<tr><td><b>${c.name}</b></td><td>${c.phone||''}</td>
+    <td class="${c.dueAmount>0?'red':'green'}"><b>${bn(c.dueAmount)}</b></td><td>${c.note||''}</td>
+    <td style="white-space:nowrap">
+    <button class="btn small" onclick="payDue('${c.id}')">💵 জমা</button>
+    <button class="btn small gray" onclick="addDue('${c.id}')">➕ বাকি</button>
+    <button class="btn small red" onclick="delCust('${c.id}')">🗑️</button></td></tr>`).join('')
+    ||'<tr><td colspan="5">কোনো গ্রাহক নাই</td></tr>';
+}
+async function payDue(id){const a=prompt('কত টাকা জমা দিলো?');if(!a)return;
+  await api(`/api/customers/${id}/pay`,{method:'POST',body:JSON.stringify({amount:a})});toast('✅ জমা হয়েছে');loadCustomers();loadDash()}
+async function addDue(id){const a=prompt('আরো কত টাকা বাকি বাড়লো?');if(!a)return;
+  await api(`/api/customers/${id}/add-due`,{method:'POST',body:JSON.stringify({amount:a})});toast('✅ বাকি যোগ হয়েছে');loadCustomers();loadDash()}
+async function delCust(id){if(!confirm('গ্রাহক মুছে ফেলবা?'))return;await api('/api/customers/'+id,{method:'DELETE'});loadCustomers();loadDash()}
+async function loadReport(){
+  const d=await api(`/api/report?from=${$('rFrom').value}&to=${$('rTo').value}`);
+  $('rInc').textContent=bn(d.summary.income);$('rExp').textContent=bn(d.summary.expense);$('rProf').textContent=bn(d.summary.profit);
+  $('reportRows').innerHTML=d.byDay.map(x=>`<tr><td>${x.date}</td><td class="green">${bn(x.income)}</td>
+    <td class="red">${bn(x.expense)}</td><td><b>${bn(x.income-x.expense)}</b></td></tr>`).join('')
+    ||'<tr><td colspan="4">এই সময়ে কোনো এন্ট্রি নাই</td></tr>';
+}
+function monthReport(){const t=today();$('rFrom').value=t.slice(0,8)+'01';$('rTo').value=t;loadReport()}
+(async()=>{
+  meta=await api('/api/meta');fillCats();$('fDate').value=today();
+  $('quick').innerHTML=meta.incomeCats.slice(0,6).map(c=>
+    `<div><button class="btn gray" style="width:100%" onclick="quickAdd('${c}')">${c}</button></div>`).join('');
+  loadDash();
+})();
+function quickAdd(cat){$('fType').value='income';fillCats();$('fCat').value=cat;$('fAmt').focus()}
+</script></body></html>

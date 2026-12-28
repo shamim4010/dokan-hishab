@@ -1,0 +1,42 @@
+# 🖨️ দোকান হিসাব — কম্পিউটার দোকানের আয়-খরচের অ্যাপ
+
+ফটোকপি, প্রিন্ট, ছবি, চাকরির আবেদন, অনলাইন ফর্ম ইত্যাদি কাজের দৈনিক আয়-খরচ, বাকি খাতা আর রিপোর্ট রাখার অ্যাপ। বাংলা UI, মোবাইলে চলে।
+
+## যা যা আছে
+- ড্যাশবোর্ড: আজকের ও এই মাসের আয়, খরচ, লাভ, শেষ ৩০ দিনের চার্ট, ক্যাটাগরি হিসাব, মোট বাকি
+- আয় ক্যাটাগরি: ফটোকপি, প্রিন্ট (সাদা-কালো), প্রিন্ট (কালার), ছবি/পাসপোর্ট, চাকরির আবেদন, অনলাইন ফর্ম, ল্যামিনেশন, স্পাইরাল বাইন্ডিং, কম্পিউটার সার্ভিস, অন্যান্য
+- খরচ ক্যাটাগরি: কাগজ, কালি/টোনার, বিদ্যুৎ, ভাড়া, ইন্টারনেট, যাতায়াত, অন্যান্য
+- এন্ট্রি যোগ / ঠিক করা / মোছা, তারিখ ও লেখা দিয়ে খোঁজা
+- বাকি খাতা: গ্রাহকের নাম, মোবাইল, বাকি, টাকা জমা নেওয়া, বাকি বাড়ানো
+- দৈনিক/মাসিক রিপোর্ট (তারিখ বেছে), CSV ডাউনলোড (Excel এ খোলে)
+- চাইলে PIN লক (`APP_PIN`)
+
+## চালানো
+```bash
+npm install
+npm start
+# ব্রাউজারে খোলো: http://localhost:3000
+```
+`MONGODB_URI` না দিলে অ্যাপ demo mode এ চলবে (ডেটা মেমরিতে, সার্ভার বন্ধ হলে মুছে যাবে)। স্থায়ী ডেটার জন্য MongoDB Atlas লাগবে।
+
+## MongoDB Atlas সেটআপ (ফ্রি)
+1. https://www.mongodb.com/cloud/atlas এ যাও, **Sign up** করো (Google দিয়েও হয়)।
+2. **Create a cluster** → **M0 FREE** বেছে নাও → Create।
+3. **Database Access** → Add New Database User → username ও password দাও (মনে রাখো)।
+4. **Network Access** → Add IP Address → **Allow Access from Anywhere (0.0.0.0/0)** → Confirm।
+5. Cluster এর **Connect** → **Drivers** → connection string কপি করো, দেখতে এমন:
+   `mongodb+srv://USERNAME:PASSWORD@cluster0.xxxxx.mongodb.net/?retryWrites=true&w=majority`
+6. `.env.example` কপি করে `.env` বানাও, সেখানে নিজের username/password বসিয়ে `MONGODB_URI=` এ পুরো string টা দাও। ডেটাবেসের নাম চাইলে `.net/` এর পরে `dokan_hishab` লিখো।
+7. `npm start` — কনসোলে `✅ MongoDB Atlas connected` দেখলেই হয়ে গেছে।
+
+## Render এ ফ্রি ডিপ্লয় (মোবাইল থেকে ব্যবহারের জন্য)
+1. প্রজেক্টটা GitHub এ তোলো।
+2. https://render.com → New → **Blueprint** → repo বেছে নাও (`render.yaml` নিজে থেকে পড়বে), অথবা New Web Service: Build `npm install`, Start `npm start`।
+3. Environment এ `MONGODB_URI` (Atlas string) আর চাইলে `APP_PIN` বসাও।
+4. Deploy হলে Render একটা লিংক দিবে, সেটা মোবাইলে খুললেই অ্যাপ।
+
+## ফাইল
+- `server.js` — Express API + MongoDB (mongoose), URI না থাকলে in-memory fallback
+- `public/index.html` — বাংলা UI (ড্যাশবোর্ড, এন্ট্রি, বাকি খাতা, রিপোর্ট)
+- `.env.example` — সেটিংসের নমুনা
+- `render.yaml` — Render ফ্রি ডিপ্লয় কনফিগ
