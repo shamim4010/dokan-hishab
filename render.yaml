@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: dokan-hishab
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: MONGODB_URI
+        sync: false
+      - key: APP_PIN
+        sync: false
