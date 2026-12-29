@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<html lang="bn"><head><meta charset="utf-8">
+<html lang="bn"><head>
+<link href="https://api.fontshare.com/v2/css?f[]=general-sans@600,700&f[]=satoshi@400,500,700&display=swap" rel="stylesheet"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>দোকান হিসাব — Premium Shop Accounting</title>
-<meta name="theme-color" content="#172554">
+<meta name="theme-color" content="#EF4444">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -340,6 +341,68 @@ th{font-size:12px}td{font-variant-numeric:tabular-nums}
  table.stack td::before{content:attr(data-l);color:var(--muted);font-size:12px;text-align:left}
  table.stack td:empty{display:none}
 }
+
+/* ===== v11: larger, premium surfaces ===== */
+:root{--radius:18px;--shadow:0 1px 2px rgba(15,35,60,.04),0 12px 32px -18px rgba(15,35,60,.22)}
+body.dark{--shadow:none}
+.btn{min-height:48px;padding:12px 22px;border-radius:14px;font-size:15px}
+.btn:active{transform:scale(.98)}
+.iconbtn{min-width:46px;min-height:46px;border-radius:14px}
+input,select,textarea{min-height:50px;border-radius:13px;padding:12px 14px}
+.card{padding:24px;border-radius:20px}.card .lbl{font-size:14px}.card .val{font-size:clamp(24px,2.4vw,32px);margin-top:12px}
+section{border-radius:20px;padding:24px;box-shadow:var(--shadow)}h2{font-size:17px}
+#view>.cards:first-child>.card:first-child{background:#183153;border-color:#183153}
+#view>.cards:first-child>.card:first-child :is(.lbl,.val,.sub2){color:#fff}
+body.dark #view>.cards:first-child>.card:first-child{background:#24466f;border-color:#24466f}
+.progress{height:12px;border-radius:99px;overflow:hidden}
+details.more>summary{border-radius:18px;min-height:58px}
+@media(max-width:820px){
+ .cards{gap:12px}.card{padding:18px 16px;min-height:112px}.card .lbl{font-size:13px}.card .val{font-size:clamp(20px,6vw,26px)}
+ #view>.cards:first-child>.card:first-child{grid-column:1/-1;min-height:136px}
+ #view>.cards:first-child>.card:first-child .val{font-size:36px}
+ section{padding:20px 16px;box-shadow:var(--shadow);margin-top:14px}h2{font-size:16px}
+ .btn{min-height:52px;font-size:15px}.btn.small{min-height:44px;min-width:44px;font-size:13px}
+ form .btn{width:100%}
+ .bottomnav button{min-height:60px;font-size:12px}.bottomnav .i{width:22px;height:22px}
+ .bottomnav button .ic{height:32px}
+ main{padding-bottom:calc(116px + env(safe-area-inset-bottom))}
+ .moremenu button{min-height:62px;font-size:14px}
+}
+@media(max-width:600px){table.stack tr{padding:12px 14px;border-radius:16px}table.stack td{padding:6px 0;font-size:14px}}
+
+/* ===== v12: PrintFlow design ===== */
+:root{--bg:#F8FAFC;--surface:#fff;--text:#0F172A;--muted:#64748B;--border:#E2E8F0;--brand:#EF4444;--on-brand:#fff;--primary:#EF4444;--primary-soft:#F1F5F9;--radius:16px;--shadow:none;--shadow-hover:none}
+body.dark{--bg:#0B1120;--surface:#111A2E;--text:#F1F5F9;--muted:#94A3B8;--border:#25324A;--brand:#EF4444;--on-brand:#fff;--primary:#F87171;--primary-soft:#1E293B}
+body{font-family:Satoshi,'Hind Siliguri',system-ui,sans-serif}
+h1,h2,h3,.card .val{font-family:'General Sans','Hind Siliguri',system-ui,sans-serif}
+*{scrollbar-width:thin;scrollbar-color:#CBD5E1 transparent}
+.btn,.iconbtn,input,select,textarea{border-radius:12px}
+.btn,.iconbtn,.order,aside nav button{transition:all .2s cubic-bezier(.4,0,.2,1)}
+.card,section{border:1px solid var(--border);border-radius:16px;box-shadow:none}
+aside{width:256px;box-shadow:none}@media(min-width:821px){main{margin-left:256px;width:calc(100% - 256px)}}
+aside nav button.active{box-shadow:inset -4px 0 0 var(--brand);color:var(--brand)}
+#view>.cards:first-child>.card:first-child,body.dark #view>.cards:first-child>.card:first-child{background:var(--surface);border-color:var(--border)}
+#view>.cards:first-child>.card:first-child :is(.lbl,.val){color:var(--text)}
+.stat-top,.sec-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.stat-ic{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;color:var(--brand);background:rgba(239,68,68,.1)}
+.delta{font-size:12px;font-weight:700;padding:3px 8px;border-radius:99px;background:rgba(22,163,74,.12);color:var(--success)}.delta.down{background:rgba(239,68,68,.12);color:var(--danger)}
+.dash{display:grid;grid-template-columns:2fr 1fr;gap:0 24px;align-items:start}.dash>div{min-width:0}
+.link{background:none;border:0;color:var(--brand);font:700 14px inherit;cursor:pointer;min-height:40px}
+.order{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 8px;border-bottom:1px solid var(--border)}.order:hover{background:var(--bg)}
+.order>div{flex:1;min-width:130px}.order small{display:block;color:var(--muted)}
+.bars{display:flex;gap:12px;height:256px}.bar{flex:1;min-width:0;display:flex;flex-direction:column;text-align:center;gap:6px;font-size:11px;color:var(--muted)}
+.bar span{height:18px;white-space:nowrap}.bar>div{flex:1;position:relative;background:var(--bg);border-radius:8px 8px 0 0}
+.bar i{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(#EF4444,#F87171);border-radius:8px 8px 0 0}
+section.dark-card,body.dark section.dark-card{background:#0F172A;color:#fff;border-color:#25324A}
+.dark-card h2{color:#fff}.dark-card .summary-text{background:transparent;color:#CBD5E1;border:0;padding:0}
+.btn.ghosty{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.2)}.btn.ghosty:hover{background:#fff;color:#0F172A}
+.status{padding:10px 0 10px 18px;position:relative;border-bottom:1px solid var(--border)}.status small{display:block;color:var(--muted)}
+.status:before{content:'';position:absolute;left:0;top:18px;width:8px;height:8px;border-radius:50%;background:#22C55E}.status.warn:before{background:#F59E0B}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:99px;border:1px solid rgba(34,197,94,.3);background:rgba(34,197,94,.1);color:var(--success);font-size:12px}
+.pill:before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor;animation:pulse 2s infinite}.pill.off{color:var(--danger)}
+@keyframes pulse{50%{opacity:.35}}
+@media(max-width:1100px){.dash{grid-template-columns:1fr}}
+@media(max-width:820px){.pill{display:none}.bars{gap:6px;height:200px}.bar span{font-size:9px}}
 </style></head><body>
 <div id="offlineBar">ইন্টারনেট নাই, হিসাব সেভ হবে না। সংযোগ ফিরলে আবার চেষ্টা করো।</div>
 <div id="loginScreen"><div class="loginbox">
@@ -364,7 +427,7 @@ th{font-size:12px}td{font-variant-numeric:tabular-nums}
 </aside>
 <main>
  <div class="topbar"><div class="page-heading"><h1 id="pageTitle">ড্যাশবোর্ড</h1><small id="pageSub">আজকের ব্যবসার সারসংক্ষেপ</small></div>
- <div class="row" style="flex:0"><button class="iconbtn" onclick="openSearch()" title="খুঁজো (Ctrl+K)" aria-label="খুঁজো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4"/></svg></button>
+ <div class="row" style="flex:0"><span class="pill" id="netPill">অনলাইন</span><button class="iconbtn" onclick="openSearch()" title="খুঁজো (Ctrl+K)" aria-label="খুঁজো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4"/></svg></button>
  <button class="iconbtn hidden" id="installBtn" onclick="installApp()" title="App install করো">Install</button>
  <button class="iconbtn" onclick="toggleDark()" title="Dark mode" aria-label="Dark mode"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14A8 8 0 0110 4a8 8 0 1010 10z"/></svg></button>
  <button class="btn" onclick="go('add')">+ নতুন হিসাব</button>
@@ -458,7 +521,7 @@ const pwField=(id,ph='পাসওয়ার্ড',extra='')=>
  `<div class="pw-wrap"><input id="${id}" type="password" placeholder="${ph}" ${extra}>
   <button type="button" class="pw-eye" onclick="togglePw('${id}',this)" aria-label="পাসওয়ার্ড দেখাও/লুকাও" title="পাসওয়ার্ড দেখাও">দেখাও</button></div>`;
 // offline notice
-function updateOnline(){$('offlineBar').classList.toggle('show',!navigator.onLine)}
+function updateOnline(){const p=$('netPill');p.classList.toggle('off',!navigator.onLine);p.textContent=navigator.onLine?'অনলাইন':'অফলাইন';$('offlineBar').classList.toggle('show',!navigator.onLine)}
 window.addEventListener('online',()=>{updateOnline();toast('ইন্টারনেট ফিরেছে')});
 window.addEventListener('offline',updateOnline);
 // PWA install
@@ -594,84 +657,61 @@ async function vDash(){
  const[d,ins,daySum]=await Promise.all([api('/api/dashboard'),api('/api/insights'),api('/api/daily-summary').catch(()=>null)]);
  window._dailySummary=daySum?daySum.text:'';
  $('storage').textContent='ডেটা: '+d.storage;
+ const prevDay=d.last30[d.last30.length-2]||{};
+ const pct=(now,old)=>{if(!old||old<0)return '';const p=Math.round((now-old)/old*100);return `<span class="delta ${p<0?'down':'up'}">${p>0?'+':''}${p}%</span>`};
+ const stat=(icon,label,val,badge)=>`<div class="card stat"><div class="stat-top"><span class="stat-ic">${TABS.find(t=>t[0]===icon)[1]}</span>${badge||''}</div><div class="lbl">${label}</div><div class="val">${bn(val)}</div></div>`;
+ const week=d.last30.slice(-7),max=Math.max(1,...week.map(x=>x.income));
+ const low=d.lowStock.map(s=>esc(s.name)+' ('+num(s.quantity)+' '+esc(s.unit||'')+')').join(', ');
+ const remind=currentUser&&currentUser.role==='admin'&&d.backup&&d.backup.reminder;
  $('view').innerHTML=`
  <div class="cards">
-  ${statCard('আজকের বিক্রি',bn(d.today.sales),'green')}
-  ${statCard('আজকের লাভ',bn(d.today.profit))}
-  ${statCard('এই মাসের বিক্রি',bn(d.month.sales),'green')}
-  ${statCard('মোট বাকি পাওনা',bn(d.totalDue),'red')}
+  ${stat('income','আজকের বিক্রি',d.today.sales,pct(d.today.sales,prevDay.income))}
+  ${stat('report','আজকের লাভ',d.today.profit,pct(d.today.profit,prevDay.profit))}
+  ${stat('cash','এই মাসের বিক্রি',d.month.sales,pct(d.month.sales,d.prevMonth&&d.prevMonth.sales))}
+  ${stat('due','মোট বাকি পাওনা',d.totalDue)}
  </div>
- ${currentUser&&currentUser.role==='admin'&&d.backup&&d.backup.reminder?`<div class="alert"><b>Backup reminder:</b>
-  ${d.backup.lastBackupAt?'বাইরে backup file নেওয়া হয় নাই '+num(d.backup.externalBackupAgeDays)+' দিন':'এখনো বাইরে কোনো backup file নেওয়া হয় নাই'}।
-  Database নষ্ট হওয়ার পর backup নেওয়া যাবে না, তাই এখনই file টা মোবাইল/Google Drive এ রাখো।
-  <button class="btn small" style="margin-left:8px" onclick="downloadAuthed('/api/backup.json','dokan-hishab-backup.json')">এখনই backup নাও</button></div>`:''}
- ${d.lowStock.length?`<div class="alert">স্টক কম: ${d.lowStock.map(s=>esc(s.name)+' ('+num(s.quantity)+' '+esc(s.unit||'')+')').join(', ')}</div>`:''}
- <section><h2>এই মাসের টার্গেট</h2>
-  <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px">
-   <span style="color:var(--muted);font-size:14px">বিক্রি ${bn(d.month.sales)} / টার্গেট ${bn(d.goal)}</span>
-   <b>${d.goalProgress}%</b></div>
-  <div class="progress"><div style="width:${Math.min(100,d.goalProgress)}%"></div></div>
-  <p style="color:var(--muted);font-size:13.5px;margin:9px 0 0">টার্গেট পূরণে বাকি ${bn(Math.max(0,d.goal-d.month.sales))}</p>
-  <div class="quick">
-   <button class="btn" onclick="go('add')">+ নতুন হিসাব</button>
-   <button class="btn gray" onclick="go('due')">বাকির খাতা</button>
-   <button class="btn gray" onclick="go('report')">রিপোর্ট</button>
-   <button class="btn gray" onclick="go('cash')">ক্যাশ</button>
-  </div></section>
- <details class="more"><summary>বিস্তারিত হিসাব</summary><section><div class="ministats">
-  <div><div class="l">আজ হাতে পাওয়া</div><div class="v green">${bn(d.today.collected)}</div></div>
-  <div><div class="l">আজকের খরচ</div><div class="v red">${bn(d.today.expense)}</div></div>
-  <div><div class="l">এই মাসের খরচ</div><div class="v red">${bn(d.month.expense)}</div></div>
-  <div><div class="l">এই মাসের লাভ</div><div class="v navy">${bn(d.month.profit)}</div></div>
-  <div><div class="l">বাকি থেকে মোট জমা</div><div class="v amber">${bn(d.totalCollection)}</div></div>
-  <div><div class="l">সেরা সার্ভিস (এই মাস)</div><div class="v amber">${d.bestService?esc(d.bestService.name)+' '+bn(d.bestService.amount):'—'}</div></div>
- </div></section></details>
- <div class="grid2">
-  <section><h2>শেষ ৩০ দিন: বিক্রি বনাম খরচ</h2><canvas id="c1" height="160"></canvas></section>
-  <section><h2>মাসিক লাভের ধারা</h2><canvas id="c2" height="160"></canvas></section>
- </div>
- <details class="more" id="moreCharts"><summary>আরো চার্ট: সার্ভিস আয় ও খরচের খাত</summary>
-  <div class="grid2">
-   <section><h2>সার্ভিস অনুযায়ী আয় (এই মাস)</h2><canvas id="c3" height="180"></canvas></section>
-   <section><h2>খরচের খাত (এই মাস)</h2><canvas id="c4" height="180"></canvas></section>
+ <div class="dash">
+  <div class="dash-main">
+   <section><div class="sec-head"><h2>বাকি আদায়</h2><button class="link" onclick="go('due')">সব দেখো</button></div>
+    ${d.dueReminders.slice(0,5).map(c=>`<div class="order"><div><b>${esc(c.name)}</b><small>${esc(c.phone||'')} ${c.lastDueDate||''}</small></div><b class="red">বাকি ${bn(c.dueAmount)}</b><button class="btn small" onclick="payDue('${c.id}','${esc(c.name).replace(/'/g,"\\'")}',${c.dueAmount})">জমা নাও</button></div>`).join('')||'<div class="empty">কারো বাকি নাই</div>'}</section>
+   <section><h2>বিক্রি: শেষ ৭ দিন</h2><div class="bars">${week.map(x=>`<div class="bar" title="${x.date}: ${bn(x.income)}"><span>${x.income?bn(x.income):''}</span><div><i style="height:${Math.max(0,x.income/max*100)}%"></i></div><small>${x.date.slice(8)}/${x.date.slice(5,7)}</small></div>`).join('')}</div></section>
+   <section><h2>সাম্প্রতিক লেনদেন</h2>${entryTable(d.recent,false)}</section>
   </div>
- </details>
- <section><h2>সাম্প্রতিক লেনদেন</h2>${entryTable(d.recent,false)}</section>
- <details class="more"><summary>ব্যবসার তথ্য, বাকি রিমাইন্ডার ও আজকের সারসংক্ষেপ</summary>
- <div class="grid2">
-  <section><h2>ব্যবসার তথ্য</h2>${ins.items.map(i=>`<div class="insight">${esc(i)}</div>`).join('')}</section>
-  <section><h2>বাকি রিমাইন্ডার</h2>${d.dueReminders.length?d.dueReminders.map(c=>
-   `<div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)">
-    <span><b>${esc(c.name)}</b> <span style="color:var(--muted)">${c.phone?'• '+esc(c.phone):''} ${c.lastDueDate?'• '+c.lastDueDate:''}</span></span>
-    <b class="red">${bn(c.dueAmount)}</b></div>`).join(''):'<div class="empty">কারো বাকি নাই </div>'}</section>
+  <div class="dash-side">
+   <section class="dark-card"><h2>আজকের সারসংক্ষেপ</h2><div class="summary-text">${esc(window._dailySummary||'')}</div>
+    <div class="quick"><button class="btn ghosty" onclick="shareDailySummary()">Share করো</button><button class="btn ghosty" onclick="copyDailySummary()">Copy করো</button></div></section>
+   <section><h2>অ্যাকাউন্টের অবস্থা</h2>
+    <div class="status"><b>ডেটা স্টোরেজ</b><small>${esc(d.storage)}</small></div>
+    <div class="status ${d.lowStock.length?'warn':''}"><b>স্টক</b><small>${low?'কম: '+low:'কম স্টকের সতর্কতা নাই'}</small></div>
+    ${currentUser&&currentUser.role==='admin'?`<div class="status ${remind?'warn':''}"><b>Backup</b><small>${remind?'বাইরে backup নেওয়া দরকার':'ঠিক আছে'}</small>${remind?`<button class="btn small gray" onclick="downloadAuthed('/api/backup.json','dokan-hishab-backup.json')">Backup নাও</button>`:''}</div>`:''}</section>
+   <section><h2>এই মাসের টার্গেট</h2><div class="sec-head"><small>${bn(d.month.sales)} / ${bn(d.goal)}</small><b>${d.goalProgress}%</b></div><div class="progress"><div style="width:${Math.min(100,d.goalProgress)}%"></div></div></section>
+   <section><h2>ব্যবসার তথ্য</h2>${ins.items.map(i=>`<div class="insight">${esc(i)}</div>`).join('')}</section>
+  </div>
  </div>
- <section><h2>আজকের হিসাবের সারসংক্ষেপ (share/copy)</h2>
-  <div class="summary-text">${esc(window._dailySummary||'')}</div>
-  <div class="quick">
-   <button class="btn" onclick="shareDailySummary()">Share করো</button>
-   <button class="btn gray" onclick="copyDailySummary()">Copy করো</button>
+ <details class="more" id="moreCharts"><summary>বিস্তারিত হিসাব ও চার্ট</summary>
+  <section><div class="ministats">
+   ${[['আজ হাতে পাওয়া',d.today.collected],['আজকের খরচ',d.today.expense],['এই মাসের খরচ',d.month.expense],['এই মাসের লাভ',d.month.profit],['বাকি থেকে মোট জমা',d.totalCollection]].map(x=>`<div><div class="l">${x[0]}</div><div class="v">${bn(x[1])}</div></div>`).join('')}
+   ${d.bestService?`<div><div class="l">সেরা সার্ভিস</div><div class="v">${esc(d.bestService.name)} ${bn(d.bestService.amount)}</div></div>`:''}
   </div></section>
+  <section><h2>মাসিক লাভের ধারা</h2><canvas id="c2" height="120"></canvas></section>
+  <div class="grid2"><section><h2>সার্ভিস অনুযায়ী আয়</h2><canvas id="c3" height="180"></canvas></section><section><h2>খরচের খাত</h2><canvas id="c4" height="180"></canvas></section></div>
  </details>`;
  if(typeof Chart==='undefined'){document.querySelectorAll('canvas').forEach(c=>{const sec=c.closest('section');if(sec)sec.style.display='none'});const mc0=$('moreCharts');if(mc0)mc0.style.display='none';return}
  const dark=document.body.classList.contains('dark');
  Chart.defaults.color=dark?'#94A3B8':'#64748B';Chart.defaults.font.family="'Hind Siliguri',sans-serif";
  const moneyTip={callbacks:{label:c=>' '+c.dataset.label+': '+bn(c.parsed.y??c.parsed)}};
- charts.c1=new Chart($('c1'),{type:'bar',data:{labels:d.last30.map(x=>x.date.slice(5)),
-  datasets:[{label:'বিক্রি',data:d.last30.map(x=>x.income),backgroundColor:(dark?'#7FA7D9':'#2F5D8C')},
-            {label:'খরচ',data:d.last30.map(x=>x.expense),backgroundColor:'#D98282'}]},
-  options:{responsive:true,plugins:{tooltip:moneyTip},scales:{x:{ticks:{maxTicksLimit:10}}}}});
  charts.c2=new Chart($('c2'),{type:'line',data:{labels:d.months.map(x=>x.month),
   datasets:[{label:'লাভ',data:d.months.map(x=>x.profit),borderColor:'#16845B',backgroundColor:'#16845B1A',fill:true,tension:.3},
             {label:'বিক্রি',data:d.months.map(x=>x.income),borderColor:(dark?'#7FA7D9':'#2F5D8C'),tension:.3},
             {label:'খরচ',data:d.months.map(x=>x.expense),borderColor:'#DC2626',tension:.3}]},
   options:{responsive:true,plugins:{tooltip:moneyTip}}});
- const palette=['#183153','#2F5D8C','#5582B0','#7FA7D9','#AAC6E6','#475569','#64748B','#94A3B8','#CBD5E1','#334155'];
+ const palette=['#EF4444','#F87171','#FCA5A5','#0F172A','#FECACA','#475569','#64748B','#94A3B8','#CBD5E1','#334155'];
  const pie=(id,obj)=>{const e=Object.entries(obj||{});
   charts[id]=new Chart($(id),{type:'doughnut',data:{labels:e.map(x=>x[0]),
    datasets:[{data:e.map(x=>x[1]),backgroundColor:palette}]},
    options:{responsive:true,plugins:{tooltip:{callbacks:{label:c=>' '+bn(c.parsed)}},legend:{position:'bottom'}}}})};
  pie('c3',d.catIncome);pie('c4',d.catExpense);
- const mc=$('moreCharts');if(mc)mc.addEventListener('toggle',()=>{if(mc.open){charts.c3&&charts.c3.resize();charts.c4&&charts.c4.resize()}});
+ const mc=$('moreCharts');if(mc)mc.addEventListener('toggle',()=>{if(mc.open){charts.c2&&charts.c2.resize();charts.c3&&charts.c3.resize();charts.c4&&charts.c4.resize()}});
 }
 
 async function copyDailySummary(){
