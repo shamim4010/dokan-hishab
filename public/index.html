@@ -149,33 +149,193 @@ details.more[open]>summary::after{content:'⌃'}
 .kbd{background:var(--bg);border:1px solid var(--border);border-bottom-width:2px;border-radius:6px;padding:0 6px;font-size:12px}
 @media print{body>*{display:none!important}#printArea{display:block!important}}
 #printArea{display:none;padding:24px;color:#000;font-family:'Hind Siliguri',sans-serif}
+
+/* =========================================================
+   DOKAN HISHAB / PREMIUM UI SYSTEM v8
+   Intentional, restrained business-first visual language.
+   ========================================================= */
+:root{
+ --primary:#183153;--primary-soft:#edf3fa;--bg:#f4f6f9;--surface:#fff;
+ --text:#172334;--muted:#718096;--border:#e5eaf0;--radius:16px;
+ --success:#16845b;--danger:#cf4545;--warning:#b7791f;
+ --shadow:0 1px 2px rgba(15,35,60,.025),0 8px 28px rgba(15,35,60,.045);
+ --shadow-hover:0 12px 30px rgba(15,35,60,.08)
+}
+body.dark{--bg:#0d1522;--surface:#141f2f;--text:#edf3fa;--muted:#9aabc0;--border:#26364b;--primary:#b8d2f2;--primary-soft:#1d3049;--success:#58c69a;--danger:#f08080;--warning:#e7bd69;--shadow:none;--shadow-hover:none}
+html{scroll-behavior:smooth}
+body{background:var(--bg);letter-spacing:-.08px}
+.layout{background:var(--bg)}
+aside{width:264px;padding:24px 15px 18px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;box-shadow:4px 0 24px rgba(18,38,63,.025)}
+.brandmark{display:flex;align-items:center;gap:11px;padding:2px 10px 17px;border-bottom:1px solid var(--border)}
+.brandicon{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:#183153;color:#fff;font:700 14px/1 system-ui;letter-spacing:-.5px;box-shadow:0 5px 12px rgba(24,49,83,.18)}
+.brandmark>span:last-child{display:flex;flex-direction:column;gap:0}
+aside .brand{display:block;margin:0;font-size:18px;line-height:1.25;letter-spacing:-.35px;color:var(--text)}
+.brandmark small{font:600 9px/1.6 system-ui;letter-spacing:1.35px;color:var(--muted)}
+.sidebar-caption{font-size:12px;color:var(--muted);padding:12px 11px 8px}
+.storage-pill{display:flex;align-items:center;gap:8px;margin:0 8px 12px;padding:8px 10px;background:var(--bg);border:1px solid var(--border);border-radius:9px;font-size:11px;color:var(--muted)}
+.storage-pill i{width:7px;height:7px;background:#22a06b;border-radius:50%;box-shadow:0 0 0 3px rgba(34,160,107,.12)}
+#sideNav{flex:1}
+.navgroup{margin:17px 12px 7px;font-size:10px;letter-spacing:1.15px;color:#93a0b1;font-weight:700}
+aside nav button{min-height:41px;padding:9px 12px;margin:2px 0;border-radius:9px;font-size:14px;font-weight:500;color:var(--muted);gap:11px}
+aside nav button span{width:20px;text-align:center;font-size:15px;filter:saturate(.65)}
+aside nav button:hover{background:var(--bg);color:var(--text)}
+aside nav button.active{background:var(--primary-soft);color:var(--primary);font-weight:700;box-shadow:inset 3px 0 0 var(--primary)}
+.sidebar-foot{display:flex;align-items:center;gap:10px;border-top:1px solid var(--border);padding:15px 8px 2px;margin-top:14px}
+.foot-avatar{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--primary-soft);color:var(--primary);font:700 11px system-ui}
+.sidebar-foot span:last-child{display:flex;flex-direction:column;line-height:1.35}.sidebar-foot b{font-size:12px}.sidebar-foot small{font-size:10px;color:var(--muted)}
+main{max-width:none;margin-left:264px;padding:30px clamp(22px,3vw,48px) 54px;width:calc(100% - 264px)}
+.topbar{align-items:center;margin-bottom:27px;padding-bottom:20px;border-bottom:1px solid var(--border)}
+.page-heading{display:flex;flex-direction:column;gap:2px}.eyebrow{font:700 9px/1.4 system-ui;letter-spacing:1.7px;color:#8a98aa}
+.topbar h1{font-size:27px;line-height:1.3;letter-spacing:-.55px;color:var(--text)}
+.topbar small{font-size:13px;color:var(--muted)}
+.topbar .row{gap:8px;align-items:center}
+.iconbtn{min-height:39px;padding:8px 12px;border-radius:10px;background:var(--surface);border-color:var(--border);font-size:13px;transition:all .18s}
+.iconbtn:hover{border-color:#b9c7d8;background:var(--bg);transform:translateY(-1px)}
+.userbox{padding:5px 6px 5px 11px;border-radius:11px;gap:8px;font-size:12px;background:var(--surface)}
+.userbox b{font-size:12px;max-width:105px}
+.btn{min-height:39px;padding:9px 16px;border-radius:10px;font-size:14px;font-weight:600;letter-spacing:-.1px;box-shadow:0 1px 1px rgba(0,0,0,.025);transition:transform .16s,box-shadow .16s,background .16s}
+.btn:hover{opacity:1;transform:translateY(-1px);box-shadow:0 5px 12px rgba(24,49,83,.12)}
+.btn.gray{box-shadow:none}.btn.gray:hover{box-shadow:none}
+.btn.small{min-height:30px;padding:5px 9px;font-size:12px}
+.cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.card{position:relative;min-width:0;padding:19px 20px;border-radius:14px;box-shadow:var(--shadow);transition:transform .18s,box-shadow .18s,border-color .18s}
+.card:hover{transform:translateY(-2px);box-shadow:var(--shadow-hover);border-color:#d5deea}
+.card .lbl{font-size:12.5px;font-weight:500;color:var(--muted)}
+.card .val{font-size:clamp(20px,2vw,27px);margin-top:8px;line-height:1.25;font-weight:700;letter-spacing:-.45px;font-variant-numeric:tabular-nums}
+.card .sub2{font-size:11px;margin-top:7px;color:var(--muted)}
+section{padding:22px 23px;margin-top:15px;border-radius:15px;box-shadow:var(--shadow);border-color:var(--border)}
+h2{font-size:15.5px;font-weight:700;letter-spacing:-.15px;margin-bottom:17px;display:flex;align-items:center;gap:8px}
+h3{font-size:14px;font-weight:700;margin:20px 0 10px}
+.grid2{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.grid2>section{margin-top:15px}
+form.grid{gap:14px 15px}
+label{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px}
+input,select,textarea{min-height:42px;padding:9px 12px;border-radius:9px;border-color:var(--border);background:var(--bg);font-size:14px;box-shadow:none}
+textarea{min-height:88px}
+input:hover,select:hover,textarea:hover{border-color:#c4cfdd}
+input:focus,select:focus,textarea:focus{border-color:#7895b7;box-shadow:0 0 0 3px rgba(73,111,153,.12)}
+.tblwrap{margin:0 -2px;padding:0 2px;border:1px solid var(--border);border-radius:11px}
+table{font-size:13px;min-width:650px}
+thead{background:var(--bg)}
+th{font-size:11px;font-weight:700;letter-spacing:.15px;color:var(--muted)}
+th,td{padding:12px 11px;border-bottom:1px solid var(--border)}
+tbody tr:hover{background:rgba(120,145,175,.055)}
+.badge{font-size:10.5px;font-weight:600;padding:3px 9px;border-radius:6px}
+.badge.paid{background:#edf8f2;color:#18764f;border-color:#d4efdf}
+.badge.due{background:#fff1f0;color:#b93838;border-color:#f6d8d5}
+.badge.partial{background:#fff7e8;color:#9b6716;border-color:#f4e3bd}
+body.dark .badge.paid{background:#16372b;color:#80d7ad;border-color:#28513f}
+body.dark .badge.due{background:#3a2023;color:#f39a9a;border-color:#633236}
+body.dark .badge.partial{background:#3a301d;color:#e8c67c;border-color:#66502a}
+.pricegrid{grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px}
+.pricecard{border-radius:12px;padding:14px;box-shadow:none}.pricecard:hover{box-shadow:var(--shadow);transform:translateY(-2px)}
+.empty{padding:34px 18px;font-size:13px}
+.insight{font-size:13px;padding:12px 0}
+.progress{height:7px}
+.alert{border-radius:10px;font-size:13px}
+.modal{background:rgba(8,18,32,.56);backdrop-filter:blur(5px)}
+.modal .box{border:1px solid var(--border);border-radius:17px;padding:25px;box-shadow:0 25px 80px rgba(0,0,0,.22)}
+.moremenu button{border-radius:10px;font-size:13px;transition:all .16s}.moremenu button:hover{border-color:#bdcad9;background:var(--surface)}
+#toast{border-radius:10px;font-size:13px;padding:10px 17px;bottom:28px}
+.skel{background:linear-gradient(90deg,var(--border),var(--bg),var(--border));border:1px solid var(--border)}
+#loginScreen{background:radial-gradient(ellipse at 50% 0%,#e8eef6 0%,var(--bg) 62%)}
+body.dark #loginScreen{background:radial-gradient(ellipse at 50% 0%,#1c2d45 0%,var(--bg) 62%)}
+.loginbox{max-width:420px;border-radius:18px;padding:34px;box-shadow:0 18px 60px rgba(15,35,60,.09)}
+.loginbox .logo{border-radius:14px;background:#183153;color:white;font-size:25px;font-weight:700;width:58px;height:58px}
+.loginbox h1{font-size:23px;letter-spacing:-.3px}.loginbox p{font-size:13px;line-height:1.7}
+.loginbox label{text-align:left}.loginbox select,.loginbox input{text-align:left}
+#offlineBar{font-size:12px;letter-spacing:.1px}
+.details.more>summary{border-radius:12px;padding:15px 18px;box-shadow:none}
+.summary-text{border-radius:10px;font-size:13px}
+@media(max-width:1100px){
+ main{padding-left:24px;padding-right:24px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:820px){
+ aside{display:none}main{margin-left:0;width:100%;padding:20px 17px calc(100px + env(safe-area-inset-bottom))}
+ .topbar{align-items:flex-start;margin-bottom:18px;padding-bottom:15px;gap:12px}
+ .topbar h1{font-size:23px}.topbar small{font-size:12px}
+ .topbar .row{flex-wrap:wrap;justify-content:flex-end;gap:6px}
+ .topbar .row>div{min-width:0;flex:0}.topbar .btn{font-size:12px;padding:8px 10px;min-height:35px}
+ .iconbtn{min-height:35px;padding:6px 9px;font-size:12px}
+ .userbox{padding:4px 5px 4px 8px;gap:4px}.userbox b{max-width:72px;font-size:11px}.userbox .btn{font-size:10px;padding:5px 7px;min-height:28px}
+ .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .card{padding:15px 14px;border-radius:12px}.card .lbl{font-size:11px}.card .val{font-size:20px;margin-top:6px}.card .sub2{font-size:10px}
+ section{padding:17px 15px;margin-top:12px;border-radius:13px}
+ h2{font-size:14px;margin-bottom:13px}.grid2{grid-template-columns:1fr;gap:0}.grid2>section{margin-top:12px}
+ form.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 10px}
+ .bottomnav{display:flex;align-items:stretch;justify-content:space-around;gap:3px;bottom:0;padding:7px 7px calc(7px + env(safe-area-inset-bottom));background:rgba(255,255,255,.96);backdrop-filter:blur(16px);border-top:1px solid var(--border);box-shadow:0 -8px 24px rgba(20,40,65,.06)}
+ body.dark .bottomnav{background:rgba(20,31,47,.96)}
+ .bottomnav button{flex:1;min-width:0;border-radius:9px;font-size:10px;padding:4px 1px;color:var(--muted)}
+ .bottomnav button .ic{font-size:18px;line-height:1.45}.bottomnav button.active{background:var(--primary-soft);color:var(--primary)}
+ #toast{bottom:calc(78px + env(safe-area-inset-bottom));max-width:calc(100vw - 30px);text-align:center}
+}
+@media(max-width:520px){
+ main{padding-left:13px;padding-right:13px}.topbar{align-items:center}.topbar .row{max-width:54%;gap:5px}
+ .topbar .row>.userbox{width:auto}.topbar .row>.btn{font-size:0;width:36px;padding:0}.topbar .row>.btn:before{content:'+';font-size:21px}
+ .userbox{font-size:0}.userbox b{font-size:10px;max-width:52px}.userbox .btn{font-size:0;width:27px;padding:0}.userbox .btn:after{content:'×';font-size:15px}
+ .cards{gap:8px}.card{padding:13px 11px}.card .val{font-size:18px}
+ form.grid{grid-template-columns:1fr}.row{gap:8px}.row>div{min-width:calc(50% - 8px)}
+ .modal{padding:9px}.modal .box{padding:19px;border-radius:14px;max-height:92vh}
+ .moremenu{grid-template-columns:1fr 1fr}.moremenu button{padding:11px 9px;font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+
+/* ===== Design system v9: one navy brand colour; green/red/amber only carry meaning ===== */
+:root{--brand:#183153;--on-brand:#fff;--radius:12px;--shadow:0 1px 2px rgba(15,35,60,.05);--shadow-hover:var(--shadow)}
+body.dark{--brand:#b8d2f2;--on-brand:#0d1522}
+.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle;flex:none}
+aside nav button span{display:grid;place-items:center;filter:none}
+.bottomnav button .ic{display:grid;place-items:center;height:26px}
+.navgroup,.brandmark small{letter-spacing:.2px;font-size:11px}
+.brandicon,.loginbox .logo{background:var(--brand);color:var(--on-brand);box-shadow:none}
+.loginbox .logo{display:grid;place-items:center;margin-left:auto;margin-right:auto;font-size:18px}
+#loginScreen,body.dark #loginScreen{background:var(--bg)}
+.btn,.btn.greenb{background:var(--brand);color:var(--on-brand);border:1px solid var(--brand);box-shadow:none}
+.btn:hover{transform:none;box-shadow:none;filter:brightness(1.12)}
+.btn.gray,.btn.ghost,body.dark .btn.gray{background:var(--surface);color:var(--text);border-color:var(--border)}
+.btn.red,body.dark .btn.red{background:transparent;color:var(--danger);border-color:var(--border)}
+.btn.red:hover{border-color:var(--danger)}
+.iconbtn:hover,.card:hover,.pricecard:hover{transform:none;box-shadow:var(--shadow);border-color:var(--border)}
+.btn.small{min-width:32px;min-height:32px}
+:where(button,input,select,textarea,summary):focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.card{border-radius:var(--radius)}.card .val{color:var(--text)}
+.card .val.green,.green{color:var(--success)}.card .val.red,.red{color:var(--danger)}.amber{color:var(--warning)}.navy{color:var(--brand)}
+section{border-radius:var(--radius)}
+.progress>div{background:var(--brand)}
+.ministats>div{background:transparent;border:0;border-left:2px solid var(--border);border-radius:0;padding:4px 12px}
+.alert,body.dark .alert{background:var(--surface);color:var(--text);border:1px solid var(--border);border-left:3px solid var(--warning)}
+th{font-size:12px}td{font-variant-numeric:tabular-nums}
+.pw-eye{font-size:12px;color:var(--muted)}.pw-wrap input{padding-right:64px}
 </style></head><body>
-<div id="offlineBar">📴 ইন্টারনেট নাই, হিসাব সেভ হবে না। সংযোগ ফিরলে আবার চেষ্টা করো।</div>
+<div id="offlineBar">ইন্টারনেট নাই, হিসাব সেভ হবে না। সংযোগ ফিরলে আবার চেষ্টা করো।</div>
 <div id="loginScreen"><div class="loginbox">
- <div class="logo">🖨️</div><h1 id="loginShop">দোকান হিসাব</h1>
+ <div class="logo">DH</div><h1 id="loginShop">দোকান হিসাব</h1>
  <p>নিজের নাম বেছে পাসওয়ার্ড দিয়ে লগইন করো।<br>হিসাব তোমার নামেই উঠবে।</p>
  <form id="loginForm">
   <label>কে লগইন করছো?</label>
   <select id="loginUser" required></select>
   <label>পাসওয়ার্ড</label>
   <div class="pw-wrap"><input id="loginPw" type="password" placeholder="পাসওয়ার্ড" required autocomplete="current-password">
-   <button type="button" class="pw-eye" onclick="togglePw('loginPw',this)" aria-label="পাসওয়ার্ড দেখাও/লুকাও" title="পাসওয়ার্ড দেখাও">👁️</button></div>
+   <button type="button" class="pw-eye" onclick="togglePw('loginPw',this)" aria-label="পাসওয়ার্ড দেখাও/লুকাও" title="পাসওয়ার্ড দেখাও">দেখাও</button></div>
   <button class="btn" id="loginBtn">লগইন করো</button>
   <div id="loginError"></div>
  </form></div></div>
 <div class="layout" id="appLayout" style="display:none">
 <aside>
- <div class="brand" id="brandName">দোকান হিসাব</div>
- <div class="sub">Shop Accounting<br><span id="storage"></span></div>
+ <div class="brandmark"><span class="brandicon">DH</span><span><b class="brand" id="brandName">দোকান হিসাব</b><small>SHOP MANAGEMENT</small></span></div>
+ <div class="sidebar-caption">আপনার ব্যবসা, এক জায়গায়</div>
+ <div class="storage-pill"><i></i><span id="storage">Cloud database</span></div>
  <nav id="sideNav"></nav>
+ <div class="sidebar-foot"><span class="foot-avatar">DH</span><span><b>দোকান হিসাব</b><small>Business workspace</small></span></div>
 </aside>
 <main>
- <div class="topbar"><div><h1 id="pageTitle">ড্যাশবোর্ড</h1><small id="pageSub">আজকের ব্যবসার সারসংক্ষেপ</small></div>
- <div class="row" style="flex:0"><button class="iconbtn" onclick="openSearch()" title="খুঁজো (Ctrl+K)">🔍</button>
- <button class="iconbtn hidden" id="installBtn" onclick="installApp()" title="App install করো">📲 Install</button>
- <button class="iconbtn" onclick="toggleDark()" title="Dark mode">🌙</button>
+ <div class="topbar"><div class="page-heading"><h1 id="pageTitle">ড্যাশবোর্ড</h1><small id="pageSub">আজকের ব্যবসার সারসংক্ষেপ</small></div>
+ <div class="row" style="flex:0"><button class="iconbtn" onclick="openSearch()" title="খুঁজো (Ctrl+K)" aria-label="খুঁজো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4"/></svg></button>
+ <button class="iconbtn hidden" id="installBtn" onclick="installApp()" title="App install করো">Install</button>
+ <button class="iconbtn" onclick="toggleDark()" title="Dark mode" aria-label="Dark mode"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14A8 8 0 0110 4a8 8 0 1010 10z"/></svg></button>
  <button class="btn" onclick="go('add')">+ নতুন হিসাব</button>
- <div class="userbox">👤 <b id="whoAmI">—</b>
+ <div class="userbox"><b id="whoAmI">—</b>
   <button class="btn small gray" onclick="logout()">লগআউট</button></div></div></div>
  <div id="view"></div>
 </main>
@@ -233,7 +393,7 @@ async function doLogin(e){e.preventDefault();
   localStorage.setItem('dokanToken',authToken);
   localStorage.setItem('dokanUser',JSON.stringify(currentUser));
   $('loginPw').value='';await enterApp();
-  toast('✅ স্বাগতম '+currentUser.name);
+  toast('স্বাগতম '+currentUser.name);
  }catch(err){$('loginError').textContent=err.message}
  $('loginBtn').disabled=false;$('loginBtn').textContent='লগইন করো';
 }
@@ -249,8 +409,8 @@ async function enterApp(){
  const dp=new URLSearchParams(location.search);
  if(dp.get('drive')){
   history.replaceState({},'',location.pathname);
-  if(dp.get('drive')==='connected'){toast('✅ Google Drive connect হয়েছে, প্রথম backup উঠতেছে');go('admin')}
-  else alert('⚠️ Drive connect হয় নাই: '+(dp.get('msg')||'আবার চেষ্টা করো'));
+  if(dp.get('drive')==='connected'){toast('Google Drive connect হয়েছে, প্রথম backup উঠতেছে');go('admin')}
+  else alert('Drive connect হয় নাই: '+(dp.get('msg')||'আবার চেষ্টা করো'));
  }
 }
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2400)}
@@ -259,14 +419,14 @@ function closeModal(){$('modal').classList.remove('open')}
 $('modal').onclick=e=>{if(e.target===$('modal'))closeModal()};
 function togglePw(id,btn){const i=$(id);if(!i)return;
  const show=i.type==='password';i.type=show?'text':'password';
- if(btn){btn.textContent=show?'🙈':'👁️';btn.title=show?'পাসওয়ার্ড লুকাও':'পাসওয়ার্ড দেখাও'}
+ if(btn){btn.textContent=show?'লুকাও':'দেখাও';btn.title=show?'পাসওয়ার্ড লুকাও':'পাসওয়ার্ড দেখাও'}
  i.focus();}
 const pwField=(id,ph='পাসওয়ার্ড',extra='')=>
  `<div class="pw-wrap"><input id="${id}" type="password" placeholder="${ph}" ${extra}>
-  <button type="button" class="pw-eye" onclick="togglePw('${id}',this)" aria-label="পাসওয়ার্ড দেখাও/লুকাও" title="পাসওয়ার্ড দেখাও">👁️</button></div>`;
+  <button type="button" class="pw-eye" onclick="togglePw('${id}',this)" aria-label="পাসওয়ার্ড দেখাও/লুকাও" title="পাসওয়ার্ড দেখাও">দেখাও</button></div>`;
 // offline notice
 function updateOnline(){$('offlineBar').classList.toggle('show',!navigator.onLine)}
-window.addEventListener('online',()=>{updateOnline();toast('✅ ইন্টারনেট ফিরেছে')});
+window.addEventListener('online',()=>{updateOnline();toast('ইন্টারনেট ফিরেছে')});
 window.addEventListener('offline',updateOnline);
 // PWA install
 let deferredInstall=null;
@@ -278,7 +438,7 @@ async function installApp(){if(!deferredInstall)return toast('Browser menu থ�
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 // quick search + shortcuts
 function openSearch(){
- openModal(`<h2>🔍 খুঁজো</h2>
+ openModal(`<h2>খুঁজো</h2>
   <input id="searchQ" placeholder="গ্রাহক, সার্ভিস, নোট, টাকার পরিমাণ..." autocomplete="off">
   <div id="searchBox" style="margin-top:12px"><div class="empty">অন্তত ২ অক্ষর লিখো</div></div>
   <p style="color:var(--muted);font-size:13px">Shortcut: <span class="kbd">Ctrl</span>+<span class="kbd">K</span> খুঁজো,
@@ -288,14 +448,14 @@ function openSearch(){
   const q=inp.value.trim();if(q.length<2)return;
   try{const d=await api('/api/search?q='+encodeURIComponent(q));
    $('searchBox').innerHTML=
-    (d.customers.length?'<h3>👥 গ্রাহক</h3>'+d.customers.map(c=>
+    (d.customers.length?'<h3>গ্রাহক</h3>'+d.customers.map(c=>
      `<div class="snaprow"><span><b>${esc(c.name)}</b> ${c.phone?'• '+esc(c.phone):''}</span>
       <b class="${c.dueAmount>0?'red':'green'}">বাকি ${bn(c.dueAmount)}</b></div>`).join(''):'')
-    +(d.services.length?'<h3>🛠️ সার্ভিস</h3>'+d.services.map(x=>
+    +(d.services.length?'<h3>সার্ভিস</h3>'+d.services.map(x=>
      `<div class="snaprow"><span>${esc(x.service)}</span><b>${bn(x.rate)}/${esc(x.unit||'টা')}</b></div>`).join(''):'')
-    +(d.entries.length?'<h3>🧾 হিসাব</h3>'+entryTable(d.entries,false):'')
+    +(d.entries.length?'<h3>হিসাব</h3>'+entryTable(d.entries,false):'')
     +(!d.customers.length&&!d.services.length&&!d.entries.length?'<div class="empty">কিছু পাওয়া যায় নাই</div>':'');
-  }catch(e){$('searchBox').innerHTML='<div class="empty">⚠️ '+esc(e.message)+'</div>'}
+  }catch(e){$('searchBox').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
  },300)};}
 document.addEventListener('keydown',e=>{
  const tag=(e.target.tagName||'').toLowerCase();
@@ -305,18 +465,18 @@ document.addEventListener('keydown',e=>{
  if(e.key.toLowerCase()==='n'){e.preventDefault();go('add')}
 });
 const TABS=[
- ['dash','📊','ড্যাশবোর্ড','আজকের ব্যবসার সারসংক্ষেপ'],
- ['add','➕','নতুন হিসাব','আয় বা খরচ যোগ করো'],
- ['income','💰','আয়ের হিসাব','সব আয়ের এন্ট্রি'],
- ['expense','🧾','খরচের হিসাব','সব খরচের এন্ট্রি'],
- ['due','📒','বাকির খাতা','গ্রাহকের বাকি ও জমা'],
- ['customers','👥','কাস্টমার','গ্রাহকের প্রোফাইল ও লেজার'],
- ['services','🛠️','সার্ভিস ম্যানেজমেন্ট','রেট, খরচ ও লাভ'],
- ['stock','📦','স্টক ও ইনভেন্টরি','কাগজ, কালি, টোনার'],
- ['report','📈','রিপোর্ট','দিন, সপ্তাহ, মাস, বছর'],
- ['cash','💵','ক্যাশ ম্যানেজমেন্ট','নগদ, bKash, Nagad, ব্যাংক'],
- ['settings','⚙️','সেটিংস','দোকানের তথ্য ও ব্যাকআপ'],
- ['admin','🔐','অ্যাডমিন প্যানেল','ইউজার, গরমিল ধরা ও নিয়ন্ত্রণ (শুধু অ্যাডমিন)']];
+ ['dash','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>','ড্যাশবোর্ড','আজকের ব্যবসার সারসংক্ষেপ'],
+ ['add','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>','নতুন হিসাব','আয় বা খরচ যোগ করো'],
+ ['income','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>','আয়ের হিসাব','সব আয়ের এন্ট্রি'],
+ ['expense','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>','খরচের হিসাব','সব খরচের এন্ট্রি'],
+ ['due','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h12a2 2 0 012 2v14H7a2 2 0 01-2-2zM9 8h6M9 12h6"/></svg>','বাকির খাতা','গ্রাহকের বাকি ও জমা'],
+ ['customers','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 100-8 4 4 0 000 8zM3 21a6 6 0 0112 0M16 4a4 4 0 010 7M18 15a6 6 0 013 6"/></svg>','কাস্টমার','গ্রাহকের প্রোফাইল ও লেজার'],
+ ['services','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v13H4zM9 7V4h6v3M4 12h16"/></svg>','সার্ভিস ম্যানেজমেন্ট','রেট, খরচ ও লাভ'],
+ ['stock','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/></svg>','স্টক ও ইনভেন্টরি','কাগজ, কালি, টোনার'],
+ ['report','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M3 20h18"/></svg>','রিপোর্ট','দিন, সপ্তাহ, মাস, বছর'],
+ ['cash','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM12 15a3 3 0 100-6 3 3 0 000 6z"/></svg>','ক্যাশ ম্যানেজমেন্ট','নগদ, bKash, Nagad, ব্যাংক'],
+ ['settings','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M14 5v4M4 17h2M10 17h10M10 15v4"/></svg>','সেটিংস','দোকানের তথ্য ও ব্যাকআপ'],
+ ['admin','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z"/></svg>','অ্যাডমিন প্যানেল','ইউজার, গরমিল ধরা ও নিয়ন্ত্রণ (শুধু অ্যাডমিন)']];
 function buildNav(){
  const groups=[['প্রধান',['dash','add']],['হিসাব',['income','expense','due','customers']],['ব্যবস্থাপনা',['services','stock','report','cash','settings','admin']]];
  $('sideNav').innerHTML=groups.map(g=>`<div class="navgroup">${g[0]}</div>`+g[1].map(id=>{
@@ -325,7 +485,7 @@ function buildNav(){
  const main5=['dash','add','due','report'];
  $('bottomNav').innerHTML=main5.map(id=>{const t=TABS.find(x=>x[0]===id);
   return `<button data-tab="${t[0]}" onclick="go('${t[0]}')"><span class="ic">${t[1]}</span>${t[2].split(' ')[0]}</button>`}).join('')
-  +`<button onclick="openMore()"><span class="ic">☰</span>আরো</button>`;
+  +`<button onclick="openMore()"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span>আরো</button>`;
 }
 function openMore(){
  openModal('<h2>সব মেনু</h2><div class="moremenu">'
@@ -342,7 +502,7 @@ function render(){
  $('view').innerHTML='<div class="cards"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>';
  const fn={dash:vDash,add:vAdd,income:()=>vList('income'),expense:()=>vList('expense'),
   due:vDue,customers:vCustomers,services:vServices,stock:vStock,report:vReport,cash:vCash,settings:vSettings,admin:vAdmin}[currentTab];
- Promise.resolve(fn()).catch(e=>{$('view').innerHTML=`<section><div class="empty">⚠️ ${esc(e.message)}</div></section>`});
+ Promise.resolve(fn()).catch(e=>{$('view').innerHTML=`<section><div class="empty">${esc(e.message)}</div></section>`});
 }
 const statCard=(lbl,val,cls='navy')=>`<div class="card"><div class="lbl">${lbl}</div><div class="val ${cls}">${val}</div></div>`;
 const statusBadge=e=>{const s=e.paymentStatus||'paid';
@@ -355,11 +515,11 @@ function entryRow(e,actions=true){
  <td>${e.quantity?num(e.quantity)+' × '+bn(e.rate):'—'}</td>
  <td><b>${bn(e.amount)}</b>${paid<e.amount?`<br><small>জমা ${bn(paid)} • বাকি ${bn(e.amount-paid)}</small>`:''}</td>
  <td>${statusBadge(e)}<br><small>${esc([e.customerName,e.note].filter(Boolean).join(' — '))}</small>
- ${e.operator?`<br><small style="color:var(--muted)">👤 ${esc(e.operator)}${e.editedCount?' • ✏️ '+num(e.editedCount)+' বার বদল':''}</small>`:''}</td>
+ ${e.operator?`<br><small style="color:var(--muted)">${esc(e.operator)}${e.editedCount?' • '+num(e.editedCount)+' বার বদল':''}</small>`:''}</td>
  ${actions?`<td style="white-space:nowrap">
-  <button class="btn small ghost" onclick='printReceipt(${JSON.stringify(e).replace(/'/g,"\\'")})' title="রসিদ">🧾</button>
-  <button class="btn small ghost" onclick='editEntry(${JSON.stringify(e).replace(/'/g,"\\'")})'>✏️</button>
-  <button class="btn small red" onclick="delEntry('${e.id}')">🗑️</button></td>`:''}</tr>`;
+  <button class="btn small ghost" onclick='printReceipt(${JSON.stringify(e).replace(/'/g,"\\'")})' title="রসিদ" aria-label="রসিদ"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg></button>
+  <button class="btn small ghost" onclick='editEntry(${JSON.stringify(e).replace(/'/g,"\\'")})' aria-label="এডিট"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button>
+  <button class="btn small red" onclick="delEntry('${e.id}')" aria-label="মুছো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></td>`:''}</tr>`;
 }
 const entryTable=(list,actions=true)=>list.length?
  `<div class="tblwrap"><table><thead><tr><th>তারিখ</th><th>ধরন</th><th>ক্যাটাগরি</th><th>পরিমাণ×রেট</th><th>মোট</th><th>অবস্থা</th>${actions?'<th></th>':''}</tr></thead>
@@ -376,7 +536,7 @@ function printReceipt(e){
   সার্ভিস: ${esc(e.category)}<br>${e.quantity?'পরিমাণ: '+num(e.quantity)+' × '+bn(e.rate)+'<br>':''}
   মাধ্যম: ${esc(e.paymentMethod||'নগদ')}${e.note?'<br>নোট: '+esc(e.note):''}</p><hr>
   <h3>মোট: ${bn(e.amount)} &nbsp; জমা: ${bn(paid)} &nbsp; বাকি: ${bn(e.amount-paid)}</h3>
-  <p>ধন্যবাদ! আবার আসবেন 🙏</p></div>`);
+  <p>ধন্যবাদ! আবার আসবেন </p></div>`);
 }
 async function delEntry(id){
  let note='';
@@ -408,11 +568,11 @@ async function vDash(){
   ${statCard('এই মাসের বিক্রি',bn(d.month.sales),'green')}
   ${statCard('মোট বাকি পাওনা',bn(d.totalDue),'red')}
  </div>
- ${currentUser&&currentUser.role==='admin'&&d.backup&&d.backup.reminder?`<div class="alert">💾 <b>Backup reminder:</b>
+ ${currentUser&&currentUser.role==='admin'&&d.backup&&d.backup.reminder?`<div class="alert"><b>Backup reminder:</b>
   ${d.backup.lastBackupAt?'বাইরে backup file নেওয়া হয় নাই '+num(d.backup.externalBackupAgeDays)+' দিন':'এখনো বাইরে কোনো backup file নেওয়া হয় নাই'}।
   Database নষ্ট হওয়ার পর backup নেওয়া যাবে না, তাই এখনই file টা মোবাইল/Google Drive এ রাখো।
-  <button class="btn small" style="margin-left:8px" onclick="downloadAuthed('/api/backup.json','dokan-hishab-backup.json')">⬇️ এখনই backup নাও</button></div>`:''}
- ${d.lowStock.length?`<div class="alert">⚠️ স্টক কম: ${d.lowStock.map(s=>esc(s.name)+' ('+num(s.quantity)+' '+esc(s.unit||'')+')').join(', ')}</div>`:''}
+  <button class="btn small" style="margin-left:8px" onclick="downloadAuthed('/api/backup.json','dokan-hishab-backup.json')">এখনই backup নাও</button></div>`:''}
+ ${d.lowStock.length?`<div class="alert">স্টক কম: ${d.lowStock.map(s=>esc(s.name)+' ('+num(s.quantity)+' '+esc(s.unit||'')+')').join(', ')}</div>`:''}
  <section><h2>এই মাসের টার্গেট</h2>
   <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px">
    <span style="color:var(--muted);font-size:14px">বিক্রি ${bn(d.month.sales)} / টার্গেট ${bn(d.goal)}</span>
@@ -448,13 +608,13 @@ async function vDash(){
   <section><h2>বাকি রিমাইন্ডার</h2>${d.dueReminders.length?d.dueReminders.map(c=>
    `<div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)">
     <span><b>${esc(c.name)}</b> <span style="color:var(--muted)">${c.phone?'• '+esc(c.phone):''} ${c.lastDueDate?'• '+c.lastDueDate:''}</span></span>
-    <b class="red">${bn(c.dueAmount)}</b></div>`).join(''):'<div class="empty">কারো বাকি নাই 🎉</div>'}</section>
+    <b class="red">${bn(c.dueAmount)}</b></div>`).join(''):'<div class="empty">কারো বাকি নাই </div>'}</section>
  </div>
- <section><h2>📋 আজকের হিসাবের সারসংক্ষেপ (share/copy)</h2>
+ <section><h2>আজকের হিসাবের সারসংক্ষেপ (share/copy)</h2>
   <div class="summary-text">${esc(window._dailySummary||'')}</div>
   <div class="quick">
-   <button class="btn" onclick="shareDailySummary()">📤 Share করো</button>
-   <button class="btn gray" onclick="copyDailySummary()">📋 Copy করো</button>
+   <button class="btn" onclick="shareDailySummary()">Share করো</button>
+   <button class="btn gray" onclick="copyDailySummary()">Copy করো</button>
   </div></section>
  <section><h2>সাম্প্রতিক লেনদেন</h2>${entryTable(d.recent,false)}</section>`;
  if(typeof Chart==='undefined'){document.querySelectorAll('canvas').forEach(c=>{const sec=c.closest('section');if(sec)sec.style.display='none'});const mc0=$('moreCharts');if(mc0)mc0.style.display='none';return}
@@ -462,15 +622,15 @@ async function vDash(){
  Chart.defaults.color=dark?'#94A3B8':'#64748B';Chart.defaults.font.family="'Hind Siliguri',sans-serif";
  const moneyTip={callbacks:{label:c=>' '+c.dataset.label+': '+bn(c.parsed.y??c.parsed)}};
  charts.c1=new Chart($('c1'),{type:'bar',data:{labels:d.last30.map(x=>x.date.slice(5)),
-  datasets:[{label:'বিক্রি',data:d.last30.map(x=>x.income),backgroundColor:'#16A34A'},
-            {label:'খরচ',data:d.last30.map(x=>x.expense),backgroundColor:'#DC2626'}]},
+  datasets:[{label:'বিক্রি',data:d.last30.map(x=>x.income),backgroundColor:(dark?'#7FA7D9':'#2F5D8C')},
+            {label:'খরচ',data:d.last30.map(x=>x.expense),backgroundColor:'#D98282'}]},
   options:{responsive:true,plugins:{tooltip:moneyTip},scales:{x:{ticks:{maxTicksLimit:10}}}}});
  charts.c2=new Chart($('c2'),{type:'line',data:{labels:d.months.map(x=>x.month),
-  datasets:[{label:'লাভ',data:d.months.map(x=>x.profit),borderColor:'#172554',backgroundColor:'#17255433',fill:true,tension:.3},
-            {label:'বিক্রি',data:d.months.map(x=>x.income),borderColor:'#16A34A',tension:.3},
+  datasets:[{label:'লাভ',data:d.months.map(x=>x.profit),borderColor:'#16845B',backgroundColor:'#16845B1A',fill:true,tension:.3},
+            {label:'বিক্রি',data:d.months.map(x=>x.income),borderColor:(dark?'#7FA7D9':'#2F5D8C'),tension:.3},
             {label:'খরচ',data:d.months.map(x=>x.expense),borderColor:'#DC2626',tension:.3}]},
   options:{responsive:true,plugins:{tooltip:moneyTip}}});
- const palette=['#172554','#16A34A','#D97706','#64748B','#DC2626','#0891B2','#7C3AED','#DB2777','#65A30D','#475569'];
+ const palette=['#183153','#2F5D8C','#5582B0','#7FA7D9','#AAC6E6','#475569','#64748B','#94A3B8','#CBD5E1','#334155'];
  const pie=(id,obj)=>{const e=Object.entries(obj||{});
   charts[id]=new Chart($(id),{type:'doughnut',data:{labels:e.map(x=>x[0]),
    datasets:[{data:e.map(x=>x[1]),backgroundColor:palette}]},
@@ -480,7 +640,7 @@ async function vDash(){
 }
 
 async function copyDailySummary(){
- try{await navigator.clipboard.writeText(window._dailySummary||'');toast('✅ Copy হয়েছে')}
+ try{await navigator.clipboard.writeText(window._dailySummary||'');toast('Copy হয়েছে')}
  catch{prompt('Copy করো:',window._dailySummary||'')}}
 async function shareDailySummary(){
  const text=window._dailySummary||'';
@@ -516,7 +676,7 @@ async function vAdd(){
    <datalist id="custList">${custs.map(c=>`<option value="${esc(c.name)}">`).join('')}</datalist></div>
   <div><label>নোট</label><input id="fNote" placeholder="বিবরণ"></div>
   <div><label>হিসাব উঠবে যার নামে</label>
-   <input value="👤 ${esc(currentUser?currentUser.name:'')}" readonly tabindex="-1"
+   <input value="${esc(currentUser?currentUser.name:'')}" readonly tabindex="-1"
     style="background:var(--primary-soft);font-weight:600"></div>
   <div style="align-self:end"><button class="btn" id="saveBtn">সেভ করো</button>
    <button class="btn gray hidden" type="button" id="cancelEdit" onclick="editId=null;render()">বাতিল</button></div>
@@ -536,9 +696,9 @@ async function vAdd(){
    paidAmount:$('fPaid').value,quantity:$('fQty').value,rate:$('fRate').value,date:$('fDate').value,
    customerName:$('fCust').value,note:$('fNote').value,paymentMethod:$('fMethod').value};
   try{
-   if(editId){await api('/api/entries/'+editId,{method:'PUT',body:JSON.stringify(body)});toast('✅ আপডেট হয়েছে');editId=null;go('income')}
+   if(editId){await api('/api/entries/'+editId,{method:'PUT',body:JSON.stringify(body)});toast('আপডেট হয়েছে');editId=null;go('income')}
    else{const r=await api('/api/entries',{method:'POST',body:JSON.stringify(body)});
-    toast('✅ সেভ হয়েছে '+r.txnId);render()}
+    toast('সেভ হয়েছে '+r.txnId);render()}
   }catch(err){alert(err.message)}};
  loadRecurring();
 }
@@ -559,14 +719,14 @@ async function loadRecurring(){
  ${list.length?`<div class="tblwrap"><table><thead><tr><th>খাত</th><th>বিবরণ</th><th>পরিমাণ</th><th>তারিখ</th><th>শেষ তৈরি</th><th></th></tr></thead>
  <tbody>${list.map(r=>`<tr><td>${esc(r.category)}</td><td>${esc(r.description||'')}</td><td><b>${bn(r.amount)}</b></td>
  <td>${num(r.dayOfMonth)} তারিখ</td><td>${esc(r.lastGenerated||'—')}</td>
- <td><button class="btn small red" onclick="delRecurring('${r.id}')">🗑️</button></td></tr>`).join('')}</tbody></table></div>`
+ <td><button class="btn small red" onclick="delRecurring('${r.id}')" aria-label="মুছো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></td></tr>`).join('')}</tbody></table></div>`
  :'<div class="empty">নিয়মিত খরচ নাই, ভাড়া/বিদ্যুৎ/ইন্টারনেট যোগ করো</div>'}`;
  $('recForm').onsubmit=async e=>{e.preventDefault();
   await api('/api/recurring',{method:'POST',body:JSON.stringify({category:$('rCat').value,description:$('rDesc').value,amount:$('rAmt').value,dayOfMonth:$('rDay').value})});
-  toast('✅ যোগ হয়েছে');loadRecurring()};
+  toast('যোগ হয়েছে');loadRecurring()};
 }
 async function genRecurring(){const r=await api('/api/recurring/generate',{method:'POST',body:'{}'});
- toast(r.created?`✅ ${num(r.created)}টা খরচ তৈরি হয়েছে`:'এই মাসে আগেই তৈরি করা আছে');loadRecurring()}
+ toast(r.created?`${num(r.created)}টা খরচ তৈরি হয়েছে`:'এই মাসে আগেই তৈরি করা আছে');loadRecurring()}
 async function delRecurring(id){if(!confirm('মুছে ফেলবা?'))return;
  await api('/api/recurring/'+id,{method:'DELETE'});loadRecurring()}
 </script>
@@ -583,7 +743,7 @@ async function vList(type){
    <option value="partial">আংশিক</option><option value="due">বাকি</option></select></div>
   <div><label>মাধ্যম</label><select id="methodF"><option value="">সব</option>${meta.paymentMethods.map(m=>`<option>${m}</option>`).join('')}</select></div>
   <div><button class="btn" onclick="loadList('${type}')">দেখাও</button></div>
-  <div><button class="btn gray" onclick="exportCsv()">⬇️ CSV</button></div>
+  <div><button class="btn gray" onclick="exportCsv()">CSV</button></div>
  </div><div id="listBox" style="margin-top:12px"></div></section>
  <section><h2>ঠিক/মোছার ইতিহাস (Audit)</h2><div id="historyList"></div></section>`;
  loadList(type);loadHistory();
@@ -621,7 +781,7 @@ async function vCustomers(dueOnly=false){
  $('custForm').onsubmit=async e=>{e.preventDefault();
   await api('/api/customers',{method:'POST',body:JSON.stringify({name:$('cName').value,phone:$('cPhone').value,
    address:$('cAddr').value,dueAmount:$('cDue').value,note:$('cNote').value})});
-  toast('✅ গ্রাহক যোগ হয়েছে');render()};
+  toast('গ্রাহক যোগ হয়েছে');render()};
  loadCustomers(dueOnly);
 }
 async function loadCustomers(dueOnly){
@@ -635,10 +795,10 @@ async function loadCustomers(dueOnly){
   <td class="${c.dueAmount>0?'red':'green'}"><b>${bn(c.dueAmount)}</b></td>
   <td>${c.dueAmount>0?`<span class="badge ${c.ageDays>30?'due':c.ageDays>7?'partial':'paid'}">${esc(c.ageBucket)}</span>`:'—'}</td>
   <td style="white-space:nowrap">
-   <button class="btn small greenb" onclick="payDue('${c.id}','${esc(c.name).replace(/'/g,"\\'")}',${c.dueAmount})">💵 জমা</button>
+   <button class="btn small greenb" onclick="payDue('${c.id}','${esc(c.name).replace(/'/g,"\\'")}',${c.dueAmount})">জমা</button>
    <button class="btn small gray" onclick="addDue('${c.id}')">+ বাকি</button>
-   <button class="btn small ghost" onclick="showLedger('${c.id}')">📒 লেজার</button>
-   <button class="btn small red" onclick="delCust('${c.id}')">🗑️</button></td></tr>`).join('')}</tbody></table></div>`
+   <button class="btn small ghost" onclick="showLedger('${c.id}')">লেজার</button>
+   <button class="btn small red" onclick="delCust('${c.id}')" aria-label="মুছো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></td></tr>`).join('')}</tbody></table></div>`
  :'<div class="empty">কোনো গ্রাহক নাই</div>');
 }
 function payDue(id,name,due){
@@ -648,30 +808,30 @@ function payDue(id,name,due){
   <div><label>মাধ্যম</label><select id="payMethod">${meta.paymentMethods.map(m=>`<option>${m}</option>`).join('')}</select></div>
   <div><label>তারিখ</label><input id="payDate" type="date" value="${today()}"></div>
   <div><label>নোট</label><input id="payNote"></div>
-  <div style="align-self:end"><button class="btn greenb">✅ জমা করো</button>
+  <div style="align-self:end"><button class="btn greenb">জমা করো</button>
   <button class="btn gray" type="button" onclick="closeModal()">বাতিল</button></div></form>
  <p style="color:var(--muted)">এই জমা নতুন আয় হিসেবে গোনা হবে না, শুধু বাকি কমবে আর হাতে টাকা বাড়বে।</p>`);
  $('payForm').onsubmit=async e=>{e.preventDefault();
   try{await api(`/api/customers/${id}/pay`,{method:'POST',body:JSON.stringify({
    amount:$('payAmt').value,paymentMethod:$('payMethod').value,date:$('payDate').value,note:$('payNote').value})});
-   closeModal();toast('✅ জমা হয়েছে');render()}catch(err){alert(err.message)}};
+   closeModal();toast('জমা হয়েছে');render()}catch(err){alert(err.message)}};
 }
 async function addDue(id){const a=prompt('আরো কত টাকা বাকি বাড়লো?');if(!a)return;
  try{await api(`/api/customers/${id}/add-due`,{method:'POST',body:JSON.stringify({amount:a})});
- toast('✅ বাকি যোগ হয়েছে');render()}catch(e){alert(e.message)}}
+ toast('বাকি যোগ হয়েছে');render()}catch(e){alert(e.message)}}
 async function delCust(id){if(!confirm('গ্রাহক মুছে ফেলবা?'))return;
  await api('/api/customers/'+id,{method:'DELETE'});render()}
 async function showLedger(id){
  const d=await api(`/api/customers/${id}/ledger`),c=d.customer;
  openModal(`<h2>লেজার — ${esc(c.name)}</h2>
- <p>${c.phone?'📱 '+esc(c.phone)+' ':''}${c.address?esc(c.address):''}<br>
+ <p>${c.phone?''+esc(c.phone)+' ':''}${c.address?esc(c.address):''}<br>
  মোট কেনাকাটা <b>${bn(c.totalPurchases)}</b> • মোট জমা <b class="green">${bn(c.totalPaid)}</b> •
  বাকি <b class="red">${bn(c.dueAmount)}</b></p>
  ${d.rows.length?`<div class="tblwrap"><table><thead><tr><th>তারিখ</th><th>বিবরণ</th><th>মোট</th><th>জমা</th><th>বাকি ব্যালেন্স</th></tr></thead>
  <tbody>${d.rows.map(e=>`<tr><td>${e.date}</td><td>${e.isCustomerPayment?'বাকি জমা':esc(e.category)} ${esc(e.note||'')}</td>
  <td>${bn(e.amount)}</td><td>${bn(e.paidAmount!==undefined?e.paidAmount:e.amount)}</td>
  <td><b>${bn(e.balanceAfter)}</b></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">লেনদেন নাই</div>'}
- <div class="row" style="margin-top:12px"><div><button class="btn" onclick="printStatement('${id}')">🖨️ Statement প্রিন্ট</button></div>
+ <div class="row" style="margin-top:12px"><div><button class="btn" onclick="printStatement('${id}')">Statement প্রিন্ট</button></div>
  <div><button class="btn gray" onclick="closeModal()">বন্ধ</button></div></div>`);
 }
 async function printStatement(id){
@@ -707,19 +867,19 @@ async function vServices(){
   <td>${bn(s.cost)}</td><td>${num(s.qty)} (${num(s.count)} বার)</td><td><b>${bn(s.sales)}</b></td>
   <td class="${s.profit>=0?'green':'red'}"><b>${bn(s.profit)}</b></td>
   <td>${p?`<button class="btn small ${p.enabled!==false?'greenb':'gray'}" onclick="toggleSvc('${p.id}',${p.enabled===false})">${p.enabled!==false?'চালু':'বন্ধ'}</button>`:'—'}</td>
-  <td style="white-space:nowrap">${p?`<button class="btn small ghost" onclick="editSvc('${p.id}')">✏️</button>
-   <button class="btn small red" onclick="delSvc('${p.id}')">🗑️</button>`:''}</td></tr>`}).join('')}
+  <td style="white-space:nowrap">${p?`<button class="btn small ghost" onclick="editSvc('${p.id}')" aria-label="এডিট"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button>
+   <button class="btn small red" onclick="delSvc('${p.id}')" aria-label="মুছো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`:''}</td></tr>`}).join('')}
  </tbody></table></div></section>`;
  $('svcForm').onsubmit=async e=>{e.preventDefault();
   await api('/api/prices',{method:'POST',body:JSON.stringify({service:$('pService').value,category:$('pCat').value,
    unit:$('pUnit').value,rate:$('pRate').value,cost:$('pCost').value})});
-  toast('✅ সার্ভিস যোগ হয়েছে');render()};
+  toast('সার্ভিস যোগ হয়েছে');render()};
 }
 async function toggleSvc(id,enable){await api('/api/prices/'+id,{method:'PUT',body:JSON.stringify({enabled:enable})});render()}
 async function editSvc(id){const p=prices.find(x=>x.id===id);
  const rate=prompt(p.service+' এর নতুন দাম (৳):',p.rate);if(rate===null)return;
  const cost=prompt('আনুমানিক খরচ (৳):',p.cost||0);if(cost===null)return;
- await api('/api/prices/'+id,{method:'PUT',body:JSON.stringify({rate,cost})});toast('✅ আপডেট');render()}
+ await api('/api/prices/'+id,{method:'PUT',body:JSON.stringify({rate,cost})});toast('আপডেট');render()}
 async function delSvc(id){if(!confirm('সার্ভিস মুছে ফেলবা?'))return;
  await api('/api/prices/'+id,{method:'DELETE'});render()}
 
@@ -743,32 +903,32 @@ async function vStock(){
  <thead><tr><th>নাম</th><th>পরিমাণ</th><th>কেনা দাম</th><th>মূল্য</th><th>সরবরাহকারী</th><th>অবস্থা</th><th>কাজ</th></tr></thead>
  <tbody>${list.map(s=>`<tr><td><b>${esc(s.name)}</b></td><td><b>${num(s.quantity)}</b> ${esc(s.unit||'')}</td>
   <td>${bn(s.purchasePrice)}</td><td>${bn(s.value)}</td><td>${esc(s.supplier||'—')}</td>
-  <td class="${s.low?'red':'green'}">${s.low?'⚠️ কম আছে':'✅ ঠিক আছে'}</td>
+  <td class="${s.low?'red':'green'}">${s.low?'কম আছে':'ঠিক আছে'}</td>
   <td style="white-space:nowrap">
-   <button class="btn small greenb" onclick="stockMove('${s.id}','in')">⬇️ স্টক ইন</button>
-   <button class="btn small gray" onclick="stockMove('${s.id}','out')">⬆️ আউট</button>
-   <button class="btn small ghost" onclick="stockHistory('${s.id}')">🕐</button>
-   <button class="btn small red" onclick="delStock('${s.id}')">🗑️</button></td></tr>`).join('')
+   <button class="btn small greenb" onclick="stockMove('${s.id}','in')">স্টক ইন</button>
+   <button class="btn small gray" onclick="stockMove('${s.id}','out')">আউট</button>
+   <button class="btn small ghost" onclick="stockHistory('${s.id}')" aria-label="ইতিহাস"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2"/></svg></button>
+   <button class="btn small red" onclick="delStock('${s.id}')" aria-label="মুছো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></td></tr>`).join('')
   ||'<tr><td colspan="7"><div class="empty">স্টক খালি</div></td></tr>'}
  </tbody></table></div></section>`;
  $('stockForm').onsubmit=async e=>{e.preventDefault();
   await api('/api/stock',{method:'POST',body:JSON.stringify({name:$('sName').value,unit:$('sUnit').value,
    quantity:$('sQty').value,lowLimit:$('sLow').value,purchasePrice:$('sBuy').value,
    sellingPrice:$('sSell').value,supplier:$('sSupplier').value})});
-  toast('✅ স্টক যোগ হয়েছে');render()};
+  toast('স্টক যোগ হয়েছে');render()};
 }
 async function stockMove(id,type){
  const q=prompt(type==='in'?'কতটা স্টকে ঢুকলো?':'কতটা স্টক থেকে বের হলো?');if(!q)return;
  const note=prompt('নোট / সরবরাহকারী (ঐচ্ছিক):','')||'';
  await api(`/api/stock/${id}/adjust`,{method:'POST',body:JSON.stringify({
   delta:(type==='in'?1:-1)*Math.abs(Number(q)),note,supplier:note})});
- toast('✅ স্টক আপডেট');render();
+ toast('স্টক আপডেট');render();
 }
 async function stockHistory(id){
  const s=(await api('/api/stock')).find(x=>x.id===id);
  openModal(`<h2>${esc(s.name)} — স্টক ইতিহাস</h2>
  ${(s.movements||[]).length?`<div class="tblwrap"><table><thead><tr><th>তারিখ</th><th>ধরন</th><th>পরিমাণ</th><th>বাকি</th><th>নোট</th></tr></thead>
- <tbody>${[...s.movements].reverse().map(m=>`<tr><td>${m.date}</td><td>${m.type==='in'?'⬇️ ইন':'⬆️ আউট'}</td>
+ <tbody>${[...s.movements].reverse().map(m=>`<tr><td>${m.date}</td><td>${m.type==='in'?'ইন':'আউট'}</td>
  <td>${m.delta>0?'+':''}${num(m.delta)}</td><td>${num(m.quantity)}</td><td>${esc(m.note||'')}</td></tr>`).join('')}</tbody></table></div>`
  :'<div class="empty">কোনো স্টক লেনদেন নাই</div>'}
  <button class="btn gray" style="margin-top:12px" onclick="closeModal()">বন্ধ</button>`);
@@ -786,8 +946,8 @@ async function vReport(){
   <div><label>থেকে</label><input id="rFrom" type="date"></div>
   <div><label>পর্যন্ত</label><input id="rTo" type="date"></div>
   <div><button class="btn" onclick="loadReport(true)">কাস্টম দেখাও</button></div>
-  <div><button class="btn gray" onclick="exportCsvReport()">⬇️ CSV / Excel</button></div>
-  <div><button class="btn gray" onclick="printReport()">🖨️ প্রিন্ট / PDF</button></div>
+  <div><button class="btn gray" onclick="exportCsvReport()">CSV / Excel</button></div>
+  <div><button class="btn gray" onclick="printReport()">প্রিন্ট / PDF</button></div>
  </div><div id="reportBox" style="margin-top:14px"></div></section>`;
  loadReport(false);
 }
@@ -823,7 +983,7 @@ async function loadReport(custom){
  ${d.dueReport.length?`<div class="tblwrap"><table><thead><tr><th>গ্রাহক</th><th>মোবাইল</th><th>বাকি</th><th>শেষ বাকি</th></tr></thead>
  <tbody>${d.dueReport.map(c=>`<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.phone||'')}</td>
  <td class="red"><b>${bn(c.dueAmount)}</b></td><td>${esc(c.lastDueDate||'—')}</td></tr>`).join('')}</tbody></table></div>`
- :'<div class="empty">কারো বাকি নাই 🎉</div>'}`;
+ :'<div class="empty">কারো বাকি নাই </div>'}`;
 }
 function exportCsvReport(){downloadAuthed(`/api/export.csv?from=${$('rFrom').value}&to=${$('rTo').value}`,'dokan-hishab.csv')}
 function printReport(){if(!lastReport)return;const d=lastReport,s=d.summary;
@@ -856,12 +1016,12 @@ async function vCash(){
   <div><label>শুরুর ক্যাশ (৳)</label><input id="clOpen" type="number" step="any" value="0"></div>
   <div><label>গুনে পাওয়া ক্যাশ (৳)</label><input id="clClose" type="number" step="any" required></div>
   <div><label>নোট</label><input id="clNote"></div>
-  <div style="align-self:end"><button class="btn">✅ ক্লোজিং করো</button></div>
+  <div style="align-self:end"><button class="btn">ক্লোজিং করো</button></div>
  </form>
  <div class="tblwrap" style="margin-top:10px"><table><thead><tr><th>তারিখ</th><th>থাকার কথা</th><th>গুনে পাওয়া</th><th>পার্থক্য</th><th></th></tr></thead>
  <tbody>${d.closings.map(c=>`<tr><td>${c.date}</td><td>${bn(c.expectedCash)}</td><td><b>${bn(c.closingCash)}</b></td>
  <td class="${c.difference===0?'green':'red'}"><b>${c.difference>0?'+':''}${bn(c.difference)}</b></td>
- <td><button class="btn small red" onclick="delClosing('${c.id}')">🗑️</button></td></tr>`).join('')
+ <td><button class="btn small red" onclick="delClosing('${c.id}')" aria-label="মুছো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></td></tr>`).join('')
  ||'<tr><td colspan="5"><div class="empty">ক্লোজিং নাই</div></td></tr>'}</tbody></table></div></section>
  <section><h2>ক্যাশ অ্যাডজাস্টমেন্ট</h2>
  <form class="grid" id="adjForm">
@@ -873,17 +1033,17 @@ async function vCash(){
  <p style="color:var(--muted)">মালিকের জমা, তোলা বা ঋণের টাকা আয়/খরচে গোনা হয় না, এখানে আলাদা থাকে।</p>
  ${d.adjustments.length?`<div class="tblwrap"><table><thead><tr><th>তারিখ</th><th>পরিমাণ</th><th>কারণ</th><th></th></tr></thead>
  <tbody>${d.adjustments.map(a=>`<tr><td>${a.date}</td><td><b>${bn(a.amount)}</b></td><td>${esc(a.note||'')}</td>
- <td><button class="btn small red" onclick="delAdj('${a.id}')">🗑️</button></td></tr>`).join('')}</tbody></table></div>`
+ <td><button class="btn small red" onclick="delAdj('${a.id}')" aria-label="মুছো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></td></tr>`).join('')}</tbody></table></div>`
  :'<div class="empty">অ্যাডজাস্টমেন্ট নাই</div>'}</section>
  </div>`;
  $('closingForm').onsubmit=async e=>{e.preventDefault();
   const c=await api('/api/closings',{method:'POST',body:JSON.stringify({date:$('clDate').value,
    openingCash:$('clOpen').value,closingCash:$('clClose').value,note:$('clNote').value})});
-  toast(c.difference===0?'✅ হিসাব মিলছে!':'পার্থক্য '+bn(c.difference));render()};
+  toast(c.difference===0?'হিসাব মিলছে!':'পার্থক্য '+bn(c.difference));render()};
  $('adjForm').onsubmit=async e=>{e.preventDefault();
   await api('/api/cash/adjust',{method:'POST',body:JSON.stringify({date:$('adjDate').value,
    amount:$('adjAmt').value,note:$('adjNote').value})});
-  toast('✅ যোগ হয়েছে');render()};
+  toast('যোগ হয়েছে');render()};
 }
 async function delClosing(id){if(!confirm('মুছে ফেলবা?'))return;
  await api('/api/closings/'+id,{method:'DELETE'});render()}
@@ -898,15 +1058,15 @@ async function adminDownload(url,filename){return downloadAuthed(url,filename)}
 function vAdmin(){
  if(!currentUser||currentUser.role!=='admin'){
   $('view').innerHTML=`<section style="max-width:440px;margin:24px auto;text-align:center">
-   <div style="font-size:44px">🔒</div><h2>অ্যাডমিন প্যানেল</h2>
+   <div style="font-size:44px"></div><h2>অ্যাডমিন প্যানেল</h2>
    <p style="color:var(--muted)">এই প্যানেল শুধু অ্যাডমিনের জন্য।<br>
    তুমি <b>${esc(currentUser?currentUser.name:'')}</b> হিসেবে লগইন আছো।</p></section>`;
   return;}
  loadAdmin();
 }
-const sevBadge=s=>s==='high'?'<span class="badge due">🔴 জরুরি</span>'
- :s==='medium'?'<span class="badge partial">🟡 খেয়াল করো</span>'
- :'<span class="badge">⚪ সাধারণ</span>';
+const sevBadge=s=>s==='high'?'<span class="badge due">জরুরি</span>'
+ :s==='medium'?'<span class="badge partial">খেয়াল করো</span>'
+ :'<span class="badge">সাধারণ</span>';
 const fmtBeforeAfter=h=>{
  const f=o=>o?esc([o.category,o.amount!==undefined?'৳'+o.amount:'',
   o.dueAmount!==undefined?'বাকি ৳'+o.dueAmount:'',o.date||''].filter(Boolean).join(' ')):'';
@@ -914,7 +1074,7 @@ const fmtBeforeAfter=h=>{
 async function loadAdmin(date){
  date=date||today();
  let d;try{d=await adminApi('/api/admin/overview?date='+date)}
- catch(e){$('view').innerHTML=`<section><div class="empty">⚠️ ${esc(e.message)}</div></section>`;return}
+ catch(e){$('view').innerHTML=`<section><div class="empty">${esc(e.message)}</div></section>`;return}
  const c=d.controls;
  const custs=await api('/api/customers?due=1').catch(()=>[]);
  const userList=await adminApi('/api/admin/users').catch(()=>[]);
@@ -927,20 +1087,20 @@ async function loadAdmin(date){
   ${statCard('গরমিল সন্দেহ',num(d.gormilCount)+'টা',d.gormilCount?'red':'green')}
   ${statCard('জরুরি গরমিল',num(d.gormilHigh)+'টা','red')}
   ${statCard('মোছা এন্ট্রি',num(d.deletedCount)+'টা','amber')}
-  ${statCard('এডিট লক / ডিলিট লক',(c.lockEdit?'🔒':'🔓')+' / '+(c.lockDelete?'🔒':'🔓'))}
+  ${statCard('এডিট লক / ডিলিট লক',(c.lockEdit?'বন্ধ':'চালু')+' / '+(c.lockDelete?'বন্ধ':'চালু'))}
  </div>
- <section><h2>⚠️ গরমিল ধরা (সন্দেহজনক হিসাব)</h2>
+ <section><h2>গরমিল ধরা (সন্দেহজনক হিসাব)</h2>
   ${d.gormil.length?`<div class="tblwrap"><table>
    <thead><tr><th>গুরুত্ব</th><th>বিষয়</th><th>বিবরণ</th><th>কে</th><th>তারিখ</th></tr></thead>
    <tbody>${d.gormil.map(g=>`<tr><td>${sevBadge(g.severity)}</td>
     <td><b>${esc(g.title)}</b>${g.txnId?'<br><small>'+esc(g.txnId)+'</small>':''}</td>
     <td>${esc(g.detail)}</td><td>${esc(g.operator||'—')}</td><td>${esc(g.date||'')}</td></tr>`).join('')}
    </tbody></table></div>`
-  :'<div class="empty">🎉 কোনো গরমিল পাওয়া যায় নাই</div>'}
+  :'<div class="empty">কোনো গরমিল পাওয়া যায় নাই</div>'}
   <p style="color:var(--muted);font-size:13px">এডিট, মোছা, পরিমাণ বদল, পেছনের তারিখ, একই এন্ট্রি বারবার,
   ক্যাশ পার্থক্য, দোকানের সময়ের বাইরের এন্ট্রি, বেশি ছাড়, রেট বদল আর বাকি মাফ এখানে ধরা পড়ে।</p>
  </section>
- <section><h2>👤 ইউজার ম্যানেজমেন্ট (লগইন অ্যাকাউন্ট)</h2>
+ <section><h2>ইউজার ম্যানেজমেন্ট (লগইন অ্যাকাউন্ট)</h2>
   <form class="grid" id="userForm">
    <div><label>ইউজারনেম (ইংরেজি) *</label><input id="uUsername" required placeholder="যেমন rahim"></div>
    <div><label>নাম (হিসাবে এই নাম উঠবে) *</label><input id="uName" required placeholder="যেমন রহিম"></div>
@@ -951,22 +1111,22 @@ async function loadAdmin(date){
   </form>
   <div class="tblwrap" style="margin-top:12px"><table>
    <thead><tr><th>নাম</th><th>ইউজারনেম</th><th>ভূমিকা</th><th>অবস্থা</th><th>শেষ লগইন</th><th>কাজ</th></tr></thead>
-   <tbody>${userList.map(u=>`<tr><td><b>${esc(u.name)}</b>${u.isEnvAdmin?' 👑':''}</td>
+   <tbody>${userList.map(u=>`<tr><td><b>${esc(u.name)}</b>${u.isEnvAdmin?' (প্রধান)':''}</td>
     <td>${esc(u.username)}</td>
     <td>${u.role==='admin'?'<span class="badge partial">অ্যাডমিন</span>':'<span class="badge">user</span>'}</td>
     <td>${u.disabled?'<span class="badge due">বন্ধ</span>':'<span class="badge paid">চালু</span>'}</td>
     <td>${u.lastLoginAt?new Date(u.lastLoginAt).toLocaleString('bn-BD'):'—'}</td>
     <td style="white-space:nowrap">${u.isEnvAdmin?'<small style="color:var(--muted)">মালিকের অ্যাকাউন্ট</small>':`
-     <button class="btn small ghost" onclick="editUser('${u.id}','${esc(u.name).replace(/'/g,"\\'")}','${u.role}')">✏️</button>
-     <button class="btn small gray" onclick="resetUserPw('${u.id}','${esc(u.name).replace(/'/g,"\\'")}')">🔑 পাসওয়ার্ড</button>
+     <button class="btn small ghost" onclick="editUser('${u.id}','${esc(u.name).replace(/'/g,"\\'")}','${u.role}')" aria-label="এডিট"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button>
+     <button class="btn small gray" onclick="resetUserPw('${u.id}','${esc(u.name).replace(/'/g,"\\'")}')">পাসওয়ার্ড</button>
      <button class="btn small ${u.disabled?'greenb':'gray'}" onclick="toggleUser('${u.id}',${!u.disabled})">${u.disabled?'চালু করো':'বন্ধ করো'}</button>
-     <button class="btn small red" onclick="deleteUser('${u.id}','${esc(u.name).replace(/'/g,"\\'")}')">🗑️</button>`}
+     <button class="btn small red" onclick="deleteUser('${u.id}','${esc(u.name).replace(/'/g,"\\'")}')" aria-label="মুছো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`}
     </td></tr>`).join('')}
    </tbody></table></div>
   <p style="color:var(--muted);font-size:13px">প্রত্যেকে নিজের নাম বেছে নিজের পাসওয়ার্ডে লগইন করবে,
   হিসাব তার নিজের নামেই উঠবে, অন্যের নামে তোলা যাবে না। বন্ধ করা ইউজার লগইন করতে পারবে না।</p>
  </section>
- <section><h2>👥 অপারেটর অনুযায়ী হিসাব</h2>
+ <section><h2>অপারেটর অনুযায়ী হিসাব</h2>
   <div class="row"><div><label>তারিখ</label>
    <input id="opDate" type="date" value="${date}"></div>
    <div><button class="btn gray" onclick="loadAdmin($('opDate').value)">দেখাও</button></div></div>
@@ -974,11 +1134,11 @@ async function loadAdmin(date){
    <thead><tr><th>অপারেটর</th><th>এন্ট্রি</th><th>বিক্রি</th><th>হাতে পাওয়া</th><th>খরচ</th><th>লাভ</th><th>এডিট করা</th></tr></thead>
    <tbody>${d.operators.map(o=>`<tr><td><b>${esc(o.operator)}</b></td><td>${num(o.entries)}</td>
     <td class="green">${bn(o.sales)}</td><td>${bn(o.collected)}</td><td class="red">${bn(o.expense)}</td>
-    <td><b>${bn(o.profit)}</b></td><td>${o.edited?'✏️ '+num(o.edited):'—'}</td></tr>`).join('')}
+    <td><b>${bn(o.profit)}</b></td><td>${o.edited?''+num(o.edited):'—'}</td></tr>`).join('')}
    </tbody></table></div>
  </section>
  <div class="grid2">
- <section><h2>🔒 নিয়ন্ত্রণ (Controls)</h2>
+ <section><h2>নিয়ন্ত্রণ (Controls)</h2>
   <form class="grid" id="controlsForm">
    <div><label><input type="checkbox" id="ctlLockEdit" style="width:auto" ${c.lockEdit?'checked':''}>
     এডিট লক (সাধারণ user বদলাতে পারবে না)</label></div>
@@ -995,35 +1155,35 @@ async function loadAdmin(date){
    <div style="align-self:end"><button class="btn">নিয়ম সেভ করো</button></div>
   </form>
  </section>
- <section><h2>💾 Backup / Restore (শুধু অ্যাডমিন)</h2>
-  ${snapData.status&&snapData.status.reminder?`<div class="alert" style="margin:0 0 12px">⚠️ <b>৭ দিনের বেশি বাইরে backup নেওয়া হয় নাই।</b>
+ <section><h2>Backup / Restore (শুধু অ্যাডমিন)</h2>
+  ${snapData.status&&snapData.status.reminder?`<div class="alert" style="margin:0 0 12px"><b>৭ দিনের বেশি বাইরে backup নেওয়া হয় নাই।</b>
    এখনই JSON backup download করে মোবাইল/Google Drive/pen drive এ রাখো।</div>`:''}
   <p style="color:var(--muted)">বাইরে শেষ backup file: ${d.lastBackupAt?new Date(d.lastBackupAt).toLocaleString('bn-BD'):'কখনো না'}<br>
   Auto snapshot: প্রতিদিন নিজে নিজে তৈরি হয়, শেষ ৩০টা থাকে (এখন ${num(snapData.snapshots.length)}টা)।</p>
-  <div class="alert" style="margin:0 0 12px">📌 <b>মনে রাখো:</b> database নষ্ট হয়ে গেলে তখন আর backup নেওয়া যাবে না,
+  <div class="alert" style="margin:0 0 12px"><b>মনে রাখো:</b> database নষ্ট হয়ে গেলে তখন আর backup নেওয়া যাবে না,
   backup আগেই নিয়ে রাখতে হয়। Snapshot প্রতিদিন নিজে নিজে তৈরি হয়, কিন্তু সেটা একই database (Atlas) এর ভিতরে থাকে,
   তাই ভুলে হিসাব মোছা/বদল থেকে বাঁচায়, কিন্তু <b>Atlas পুরা নষ্ট/বন্ধ হলে snapshot ও যাবে</b>।
   সেই বিপদ থেকে বাঁচতে সপ্তাহে অন্তত ১বার উপরের <b>পুরা JSON Backup</b> download করে মোবাইল/Google Drive/pen drive এ রাখো।
   নতুন খালি database হলেও ওই file দিয়ে হিসাব ফিরিয়ে আনা যাবে।</div>
   <div class="row">
-   <div><button class="btn" onclick="adminDownload('/api/backup.json','dokan-hishab-backup.json')">⬇️ পুরা JSON Backup</button></div>
-   <div><button class="btn gray" onclick="createSnapshot()">📸 এখনই Snapshot নাও</button></div>
-   <div><button class="btn gray" onclick="adminDownload('/api/admin/audit.csv','audit-log.csv')">⬇️ Audit CSV</button></div>
+   <div><button class="btn" onclick="adminDownload('/api/backup.json','dokan-hishab-backup.json')">পুরা JSON Backup</button></div>
+   <div><button class="btn gray" onclick="createSnapshot()">এখনই Snapshot নাও</button></div>
+   <div><button class="btn gray" onclick="adminDownload('/api/admin/audit.csv','audit-log.csv')">Audit CSV</button></div>
   </div>
 
   <div style="border:1px solid var(--border);border-radius:14px;padding:14px;margin:12px 0">
-   <h3 style="margin-top:0">☁️ Google Drive Auto Backup</h3>
+   <h3 style="margin-top:0">Google Drive Auto Backup</h3>
    ${!drive?'<div class="empty">Drive অবস্থা পাওয়া যায় নাই</div>'
    :drive.connected?`
-    <p style="color:var(--muted);margin:4px 0">✅ Connect আছে: <b>${esc(drive.email||'Google Drive')}</b><br>
+    <p style="color:var(--muted);margin:4px 0">Connect আছে: <b>${esc(drive.email||'Google Drive')}</b><br>
     Folder: <b>${esc(drive.folderName)}</b> (তোমার নিজের Drive এ)<br>
     শেষ Drive backup: ${drive.lastBackupAt?new Date(drive.lastBackupAt).toLocaleString('bn-BD'):'এখনো হয় নাই'}
     ${drive.lastBackupFile?'<br><small>'+esc(drive.lastBackupFile)+'</small>':''}
-    ${drive.lastError?'<br><span style="color:#dc2626">⚠️ শেষ ভুল: '+esc(drive.lastError)+'</span>':''}</p>
+    ${drive.lastError?'<br><span style="color:#dc2626">শেষ ভুল: '+esc(drive.lastError)+'</span>':''}</p>
     <label><input type="checkbox" id="driveAuto" style="width:auto" ${drive.autoDaily?'checked':''}
      onchange="driveAutoToggle(this.checked)"> প্রতিদিন নিজে নিজে Drive এ backup যাবে</label>
     <div class="row" style="margin-top:10px">
-     <div><button class="btn" onclick="driveBackupNow()">☁️ এখনই Drive এ Backup নাও</button></div>
+     <div><button class="btn" onclick="driveBackupNow()">এখনই Drive এ Backup নাও</button></div>
      <div><button class="btn gray" onclick="driveDisconnect()">Drive Disconnect</button></div>
     </div>
     <div class="row" style="margin-top:10px">
@@ -1036,18 +1196,18 @@ async function loadAdmin(date){
     </div>
     <p style="color:var(--muted);font-size:13px">নিরাপত্তার জন্য app শুধু নিজের বানানো folder/file দেখতে পায়,
     তোমার Drive এর অন্য কিছু দেখতে পারে না। নতুন database হলেও এখান থেকে Drive backup বেছে Restore করলেই হিসাব ফিরবে।</p>
-    <h3>☁️ Drive এ থাকা backup</h3>
+    <h3>Drive এ থাকা backup</h3>
     <div>${driveBackups&&driveBackups.backups.length?driveBackups.backups.map(b=>`<div class="snaprow">
      <span><b>${esc(b.name)}</b><br><small style="color:var(--muted)">
      ${b.createdTime?new Date(b.createdTime).toLocaleString('bn-BD'):''}${b.size?' • '+Math.max(1,Math.round(b.size/1024))+' KB':''}</small></span>
      <span style="white-space:nowrap">
       <button class="btn small greenb" onclick="driveRestore('${b.id}')">↩️ Restore</button>
-      <button class="btn small red" onclick="driveDeleteBackup('${b.id}')">🗑️</button></span></div>`).join('')
+      <button class="btn small red" onclick="driveDeleteBackup('${b.id}')" aria-label="মুছো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></span></div>`).join('')
      :'<div class="empty">Drive এ এখনো backup নাই, "এখনই Drive এ Backup নাও" চাপো</div>'}</div>`
    :drive.configured?`
     <p style="color:var(--muted)">তোমার Google Drive connect করলে প্রতিদিনের backup নিজে নিজে
     <b>Dokan Hishab Backup</b> folder এ উঠে যাবে। Database নষ্ট হলেও Drive থেকে Restore করা যাবে।</p>
-    <button class="btn" onclick="driveConnect()">☁️ Google Drive Connect করো</button>`
+    <button class="btn" onclick="driveConnect()">Google Drive Connect করো</button>`
    :`
     <p style="color:var(--muted)">Auto Drive backup চালু করতে একবার Google এর অনুমতি (Client ID/Secret) লাগবে।
     নিচের ধাপগুলা একবার করলেই হবে, তারপর প্রতিদিন নিজে নিজে backup যাবে:</p>
@@ -1063,24 +1223,24 @@ async function loadAdmin(date){
       placeholder="https://drive.google.com/drive/folders/..."></div>
      <div style="align-self:end"><button class="btn gray" onclick="driveSaveLink()">Link সেভ করো</button></div>
      ${drive.folderLink?`<div style="align-self:end"><a class="btn gray" target="_blank" rel="noopener"
-      href="${esc(drive.folderLink)}">📁 Drive folder খোলো</a></div>`:''}
+      href="${esc(drive.folderLink)}">Drive folder খোলো</a></div>`:''}
     </div>`}
   </div>
-  <h3>📸 Snapshot তালিকা</h3>
+  <h3>Snapshot তালিকা</h3>
   <div>${snapData.snapshots.length?snapData.snapshots.map(sn=>`<div class="snaprow">
    <span><b>${new Date(sn.createdAt).toLocaleString('bn-BD')}</b><br>
-   <small style="color:var(--muted)">${sn.reason==='auto-daily'?'🤖 Auto (প্রতিদিন)':sn.reason==='pre-restore'?'🛟 Restore এর আগের':sn.reason==='manual'?'📸 নিজে নেওয়া':esc(sn.reason)}
+   <small style="color:var(--muted)">${sn.reason==='auto-daily'?'Auto (প্রতিদিন)':sn.reason==='pre-restore'?'Restore এর আগের':sn.reason==='manual'?'নিজে নেওয়া':esc(sn.reason)}
    • ${num(sn.counts.entries||0)} এন্ট্রি • ${num(sn.counts.customers||0)} গ্রাহক${sn.operator?' • '+esc(sn.operator):''}</small></span>
    <span style="white-space:nowrap">
-    <button class="btn small gray" onclick="adminDownload('/api/admin/snapshots/${sn.id}.json','dokan-hishab-backup.json')">⬇️ File</button>
+    <button class="btn small gray" onclick="adminDownload('/api/admin/snapshots/${sn.id}.json','dokan-hishab-backup.json')">File</button>
     <button class="btn small greenb" onclick="restoreSnapshot('${sn.id}')">↩️ Restore</button>
-    <button class="btn small red" onclick="deleteSnapshot('${sn.id}')">🗑️</button></span></div>`).join('')
+    <button class="btn small red" onclick="deleteSnapshot('${sn.id}')" aria-label="মুছো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></span></div>`).join('')
    :'<div class="empty">Snapshot নাই, "এখনই Snapshot নাও" চাপো</div>'}</div>
   <div style="margin-top:14px"><label>JSON Restore</label>
    <input type="file" id="adminImportFile" accept=".json"></div>
   <label style="margin-top:8px"><input type="checkbox" id="adminImportReplace" style="width:auto">
    আগের data মুছে restore</label>
-  <div style="margin-top:8px"><button class="btn" onclick="adminImport()">⬆️ Restore করো</button></div>
+  <div style="margin-top:8px"><button class="btn" onclick="adminImport()">Restore করো</button></div>
   <h3>বাকি মাফ (Write-off)</h3>
   ${custs.length?`<form class="grid" id="writeOffForm">
    <div><label>গ্রাহক</label><select id="woCust">
@@ -1091,7 +1251,7 @@ async function loadAdmin(date){
   :'<div class="empty">কারো বাকি নাই</div>'}
  </section>
  </div>
- <section><h2>🗑️ মোছা এন্ট্রি (ফেরত আনা / স্থায়ী মোছা)</h2>
+ <section><h2>মোছা এন্ট্রি (ফেরত আনা / স্থায়ী মোছা)</h2>
   ${d.deleted.length?`<div class="tblwrap"><table>
    <thead><tr><th>তারিখ</th><th>ক্যাটাগরি</th><th>পরিমাণ</th><th>কে মুছেছে</th><th>কারণ</th><th>কাজ</th></tr></thead>
    <tbody>${d.deleted.map(e=>`<tr><td>${e.date}<br><small>${esc(e.txnId||'')}</small></td>
@@ -1104,7 +1264,7 @@ async function loadAdmin(date){
    </tbody></table></div>`
   :'<div class="empty">মোছা এন্ট্রি নাই</div>'}
  </section>
- <section><h2>📜 Audit Log (কে, কী, কখন)</h2>
+ <section><h2>Audit Log (কে, কী, কখন)</h2>
   <div class="row">
    <div><label>খুঁজো</label><input id="auditQ" placeholder="নাম, কাজ, ক্যাটাগরি..."></div>
    <div><button class="btn gray" onclick="loadAudit()">দেখাও</button></div>
@@ -1113,21 +1273,21 @@ async function loadAdmin(date){
  $('userForm').onsubmit=async e=>{e.preventDefault();
   try{await adminApi('/api/admin/users',{method:'POST',body:JSON.stringify({
    username:$('uUsername').value,name:$('uName').value,password:$('uPw').value,role:$('uRole').value})});
-   toast('✅ ইউজার তৈরি হয়েছে');loadAdmin(date);
+   toast('ইউজার তৈরি হয়েছে');loadAdmin(date);
   }catch(err){alert(err.message)}};
  $('controlsForm').onsubmit=async e=>{e.preventDefault();
   try{await adminApi('/api/admin/controls',{method:'PUT',body:JSON.stringify({
    lockEdit:$('ctlLockEdit').checked,lockDelete:$('ctlLockDelete').checked,
    requireDeleteNote:$('ctlDeleteNote').checked,maxDiscountPct:$('ctlMaxDisc').value,
    shopOpenHour:$('ctlOpen').value,shopCloseHour:$('ctlClose').value})});
-   toast('✅ নিয়ম সেভ হয়েছে');meta=await api('/api/meta');loadAdmin(date);
+   toast('নিয়ম সেভ হয়েছে');meta=await api('/api/meta');loadAdmin(date);
   }catch(err){alert(err.message)}};
  const wf=$('writeOffForm');
  if(wf)wf.onsubmit=async e=>{e.preventDefault();
   if(!confirm('সত্যিই বাকি মাফ করবা? Audit log এ থেকে যাবে।'))return;
   try{await adminApi(`/api/admin/customers/${$('woCust').value}/write-off`,
    {method:'POST',body:JSON.stringify({amount:$('woAmt').value,note:$('woNote').value})});
-   toast('✅ বাকি মাফ হয়েছে');loadAdmin(date)}catch(err){alert(err.message)}};
+   toast('বাকি মাফ হয়েছে');loadAdmin(date)}catch(err){alert(err.message)}};
 }
 function auditTable(list){
  return list.length?`<div class="tblwrap"><table>
@@ -1143,18 +1303,18 @@ async function loadAudit(){
 }
 async function adminRestore(id){
  try{await adminApi(`/api/admin/entries/${id}/restore`,{method:'POST',body:'{}'});
-  toast('✅ এন্ট্রি ফেরত এসেছে');loadAdmin()}catch(e){alert(e.message)}}
+  toast('এন্ট্রি ফেরত এসেছে');loadAdmin()}catch(e){alert(e.message)}}
 async function adminPermanent(id){
  if(!confirm('স্থায়ীভাবে মুছে ফেলবা? আর ফেরত আনা যাবে না।'))return;
  try{await adminApi(`/api/admin/entries/${id}/permanent`,{method:'DELETE'});
   toast('স্থায়ীভাবে মোছা হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
 async function createSnapshot(){
  try{await adminApi('/api/admin/snapshots',{method:'POST',body:'{}'});
-  toast('✅ Snapshot তৈরি হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
+  toast('Snapshot তৈরি হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
 async function restoreSnapshot(id){
  if(!confirm('এই snapshot এর হিসাব ফিরিয়ে আনবা? এখনকার হিসাব বদলে যাবে। (আগে এখনকার একটা safety snapshot নেওয়া হবে)'))return;
  try{const r=await adminApi('/api/admin/snapshots/'+id+'/restore',{method:'POST',body:'{}'});
-  toast('✅ Restore হয়েছে: '+num(r.added)+' এন্ট্রি');loadAdmin()}catch(e){alert(e.message)}}
+  toast('Restore হয়েছে: '+num(r.added)+' এন্ট্রি');loadAdmin()}catch(e){alert(e.message)}}
 async function deleteSnapshot(id){
  if(!confirm('এই snapshot মুছে ফেলবা?'))return;
  try{await adminApi('/api/admin/snapshots/'+id,{method:'DELETE'});
@@ -1164,33 +1324,33 @@ async function driveConnect(){
  try{const r=await adminApi('/api/admin/drive/connect');location.href=r.url}
  catch(e){alert(e.message);loadAdmin()}}
 async function driveBackupNow(){
- try{toast('☁️ Drive এ backup উঠতেছে...');
+ try{toast('Drive এ backup উঠতেছে...');
   const r=await adminApi('/api/admin/drive/backup-now',{method:'POST',body:'{}'});
-  toast('✅ Drive backup হয়েছে: '+r.name);loadAdmin()}catch(e){alert(e.message)}}
+  toast('Drive backup হয়েছে: '+r.name);loadAdmin()}catch(e){alert(e.message)}}
 async function driveDisconnect(){
  if(!confirm('Google Drive disconnect করবা? Auto backup বন্ধ হয়ে যাবে, Drive এ থাকা পুরনো backup থেকে যাবে।'))return;
  try{await adminApi('/api/admin/drive/disconnect',{method:'POST',body:'{}'});
   toast('Drive disconnect হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
 async function driveAutoToggle(on){
  try{await adminApi('/api/admin/drive/settings',{method:'PUT',body:JSON.stringify({autoDaily:on})});
-  toast(on?'✅ প্রতিদিন Drive auto backup চালু':'Drive auto backup বন্ধ')}catch(e){alert(e.message);loadAdmin()}}
+  toast(on?'প্রতিদিন Drive auto backup চালু':'Drive auto backup বন্ধ')}catch(e){alert(e.message);loadAdmin()}}
 async function driveSelectFolder(){
  try{await adminApi('/api/admin/drive/folder',{method:'POST',
   body:JSON.stringify({folderId:$('driveFolderSel').value})});
-  toast('✅ Backup folder ঠিক হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
+  toast('Backup folder ঠিক হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
 async function driveCreateFolder(){
  try{await adminApi('/api/admin/drive/folders',{method:'POST',
   body:JSON.stringify({name:$('driveNewFolder').value})});
-  toast('✅ Folder বানানো হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
+  toast('Folder বানানো হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
 async function driveSaveLink(){
  try{await adminApi('/api/admin/drive/settings',{method:'PUT',
   body:JSON.stringify({folderLink:$('driveFolderLink').value})});
-  toast('✅ Drive folder link সেভ হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
+  toast('Drive folder link সেভ হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
 async function driveRestore(id){
  if(!confirm('Drive এর এই backup থেকে হিসাব ফিরিয়ে আনবা? এখনকার হিসাব বদলে যাবে। (আগে এখনকার safety snapshot নেওয়া হবে)'))return;
  try{const r=await adminApi('/api/admin/drive/backups/'+id+'/restore',
   {method:'POST',body:JSON.stringify({replace:true})});
-  toast('✅ Drive থেকে Restore হয়েছে: '+num(r.added)+' এন্ট্রি');loadAdmin()}catch(e){alert(e.message)}}
+  toast('Drive থেকে Restore হয়েছে: '+num(r.added)+' এন্ট্রি');loadAdmin()}catch(e){alert(e.message)}}
 async function driveDeleteBackup(id){
  if(!confirm('Drive থেকে এই backup মুছে ফেলবা?'))return;
  try{await adminApi('/api/admin/drive/backups/'+id,{method:'DELETE'});
@@ -1200,9 +1360,9 @@ async function editUser(id,name,role){
  const newRole=confirm('অ্যাডমিন বানাবা? OK = অ্যাডমিন, Cancel = সাধারণ user')?'admin':'user';
  try{await adminApi('/api/admin/users/'+id,{method:'PUT',
   body:JSON.stringify({name:newName,role:newRole})});
-  toast('✅ ইউজার আপডেট হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
+  toast('ইউজার আপডেট হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
 function resetUserPw(id,name){
- openModal(`<h2>🔑 নতুন পাসওয়ার্ড — ${esc(name)}</h2>
+ openModal(`<h2>নতুন পাসওয়ার্ড — ${esc(name)}</h2>
  <form class="grid" id="resetPwForm">
   <div><label>নতুন পাসওয়ার্ড *</label>${pwField('resetPw','অন্তত ৪ অক্ষর','required autocomplete="new-password"')}</div>
   <div style="align-self:end"><button class="btn">পাসওয়ার্ড বদলাও</button>
@@ -1211,12 +1371,12 @@ function resetUserPw(id,name){
  $('resetPwForm').onsubmit=async e=>{e.preventDefault();
   try{await adminApi('/api/admin/users/'+id+'/reset-password',
    {method:'POST',body:JSON.stringify({password:$('resetPw').value})});
-   closeModal();toast('✅ পাসওয়ার্ড বদল হয়েছে')}catch(err){alert(err.message)}}}
+   closeModal();toast('পাসওয়ার্ড বদল হয়েছে')}catch(err){alert(err.message)}}}
 async function toggleUser(id,disable){
  if(disable&&!confirm('এই ইউজার বন্ধ করবা? সে আর লগইন করতে পারবে না।'))return;
  try{await adminApi('/api/admin/users/'+id,{method:'PUT',
   body:JSON.stringify({disabled:disable})});
-  toast(disable?'ইউজার বন্ধ হয়েছে':'✅ ইউজার চালু হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
+  toast(disable?'ইউজার বন্ধ হয়েছে':'ইউজার চালু হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
 async function deleteUser(id,name){
  if(!confirm(name+' এর অ্যাকাউন্ট মুছে ফেলবা? তার পুরনো হিসাব থেকে যাবে।'))return;
  try{await adminApi('/api/admin/users/'+id,{method:'DELETE'});
@@ -1244,13 +1404,13 @@ async function vSettings(){
  <section><h2>Backup / Restore</h2>
  <p style="color:var(--muted)">বাইরে শেষ backup file: ${settings.lastBackupAt?new Date(settings.lastBackupAt).toLocaleString('bn-BD'):'কখনো না'} •
  ডেটা MongoDB Atlas cloud এ থাকে, প্রতিদিন auto snapshot ও হয় (শেষ ৩০টা)।</p>
- <p>⚠️ Atlas পুরা নষ্ট হলে snapshot ও যাবে, তাই সপ্তাহে অন্তত ১বার অ্যাডমিন প্যানেল থেকে JSON backup
+ <p>Atlas পুরা নষ্ট হলে snapshot ও যাবে, তাই সপ্তাহে অন্তত ১বার অ্যাডমিন প্যানেল থেকে JSON backup
  download করে মোবাইল/Google Drive এ রাখো।</p>
- <p>🔒 Backup / Restore এখন শুধু <b>অ্যাডমিন প্যানেল</b> থেকে হয় (পাসওয়ার্ড লাগবে),
+ <p>Backup / Restore এখন শুধু <b>অ্যাডমিন প্যানেল</b> থেকে হয় (পাসওয়ার্ড লাগবে),
  যাতে কেউ হিসাব বদলে ফেলতে না পারে। ইউজার তৈরি/বন্ধও ওইখান থেকে হয়।</p>
  <div class="row">
-  <div><button class="btn" onclick="go('admin')">🔐 অ্যাডমিন প্যানেলে যাও</button></div>
-  <div><button class="btn gray" onclick="downloadAuthed('/api/export.csv','dokan-hishab.csv')">⬇️ CSV / Excel</button></div>
+  <div><button class="btn" onclick="go('admin')">অ্যাডমিন প্যানেলে যাও</button></div>
+  <div><button class="btn gray" onclick="downloadAuthed('/api/export.csv','dokan-hishab.csv')">CSV / Excel</button></div>
  </div></section>`;
  $('settingsForm').onsubmit=async e=>{e.preventDefault();
   const body={shopName:$('setShop').value,ownerName:$('setOwner').value,phone:$('setPhone').value,
@@ -1260,7 +1420,7 @@ async function vSettings(){
   if(f){if(f.size>150000)return alert('লোগো ১৫০KB এর ছোট দাও');
    body.logo=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)})}
   await api('/api/settings',{method:'PUT',body:JSON.stringify(body)});
-  toast('✅ সেটিংস সেভ হয়েছে');await boot(false);render()};
+  toast('সেটিংস সেভ হয়েছে');await boot(false);render()};
 }
 async function importJson(){
  const f=$('importFile').files[0];if(!f)return alert('আগে JSON file বেছে নাও');
@@ -1268,7 +1428,7 @@ async function importJson(){
  if($('importReplace').checked&&!confirm('আগের সব data মুছে restore করবা?'))return;
  const r=await api('/api/import'+($('importReplace').checked?'?replace=1':''),
   {method:'POST',body:JSON.stringify(data)});
- toast('✅ Restore হয়েছে: '+num(r.added)+' এন্ট্রি');render();
+ toast('Restore হয়েছে: '+num(r.added)+' এন্ট্রি');render();
 }
 async function boot(first=true){
  meta=await api('/api/meta');

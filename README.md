@@ -112,3 +112,12 @@ Admin Panel → Backup অংশে **☁️ Google Drive Auto Backup** কা�
 
 Setup না করা থাকলেও app ঠিকমতো চলবে; কার্ডে ধাপগুলো বাংলায় দেখাবে আর নিজের
 Drive folder link রেখে manually JSON upload করার fallback থাকবে।
+
+
+## v8 — Premium UI/UX refresh
+- Rebuilt the visual design system with a restrained navy/slate palette, consistent spacing, typography, surfaces, borders, and interaction states.
+- Refined desktop sidebar branding, navigation hierarchy, storage status, workspace footer, and page heading.
+- Upgraded dashboard cards, forms, buttons, tables, badges, modals, login screen, empty/loading states, and mobile navigation.
+- Improved responsive behavior for desktop, tablet, and small mobile screens while preserving existing application routes and workflows.
+- Updated the PWA app icon and theme colors to match the new identity.
+- This release focuses on presentation and usability; existing backend APIs, MongoDB data models, and business logic are preserved.

@@ -1,11 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#172554"/>
-  <rect x="96" y="150" width="320" height="212" rx="28" fill="#ffffff"/>
-  <rect x="150" y="96" width="212" height="92" rx="14" fill="#EEF2FF"/>
-  <rect x="176" y="122" width="160" height="16" rx="8" fill="#172554"/>
-  <rect x="176" y="150" width="110" height="16" rx="8" fill="#94A3B8"/>
-  <circle cx="376" cy="216" r="17" fill="#16A34A"/>
-  <rect x="140" y="300" width="232" height="110" rx="14" fill="#EEF2FF"/>
-  <rect x="168" y="330" width="176" height="17" rx="8" fill="#172554"/>
-  <rect x="168" y="362" width="120" height="17" rx="8" fill="#64748B"/>
+  <rect width="512" height="512" rx="112" fill="#183153"/>
+  <rect x="66" y="66" width="380" height="380" rx="86" fill="none" stroke="#FFFFFF" stroke-opacity=".14" stroke-width="8"/>
+  <path d="M142 164h78c57 0 91 35 91 92s-34 92-91 92h-78V164zm58 48v88h20c25 0 39-16 39-44s-14-44-39-44h-20z" fill="#FFFFFF"/>
+  <path d="M324 164h48v184h-48z" fill="#AFC8E5"/>
+  <path d="M324 164h48v48h-48z" fill="#DCE8F5"/>
 </svg>
