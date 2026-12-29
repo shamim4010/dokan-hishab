@@ -1178,9 +1178,35 @@ async function customerView(c,list){
   dueEntries:calc.dueEntries,remainingDueEntries:calc.remainingItems,
   ageDays:calc.ageDays,ageBucket:calc.ageBucket};
 }
+const areaOf=c=>String((c&&c.address)||'').split(',')[0].trim();
+app.get('/api/customers/areas',async(req,res)=>{
+ let views=await syncedCustomers();
+ if(req.query.due==='1')views=views.filter(c=>(c.dueAmount||0)>0);
+ const map=new Map();
+ views.forEach(c=>{const a=areaOf(c);if(!a)return;
+  const k=a.toLowerCase(),cur=map.get(k)||{area:a,count:0,dueAmount:0};
+  cur.count++;cur.dueAmount+=(c.dueAmount||0);map.set(k,cur);});
+ res.json([...map.values()].sort((a,b)=>b.count-a.count||a.area.localeCompare(b.area)));
+});
 app.get('/api/customers',async(req,res)=>{
  let views=await syncedCustomers();
- if(req.query.q){const s=req.query.q.toLowerCase();views=views.filter(c=>JSON.stringify(c).toLowerCase().includes(s));}
+ if(req.query.q){
+  // Search by name (partial, case-insensitive) or mobile (partial digits).
+  // Bangla digits, +880/880 prefix, spaces and hyphens in the query all match.
+  const raw=String(req.query.q).trim().toLowerCase();
+  const bn2en=t=>t.replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d));
+  const qText=bn2en(raw);
+  let qDigits=qText.replace(/\D/g,'');
+  if(qDigits.startsWith('880'))qDigits='0'+qDigits.slice(3);
+  views=views.filter(c=>{
+   const name=String(c.name||'').toLowerCase();
+   const addr=String(c.address||'').toLowerCase();
+   const phone=String(c.phone||'').replace(/\D/g,'');
+   return name.includes(qText)||addr.includes(qText)||(qDigits&&phone.includes(qDigits));
+  });
+ }
+ if(req.query.area){const a=String(req.query.area).trim().toLowerCase();
+  views=views.filter(c=>areaOf(c).toLowerCase()===a);}
  if(req.query.due==='1')views=views.filter(c=>(c.dueAmount||0)>0);
  res.json(views);
 });

@@ -427,7 +427,7 @@ label{font-weight:700;color:var(--text);font-size:13px}
 .pricecard{border-radius:16px;background:var(--surface)}
 .pricecard:hover{border-color:var(--brand)}
 /* custom select */
-select.csel-native{display:none!important}
+select,select.csel-native{display:none!important} /* native dropdown কখনোই দেখা যাবে না, সব custom picker/chip */
 .csel{position:relative}
 .csel-btn{width:100%;min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface);border:1.5px solid var(--border);border-radius:14px;padding:12px 14px;font:inherit;font-size:16px;font-weight:600;color:var(--text);cursor:pointer;text-align:left;transition:border-color .15s,box-shadow .15s}
 .csel-btn:hover{border-color:var(--brand)}
@@ -1180,38 +1180,74 @@ function exportCsv(){const f=$('from')?$('from').value:'',t=$('to')?$('to').valu
  downloadAuthed(`/api/export.csv?from=${f}&to=${t}`,'dokan-hishab.csv')}
 
 async function vDue(){return vCustomers(true)}
-async function vCustomers(dueOnly=false){
- window._custPageId=null;
- const addSection=dueOnly?`
- <section><h2>নতুন মেম্বার যোগ</h2>
- <p style="color:var(--muted)">নতুন গ্রাহক যোগ করার জায়গা আলাদা রাখা হয়েছে। বাকির হিসাব পেজে শুধু যাদের বাকি আছে তাদেরই দেখাবে।</p>
- <button class="btn" onclick="go('customers')">+ নতুন মেম্বার যোগ করো</button></section>`:`
- <section><h2>নতুন মেম্বার যোগ</h2>
+function openNewMember(){
+ openModal(`<h2>নতুন মেম্বার যোগ</h2>
  <p style="color:var(--muted)">একই নাম আর একই মোবাইল নম্বর আগেই থাকলে নতুন খাতা খুলবে না, বাকি আগের খাতাতেই যোগ হবে।</p>
  <form class="grid" id="custForm">
-  <div><label>নাম *</label><input id="cName" required></div>
+  <div><label>নাম *</label><input id="cName" required autocomplete="name" placeholder="মেম্বারের নাম"></div>
   <div><label>মোবাইল</label><input id="cPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX"></div>
-  <div><label>ঠিকানা</label><input id="cAddr"></div>
+  <div><label>ঠিকানা</label><input id="cAddr" autocomplete="street-address" placeholder="ঠিকানা"></div>
   <div><label>শুরুর বাকি (৳)</label><input id="cDue" type="number" min="0" step="any" value="0"></div>
-  <div><label>নোট</label><input id="cNote"></div>
-  <div style="align-self:end"><button class="btn">+ মেম্বার যোগ করো</button></div>
- </form></section>`;
+  <div><label>নোট</label><input id="cNote" placeholder="বিবরণ"></div>
+  <p id="cErr" class="red" style="display:none;margin:0"></p>
+  <div style="align-self:end;display:flex;gap:8px;flex-wrap:wrap">
+   <button class="btn" id="cSave">+ মেম্বার যোগ করো</button>
+   <button class="btn gray" type="button" onclick="closeModal()">বাতিল</button>
+  </div>
+ </form>`);
+ setTimeout(()=>{const n=$('cName');if(n)n.focus()},50);
+ $('custForm').onsubmit=async e=>{e.preventDefault();
+  const err=$('cErr'),btn=$('cSave');
+  const show=m=>{err.textContent=m;err.style.display='block'};
+  const name=$('cName').value.trim();if(!name)return show('মেম্বারের নাম দাও');
+  const ph=normBdPhoneClient($('cPhone').value);
+  if(ph===null)return show('মোবাইল নম্বর ঠিক নাই, 01 দিয়ে ১১ ডিজিটের নম্বর দাও');
+  const due=Number($('cDue').value)||0;
+  if(due<0)return show('শুরুর বাকি ঋণাত্মক হতে পারবে না');
+  err.style.display='none';btn.disabled=true;btn.textContent='সেভ হচ্ছে...';
+  try{const u=await api('/api/customers',{method:'POST',body:JSON.stringify({name,phone:ph,
+   address:$('cAddr').value.trim(),dueAmount:due,note:$('cNote').value.trim()})});
+   closeModal();
+   toast(u.merged?'আগের খাতাতেই বাকি যোগ হয়েছে, মোট বাকি '+bn(u.dueAmount):'নতুন মেম্বার যোগ হয়েছে');
+   // Dynamic update: no page reload / no full render, just refresh the visible list.
+   if($('custBox')&&$('cq'))await loadCustomers(!!window._custDueOnly);
+   else if(currentTab==='due'||currentTab==='customers')render();
+  }catch(ex){show(ex.message);btn.disabled=false;btn.textContent='+ মেম্বার যোগ করো'}};
+}
+async function vCustomers(dueOnly=false){
+ window._custPageId=null;window._custDueOnly=dueOnly;window._custArea='';
+ const addSection=`
+ <section><h2>নতুন মেম্বার যোগ</h2>
+ <p style="color:var(--muted)">${dueOnly?'নতুন গ্রাহক যোগ করার জায়গা আলাদা রাখা হয়েছে। বাকির হিসাব পেজে শুধু যাদের বাকি আছে তাদেরই দেখাবে।':'নাম, মোবাইল, ঠিকানা আর শুরুর বাকিসহ নতুন মেম্বার যোগ করো।'}</p>
+ <button class="btn" onclick="openNewMember()">+ নতুন মেম্বার যোগ করো</button></section>`;
  $('view').innerHTML=addSection+`
  <section><h2>${dueOnly?'বাকির হিসাব':'সব কাস্টমার খাতা'}</h2>
  <p style="color:var(--muted)">${dueOnly?'এখানে শুধু বাকি আছে এমন গ্রাহকরাই থাকবে।':'বাকি শূন্য হলেও খাতা এখানে থাকবে, ওই খাতায় নতুন বাকি যোগ করা যাবে।'} গ্রাহকের নামে click করলে তার নিজের খাতা খুলবে।</p>
- <div><input id="cq" placeholder="গ্রাহক খুঁজো..." oninput="loadCustomers(${dueOnly})"></div>
+ <div><input id="cq" type="search" placeholder="নাম অথবা মোবাইল নম্বর দিয়ে খুঁজো..." oninput="debounceLoadCustomers(${dueOnly})"></div>
+ <div id="areaChips" class="methodchips" style="margin-top:10px"></div>
  <div id="custBox" style="margin-top:10px"></div></section>`;
- if(!dueOnly)$('custForm').onsubmit=async e=>{e.preventDefault();
-  const ph=normBdPhoneClient($('cPhone').value);if(ph===null)return alert('মোবাইল নম্বর ঠিক নাই, 01 দিয়ে ১১ ডিজিটের নম্বর দাও');
-  try{const u=await api('/api/customers',{method:'POST',body:JSON.stringify({name:$('cName').value,phone:ph,
-   address:$('cAddr').value,dueAmount:$('cDue').value,note:$('cNote').value})});
-   toast(u.merged?'আগের খাতাতেই বাকি যোগ হয়েছে, মোট বাকি '+bn(u.dueAmount):'নতুন মেম্বার যোগ হয়েছে');render()}
-  catch(err){alert(err.message)}};
  loadCustomers(dueOnly);
 }
+function setCustArea(a){window._custArea=a||'';loadCustomers(!!window._custDueOnly);}
+function renderAreaChips(areas){
+ const box=$('areaChips');if(!box)return;
+ if(!areas.length){box.innerHTML='';return;}
+ const sel=window._custArea||'';
+ box.innerHTML=`<button type="button" class="chip ${!sel?'sel':''}" data-area="" onclick="setCustArea(this.dataset.area)">সব এলাকা</button>`
+  +areas.map(a=>`<button type="button" class="chip ${sel.toLowerCase()===a.area.toLowerCase()?'sel':''}" data-area="${esc(a.area)}" onclick="setCustArea(this.dataset.area)">📍 ${esc(a.area)} <small>${num(a.count)} জন${a.dueAmount>0?' • বাকি '+bn(a.dueAmount):''}</small></button>`).join('');
+}
+function debounceLoadCustomers(dueOnly){clearTimeout(window._cqTimer);
+ window._cqTimer=setTimeout(()=>loadCustomers(dueOnly),120);}
 async function loadCustomers(dueOnly){
  if(!$('cq')||!$('custBox'))return;
- let list=(await api('/api/customers?'+(dueOnly?'due=1&':'')+'q='+encodeURIComponent($('cq').value))).sort((a,b)=>(b.dueAmount||0)-(a.dueAmount||0));
+ const seq=(window._custSeq=(window._custSeq||0)+1),q=$('cq').value;
+ const area=window._custArea||'';
+ const [listRaw,areas]=await Promise.all([
+  api('/api/customers?'+(dueOnly?'due=1&':'')+'q='+encodeURIComponent(q)+(area?'&area='+encodeURIComponent(area):'')),
+  api('/api/customers/areas'+(dueOnly?'?due=1':'')).catch(()=>[])]);
+ let list=listRaw.sort((a,b)=>(b.dueAmount||0)-(a.dueAmount||0));
+ if(seq!==window._custSeq||!$('custBox'))return; // newer keystroke already loading
+ renderAreaChips(areas);
  if(dueOnly)list=list.filter(c=>(c.dueAmount||0)>0);
  window._custList=list;
  const totalDue=list.reduce((s,c)=>s+(c.dueAmount||0),0);
@@ -1237,7 +1273,8 @@ async function loadCustomers(dueOnly){
    <button class="btn small gray" onclick="addDue('${c.id}')">+ বাকি</button>
    <button class="btn small ghost" onclick="openCustomerPage('${c.id}')">খাতা খোলো</button>
   </div></article>`).join('')}</div>`
- :dueOnly?'<div class="empty">কারো বাকি নাই 🎉</div>':'<div class="empty">কোনো গ্রাহকের খাতা নাই, উপরে নতুন মেম্বার যোগ করো</div>');
+ :(q||area)?'<div class="empty">'+(area?'📍 '+esc(area)+' এলাকায় ':'')+(q?'"'+esc(q)+'" দিয়ে ':'')+'কোনো গ্রাহক পাওয়া যায় নাই</div>'
+ :dueOnly?'<div class="empty">কারো বাকি নাই 🎉</div>':'<div class="empty">কোনো গ্রাহকের খাতা নাই, নতুন মেম্বার যোগ বাটনে click করো</div>');
 }
 const custById=id=>(window._custPage&&window._custPage.id===id?window._custPage:(window._custList||[]).find(c=>c.id===id))||{};
 function payDue(id){const _c=custById(id),name=_c.name||'',due=_c.dueAmount||0;
@@ -2144,7 +2181,7 @@ function labelTables(){document.querySelectorAll('#view table,#modalBox table').
    const q=search.value.trim().toLowerCase();
    const list=document.getElementById('pickerList');list.innerHTML='';
    [...sel.options].forEach(o=>{
-    if(q&&!o.textContent.toLowerCase().includes(q))return;
+    const qd=q.replace(/\D/g,'');if(q&&!o.textContent.toLowerCase().includes(q)&&!(o.dataset.hint||'').toLowerCase().includes(q)&&!(qd&&(o.dataset.hint||'').replace(/\D/g,'').includes(qd)))return;
     const b=document.createElement('button');b.type='button';
     b.className='picker-opt'+(o.value===sel.value?' sel':'');
     let hint='';
