@@ -949,13 +949,6 @@ body.dark .dash-mini.due .val{color:#FBBF24}
 .report-card .lbl{font-size:16.5px;font-weight:800;color:var(--text);line-height:1.45}
 .report-card .val{font-size:30px;font-weight:800;line-height:1.3;margin-top:5px;overflow-wrap:anywhere}
 .report-card .sub{font-size:15px;color:var(--muted);line-height:1.6;margin-top:5px;overflow-wrap:anywhere}
-.formula-box{border:1.5px solid var(--border);border-radius:18px;background:var(--primary-soft);padding:8px 18px}
-body.dark .formula-box{background:var(--bg)}
-.formula-line{padding:14px 0;border-bottom:1px solid var(--border)}
-.formula-line:last-child{border-bottom:0}
-.formula-line .f-title{font-size:16.5px;font-weight:800;line-height:1.5}
-.formula-line .f-eq{font-size:18px;font-weight:700;line-height:1.65;margin-top:2px;overflow-wrap:anywhere}
-.formula-line .f-note{font-size:15px;color:var(--muted);line-height:1.65;margin-top:2px}
 .report-day-list{display:grid;gap:12px}
 .report-day-card{display:block;width:100%;text-align:left;font:inherit;color:var(--text);background:var(--surface);border:1.5px solid var(--border);border-radius:18px;padding:17px 18px;cursor:pointer;box-shadow:var(--shadow)}
 .report-day-card:active{transform:scale(.995)}
@@ -997,8 +990,6 @@ body.dark .formula-box{background:var(--bg)}
  .report-card .lbl{font-size:15.5px}
  .report-card .val{font-size:26px}
  .report-card .sub{font-size:14.5px}
- .formula-box{padding:4px 15px}
- .formula-line .f-eq{font-size:17px}
  .report-day-card{padding:16px 15px}
  .report-day-grid{grid-template-columns:1fr 1fr;gap:12px 14px}
  .report-metric .m-val{font-size:20px}
@@ -1015,13 +1006,27 @@ body.dark .dash-item.cashleft{background:linear-gradient(145deg,rgba(11,138,95,.
  .dash-item.cashleft{grid-column:1/-1}
  .dash-item.cashleft .cash-eq{font-size:14.5px}
 }
+
+/* ===== v52: নতুন হিসাব + ড্যাশবোর্ড পরিষ্কার, বাড়তি লেখা কম ===== */
+.entry-section{padding:18px}
+.entry-section form.grid{gap:13px 12px}
+.entry-section label{margin-bottom:6px}
+.entry-section .svcchips{gap:8px}
+.entry-section .svcchips .chip{min-height:54px;padding:10px 32px 10px 13px;font-size:15.5px!important;line-height:1.3}
+.entry-section .svcchips .chip small{font-size:12.5px;margin-top:1px}
+.entry-section .methodchips .chip{min-height:48px}
+.entry-section .due-preview{padding:11px 13px;font-size:16px;line-height:1.55}
+@media(max-width:640px){
+ .entry-section{padding:16px 14px}
+ .entry-section form.grid{gap:12px 10px}
+ .entry-section .svcchips .chip{min-height:52px;padding:9px 30px 9px 12px;font-size:15px!important}
+}
 </style></head><body>
 <div id="offlineBar">ইন্টারনেট নাই, হিসাব সেভ হবে না। সংযোগ ফিরলে আবার চেষ্টা করো।</div>
 <div id="loginScreen"><div class="loginbox">
  <div class="logo">DH</div><h1 id="loginShop">দোকান হিসাব</h1>
- <p>নিজের নাম বেছে পাসওয়ার্ড দিয়ে লগইন করো।<br>হিসাব তোমার নামেই উঠবে।</p>
  <form id="loginForm">
-  <label>কে লগইন করছো?</label>
+  <label>নাম</label>
   <select id="loginUser" required></select>
   <label>পাসওয়ার্ড</label>
   <div class="pw-wrap"><input id="loginPw" type="password" placeholder="পাসওয়ার্ড" required autocomplete="current-password">
@@ -1031,14 +1036,13 @@ body.dark .dash-item.cashleft{background:linear-gradient(145deg,rgba(11,138,95,.
  </form></div></div>
 <div class="layout" id="appLayout" style="display:none">
 <aside>
- <div class="brandmark"><span class="brandicon">DH</span><span><b class="brand" id="brandName">দোকান হিসাব</b><small>SHOP MANAGEMENT</small></span></div>
- <div class="sidebar-caption">আপনার ব্যবসা, এক জায়গায়</div>
+ <div class="brandmark"><span class="brandicon">DH</span><span><b class="brand" id="brandName">দোকান হিসাব</b></span></div>
  <div class="storage-pill"><i></i><span id="storage">Cloud database</span></div>
  <nav id="sideNav"></nav>
- <div class="sidebar-foot"><span class="foot-avatar">DH</span><span><b>দোকান হিসাব</b><small>Business workspace</small></span></div>
+ <div class="sidebar-foot"><span class="foot-avatar">DH</span><span><b>দোকান হিসাব</b></span></div>
 </aside>
 <main>
- <div class="topbar"><div class="page-heading"><h1 id="pageTitle">ড্যাশবোর্ড</h1><small id="pageSub">ক্যাশ, পাওনা আর মোট বিক্রি এক নজরে</small></div>
+ <div class="topbar"><div class="page-heading"><h1 id="pageTitle">ড্যাশবোর্ড</h1></div>
  <div class="row" style="flex:0"><span class="pill" id="netPill">অনলাইন</span><button class="iconbtn" onclick="openSearch()" title="খুঁজো (Ctrl+K)" aria-label="খুঁজো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4"/></svg></button>
  <button class="iconbtn hidden" id="installBtn" onclick="installApp()" title="App install করো">Install</button>
  <button class="iconbtn" onclick="toggleDark()" title="Dark mode" aria-label="Dark mode"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14A8 8 0 0110 4a8 8 0 1010 10z"/></svg></button>
@@ -1055,7 +1059,7 @@ body.dark .dash-item.cashleft{background:linear-gradient(145deg,rgba(11,138,95,.
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const bn=n=>'৳'+Number(n||0).toLocaleString('bn-BD',{maximumFractionDigits:2});
-const maskPhone=v=>{let x=String(v||'').replace(/[^0-9]/g,'');if(x.startsWith('880'))x='0'+x.slice(3);return x.length>=7?x.slice(0,3)+'****'+x.slice(-3):(x?'****':'')}; // list/recent এ নম্বর hide, পুরা নম্বর শুধু খাতায়
+const maskPhone=v=>{const raw=String(v||'');if(/^\d{3}\*{4}\d{3}$/.test(raw))return raw;let x=raw.replace(/[^0-9]/g,'');if(x.startsWith('880'))x='0'+x.slice(3);return x.length>=7?x.slice(0,3)+'****'+x.slice(-3):(x?'****':'')}; // list/recent এ নম্বর hide, পুরা নম্বর শুধু খাতায়
 const num=n=>Number(n||0).toLocaleString('bn-BD');
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const TOTAL_CAT='মোট বিক্রি (একসাথে)';
@@ -1064,13 +1068,13 @@ const isAdminUser=()=>!!(currentUser&&currentUser.role==='admin');
 const entrySavedMs=e=>Date.parse((e&&(e.savedAt||e.createdAt))||'')||0;
 const entryEditLeft=e=>Math.max(0,60-Math.floor((Date.now()-entrySavedMs(e))/1000));
 const canEditEntry=e=>isAdminUser()||(entrySavedMs(e)&&Date.now()-entrySavedMs(e)<=60000);
-const editWindowHtml=e=>isAdminUser()?'<span class="badge partial">অ্যাডমিন: যেকোনো সময় এডিট/ডিলিট</span>'
- :canEditEntry(e)?`<span class="badge paid" data-edit-window="${entrySavedMs(e)+60000}">এডিট/ডিলিট আর ${num(entryEditLeft(e))} সেকেন্ড</span>`
- :'<span class="badge due">🔒 ১ মিনিট পার, এডিট/ডিলিট লক</span>';
+const editWindowHtml=e=>isAdminUser()?'<span class="badge partial">অ্যাডমিন</span>'
+ :canEditEntry(e)?`<span class="badge paid" data-edit-window="${entrySavedMs(e)+60000}">এডিট/ডিলিট ${num(entryEditLeft(e))} সেকেন্ড</span>`
+ :'<span class="badge due">🔒 লক</span>';
 setInterval(()=>{document.querySelectorAll('[data-edit-window]').forEach(el=>{
  const left=Math.max(0,Math.ceil((Number(el.dataset.editWindow)-Date.now())/1000));
- if(left>0){el.textContent='এডিট/ডিলিট আর '+num(left)+' সেকেন্ড';return}
- el.textContent='🔒 ১ মিনিট পার, এডিট/ডিলিট লক';el.className='badge due';delete el.dataset.editWindow;
+ if(left>0){el.textContent='এডিট/ডিলিট '+num(left)+' সেকেন্ড';return}
+ el.textContent='🔒 লক';el.className='badge due';delete el.dataset.editWindow;
  const card=el.closest('.txncard,.txndetail-head,.modal .box')||document;
  card.querySelectorAll('.entry-edit-btn,.entry-del-btn').forEach(b=>{b.disabled=true;b.title='১ মিনিট পার হয়ে গেছে, অ্যাডমিন প্যানেল থেকে ঠিক করো'});});},1000);
 const entryRange=e=>e.isTotalEntry?`${e.dateFrom||e.date} থেকে ${e.dateTo||e.date}`:e.date;
@@ -1164,10 +1168,9 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch
 // quick search + shortcuts
 function openSearch(){
  openModal(`<h2>খুঁজো</h2>
-  <input id="searchQ" placeholder="গ্রাহক, সার্ভিস, নোট, টাকার পরিমাণ..." autocomplete="off">
-  <div id="searchBox" style="margin-top:12px"><div class="empty">অন্তত ২ অক্ষর লিখো</div></div>
-  <p style="color:var(--muted);font-size:13px">Shortcut: <span class="kbd">Ctrl</span>+<span class="kbd">K</span> খুঁজো,
-  <span class="kbd">N</span> নতুন হিসাব</p>`);
+  <input id="searchQ" placeholder="খুঁজো" autocomplete="off">
+  <div id="searchBox" style="margin-top:12px"><div class="empty">২ অক্ষর লিখো</div></div>
+`);
  const inp=$('searchQ');inp.focus();
  let timer;inp.oninput=()=>{clearTimeout(timer);timer=setTimeout(async()=>{
   const q=inp.value.trim();if(q.length<2)return;
@@ -1190,18 +1193,18 @@ document.addEventListener('keydown',e=>{
  if(e.key.toLowerCase()==='n'){e.preventDefault();go('add')}
 });
 const TABS=[
- ['dash','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>','ড্যাশবোর্ড','ক্যাশ, পাওনা আর মোট বিক্রি এক নজরে'],
- ['add','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>','নতুন হিসাব','আয় বা খরচ যোগ করো'],
- ['income','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>','আয়ের হিসাব','সব আয়ের এন্ট্রি'],
- ['expense','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>','খরচের হিসাব','সব খরচের এন্ট্রি'],
- ['due','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h12a2 2 0 012 2v14H7a2 2 0 01-2-2zM9 8h6M9 12h6"/></svg>','বাকির খাতা','গ্রাহকের বাকি ও জমা'],
- ['customers','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 100-8 4 4 0 000 8zM3 21a6 6 0 0112 0M16 4a4 4 0 010 7M18 15a6 6 0 013 6"/></svg>','কাস্টমার','গ্রাহকের প্রোফাইল ও লেজার'],
- ['services','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v13H4zM9 7V4h6v3M4 12h16"/></svg>','সার্ভিস ম্যানেজমেন্ট','রেট, খরচ ও লাভ'],
- ['stock','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/></svg>','স্টক ও ইনভেন্টরি','কাগজ, কালি, টোনার'],
- ['report','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M3 20h18"/></svg>','রিপোর্ট','দিন, সপ্তাহ, মাস, বছর'],
- ['cash','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM12 15a3 3 0 100-6 3 3 0 000 6z"/></svg>','ক্যাশ ম্যানেজমেন্ট','নগদ, bKash, Nagad, ব্যাংক'],
- ['settings','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M14 5v4M4 17h2M10 17h10M10 15v4"/></svg>','সেটিংস','দোকানের তথ্য ও ব্যাকআপ'],
- ['admin','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z"/></svg>','অ্যাডমিন প্যানেল','ইউজার, গরমিল ধরা ও নিয়ন্ত্রণ (শুধু অ্যাডমিন)']];
+ ['dash','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>','ড্যাশবোর্ড'],
+ ['add','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>','নতুন হিসাব'],
+ ['income','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>','আয়ের হিসাব'],
+ ['expense','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>','খরচের হিসাব'],
+ ['due','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h12a2 2 0 012 2v14H7a2 2 0 01-2-2zM9 8h6M9 12h6"/></svg>','বাকির খাতা'],
+ ['customers','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 100-8 4 4 0 000 8zM3 21a6 6 0 0112 0M16 4a4 4 0 010 7M18 15a6 6 0 013 6"/></svg>','কাস্টমার'],
+ ['services','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v13H4zM9 7V4h6v3M4 12h16"/></svg>','সার্ভিস'],
+ ['stock','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/></svg>','স্টক'],
+ ['report','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M3 20h18"/></svg>','রিপোর্ট'],
+ ['cash','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM12 15a3 3 0 100-6 3 3 0 000 6z"/></svg>','ক্যাশ'],
+ ['settings','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M14 5v4M4 17h2M10 17h10M10 15v4"/></svg>','সেটিংস'],
+ ['admin','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z"/></svg>','অ্যাডমিন']];
 function buildNav(){
  const groups=[['প্রধান',['dash','add']],['হিসাব',['income','expense','due','customers']],['ব্যবস্থাপনা',['services','stock','report','cash','settings','admin']]];
  $('sideNav').innerHTML=groups.map(g=>`<div class="navgroup">${g[0]}</div>`+g[1].map(id=>{
@@ -1218,7 +1221,7 @@ function openMore(){
   +'</div><div class="sheet-actions"><button class="btn gray" onclick="closeModal();toggleDark()">ডার্ক মোড</button><button class="btn red" onclick="closeModal();logout()">লগআউট</button></div>');
 }
 function go(tab){currentTab=tab;const t=TABS.find(x=>x[0]===tab);
- $('pageTitle').textContent=t[2];$('pageSub').textContent=t[3];
+ $('pageTitle').textContent=t[2];
  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
  window.scrollTo(0,0);render();
 }
@@ -1233,10 +1236,10 @@ const statCard=(lbl,val,cls='navy')=>`<div class="card"><div class="lbl">${lbl}<
 const statusBadge=e=>{const s=e.paymentStatus||'paid';
  if(e.isOwnerWithdrawal)return '<span class="badge partial">পাওনা</span>';
  if(e.isOwnerRepayment)return '<span class="badge paid">ফেরত জমা</span>';
- return `<span class="badge ${s}">${e.fullyReceived?'সম্পূর্ণ রিসিভ':s==='paid'?'জমা হয়েছে':s==='partial'?'আংশিক':'বাকি'}</span>`};
+ return `<span class="badge ${s}">${e.fullyReceived?'পুরো রিসিভ':s==='paid'?'জমা':s==='partial'?'আংশিক':'বাকি'}</span>`};
 const detailLine=e=>{
- const reason=e.isOwnerWithdrawal?'ব্যবসা থেকে নেওয়া':e.isOwnerRepayment?'ফেরত জমা':e.isCustomerPayment?'বাকি জমা':e.type==='expense'?'খরচের কারণ':'সার্ভিস / আয়ের কারণ';
- return `<span class="detail"><span class="muted">${reason}:</span> <b>${esc(e.category||'—')}</b>${e.note?`<br><span class="muted">বিবরণ:</span> <b>${esc(e.note)}</b>`:''}${e.customerName?`<br><span class="muted">গ্রাহক:</span> ${esc(e.customerName)}${e.customerPhone?' • '+esc(maskPhone(e.customerPhone)):''}`:''}</span>`};
+ const reason=e.isOwnerWithdrawal?'ব্যবসা থেকে নেওয়া':e.isOwnerRepayment?'ফেরত জমা':e.isCustomerPayment?'বাকি জমা':e.type==='expense'?'খরচ':'সার্ভিস';
+ return `<span class="detail"><b>${esc(e.category||'—')}</b>${e.note?`<br><b>${esc(e.note)}</b>`:''}${e.customerName?`<br>${esc(e.customerName)}${e.customerPhone?' • '+esc(maskPhone(e.customerPhone)):''}`:''}</span>`};
 const _entryReg={};
 const entryTypeLabel=e=>e.isOwnerWithdrawal?'টাকা নেওয়া':e.isOwnerRepayment?'ফেরত জমা':e.isCustomerPayment?'বাকি জমা':e.type==='income'?'আয়':'খরচ';
 const entryKind=e=>e.isOwnerWithdrawal?'owner':e.isOwnerRepayment?'ownerin':e.isCustomerPayment?'payment':e.type==='income'?'income':'expense';
@@ -1256,62 +1259,61 @@ function entryCard(e,actions=true){
    <span class="txn-date">${esc(entryRange(e))}</span></div>
   <div class="txn-main">
    <div><div class="txn-service">${esc(e.category||'—')}</div>
-    ${e.note?`<div class="txn-note">বিবরণ: ${esc(e.note)}</div>`:''}
+    ${e.note?`<div class="txn-note">${esc(e.note)}</div>`:''}
     ${e.customerName?`<div class="txn-cust">${esc(e.customerName)}${e.customerPhone?' • '+esc(maskPhone(e.customerPhone)):''}</div>`:''}</div>
    <div class="txn-amt"><b>${entrySign(e)} ${bn(e.amount)}</b>${sub?`<small>${sub}</small>`:''}</div>
   </div>
   <div class="txn-foot">
-   ${fmtSaved(e)?`<span>সেভ: ${fmtSaved(e)}</span>`:''}
+   ${fmtSaved(e)?`<span>${fmtSaved(e)}</span>`:''}
    <span>${esc(e.paymentMethod||'নগদ')}</span>
    ${e.operator?`<span class="who">${esc(e.operator)}</span>`:''}
    ${actions?`<span class="txn-actions" onclick="event.stopPropagation()">
     <button class="btn small ghost" onclick="printReceipt(_entryReg['${e.id}'].e)" title="রসিদ" aria-label="রসিদ"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg></button>
     <button class="btn small ghost entry-edit-btn" ${canEditEntry(e)?'':'disabled title="১ মিনিট পার হয়ে গেছে, অ্যাডমিন প্যানেল থেকে ঠিক করো"'} onclick="editEntry(_entryReg['${e.id}'].e)" aria-label="এডিট"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button>
     <button class="btn small red entry-del-btn" ${canEditEntry(e)?'':'disabled title="১ মিনিট পার হয়ে গেছে, অ্যাডমিন প্যানেল থেকে ঠিক করো"'} onclick="delEntry('${e.id}')" aria-label="মুছো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></span>`:''}
-   ${editWindowHtml(e)}<span class="more">বিস্তারিত ›</span>
+   ${editWindowHtml(e)}<span class="more">›</span>
   </div></article>`;
 }
 const entryTable=(list,actions=true)=>list.length?
  `<div class="txnlist">${list.map(e=>entryCard(e,actions)).join('')}</div>`
- :'<div class="empty">কোনো এন্ট্রি নাই</div>';
+ :'<div class="empty">নাই</div>';
 function openEntryDetail(id){
  const reg=_entryReg[id];if(!reg)return;
  const e=reg.e,actions=reg.actions;
  const paid=e.paidAmount!==undefined?e.paidAmount:e.amount;
  const due=e.dueAmount!==undefined?e.dueAmount:Math.max(0,e.amount-paid);
- const reason=e.isOwnerWithdrawal?'ব্যবসা থেকে নেওয়া':e.isOwnerRepayment?'ফেরত জমা':e.isCustomerPayment?'বাকি জমা':e.type==='expense'?'খরচের কারণ':'সার্ভিস / আয়ের কারণ';
+ const reason=e.isOwnerWithdrawal?'ব্যবসা থেকে নেওয়া':e.isOwnerRepayment?'ফেরত জমা':e.isCustomerPayment?'বাকি জমা':e.type==='expense'?'খরচ':'সার্ভিস';
  const item=(label,val,wide=false)=>val===null||val===undefined||val===''?'':`<div class="ditem${wide?' wide':''}"><span>${label}</span><b>${val}</b></div>`;
  openModal(`
   <div class="txndetail-head ${entryKind(e)}">
-   <div class="txn-top"><span class="typepill">${e.isOwnerWithdrawal?'↑':e.type==='income'?'↓':'↑'} ${entryTypeLabel(e)}</span>${statusBadge(e)}${e.isTotalEntry?'<span class="badge">মোট বিক্রি (একসাথে)</span>':''}</div>
+   <div class="txn-top"><span class="typepill">${e.isOwnerWithdrawal?'↑':e.type==='income'?'↓':'↑'} ${entryTypeLabel(e)}</span>${statusBadge(e)}${e.isTotalEntry?'<span class="badge">মোট বিক্রি</span>':''}</div>
    <div class="big">${entrySign(e)} ${bn(e.amount)}</div>
    <div class="svc">${esc(e.category||'—')}</div>
-   ${e.note?`<div class="note">বিবরণ: ${esc(e.note)}</div>`:''}
+   ${e.note?`<div class="note">${esc(e.note)}</div>`:''}
   </div>
   <div class="dgrid">
    ${item(reason,esc(e.category||'—'))}
    ${item('বিবরণ',e.note?esc(e.note):null,true)}
    ${item('পরিমাণ × রেট',e.quantity?num(e.quantity)+' × '+bn(e.rate):null)}
-   ${item('হিসাবের মোট',e.grossAmount!==undefined&&e.grossAmount!==e.amount?bn(e.grossAmount):null)}
-   ${item('মোট টাকা',bn(e.amount))}
-   ${item(e.isOwnerWithdrawal?'ক্যাশ থেকে গেছে':e.isOwnerRepayment?'ফেরত জমা':'জমা পাওয়া',bn(paid))}
+   ${item('মোট',bn(e.grossAmount!==undefined&&e.grossAmount!==e.amount?e.grossAmount:e.amount))}
+   ${item(e.isOwnerWithdrawal?'ক্যাশ থেকে গেছে':e.isOwnerRepayment?'ফেরত জমা':'জমা',bn(paid))}
    ${item('ছাড়',e.waivedAmount?bn(e.waivedAmount):null)}
    ${item(e.isOwnerWithdrawal?'পাওনা':'বাকি',e.isOwnerRepayment?'পাওনা কমলো '+bn(e.amount):due>0?`<span class="due">${bn(due)}</span>`:'বাকি নাই')}
    ${item(e.isOwnerWithdrawal||e.isOwnerRepayment?'কার নামে':'গ্রাহক',e.customerName?esc(e.customerName):null)}
-   ${item('মোবাইল',e.customerPhone?'📞 '+esc(maskPhone(e.customerPhone))+' <small>(পুরা নম্বর গ্রাহকের খাতায়)</small>':null)}
-   ${item('পেমেন্ট মাধ্যম',esc(e.paymentMethod||'নগদ'))}
-   ${item('অবস্থা',e.isOwnerWithdrawal?'ক্যাশ কমেছে, পাওনা বেড়েছে':e.isOwnerRepayment?'ক্যাশ বেড়েছে, পাওনা কমেছে':e.fullyReceived?'সম্পূর্ণ রিসিভ':(e.paymentStatus==='partial'?'আংশিক জমা':e.paymentStatus==='due'?'পুরো বাকি':'জমা হয়েছে'))}
+   ${item('মোবাইল',e.customerPhone?'📞 '+esc(maskPhone(e.customerPhone)):null)}
+   ${item('মাধ্যম',esc(e.paymentMethod||'নগদ'))}
+   ${item('অবস্থা',e.isOwnerWithdrawal?'পাওনা':e.isOwnerRepayment?'ফেরত জমা':e.fullyReceived?'পুরো রিসিভ':(e.paymentStatus==='partial'?'আংশিক':e.paymentStatus==='due'?'বাকি':'জমা'))}
    ${item('তারিখ',esc(entryRange(e)))}
-   ${item('সেভের সময়',fmtSaved(e)||null)}
-   ${item('হিসাব তুলেছে',e.operator?esc(e.operator):null)}
-   ${item('বদলানো হয়েছে',e.editedCount?num(e.editedCount)+' বার':null)}
-   ${item('লেনদেন নম্বর',e.txnId?esc(e.txnId):null,true)}
+   ${item('সেভ',fmtSaved(e)||null)}
+   ${item('তুলেছে',e.operator?esc(e.operator):null)}
+   ${item('বদল',e.editedCount?num(e.editedCount)+' বার':null)}
+   ${item('নম্বর',e.txnId?esc(e.txnId):null,true)}
   </div><p>${editWindowHtml(e)}</p>
   <div class="txndetail-actions">
-   <button class="btn gray" onclick="printReceipt(_entryReg['${e.id}'].e)">রসিদ প্রিন্ট</button>
-   ${actions?`<button class="btn entry-edit-btn" ${canEditEntry(e)?'':'disabled title="১ মিনিট পার হয়ে গেছে"'} onclick="closeModal();editEntry(_entryReg['${e.id}'].e)">এডিট করো</button>
-   <button class="btn red entry-del-btn" ${canEditEntry(e)?'':'disabled title="১ মিনিট পার হয়ে গেছে"'} onclick="closeModal();delEntry('${e.id}')">মুছে ফেলো</button>`:''}
-   <button class="btn ghost" onclick="closeModal()">বন্ধ করো</button>
+   <button class="btn gray" onclick="printReceipt(_entryReg['${e.id}'].e)">রসিদ</button>
+   ${actions?`<button class="btn entry-edit-btn" ${canEditEntry(e)?'':'disabled title="১ মিনিট পার হয়ে গেছে"'} onclick="closeModal();editEntry(_entryReg['${e.id}'].e)">এডিট</button>
+   <button class="btn red entry-del-btn" ${canEditEntry(e)?'':'disabled title="১ মিনিট পার হয়ে গেছে"'} onclick="closeModal();delEntry('${e.id}')">মুছো</button>`:''}
+   <button class="btn ghost" onclick="closeModal()">বন্ধ</button>
   </div>`);
 }
 function printHtml(html){$('printArea').innerHTML=html;window.print()}
@@ -1321,8 +1323,8 @@ function printReceipt(e){
   ${settings.logo?`<img src="${esc(settings.logo)}" style="max-height:64px">`:''}
   <h2 style="margin:4px 0">${esc(settings.shopName||'দোকান হিসাব')}</h2>
   <div>${esc(settings.address||'')} ${settings.phone?'• '+esc(settings.phone):''}</div><hr>
-  <p style="text-align:left">রসিদ: ${esc(e.txnId||'')}<br>তারিখ: ${entryRange(e)}${fmtSaved(e)?'<br>সেভের সময়: '+fmtSaved(e):''}<br>গ্রাহক: ${esc(e.customerName||'—')}${e.customerPhone?' • '+esc(maskPhone(e.customerPhone)):''}<br>
-  ${e.type==='expense'?'খরচের কারণ':'সার্ভিস / আয়ের কারণ'}: <b>${esc(e.category)}</b><br>${e.note?'বিবরণ: <b>'+esc(e.note)+'</b><br>':''}${e.quantity?'পরিমাণ: '+num(e.quantity)+' × '+bn(e.rate)+'<br>':''}
+  <p style="text-align:left">রসিদ: ${esc(e.txnId||'')}<br>তারিখ: ${entryRange(e)}${fmtSaved(e)?'<br>'+fmtSaved(e):''}<br>গ্রাহক: ${esc(e.customerName||'—')}${e.customerPhone?' • '+esc(maskPhone(e.customerPhone)):''}<br>
+  <b>${esc(e.category)}</b><br>${e.note?'<b>'+esc(e.note)+'</b><br>':''}${e.quantity?'পরিমাণ: '+num(e.quantity)+' × '+bn(e.rate)+'<br>':''}
   মাধ্যম: ${esc(e.paymentMethod||'নগদ')}</p><hr>
   <h3>মোট: ${bn(e.grossAmount??e.amount)} &nbsp; জমা: ${bn(paid)}${e.waivedAmount?' &nbsp; ছাড়: '+bn(e.waivedAmount):''} &nbsp; বাকি: ${bn(e.dueAmount!==undefined?e.dueAmount:e.amount-paid)}</h3>
   <p>ধন্যবাদ! আবার আসবেন </p></div>`);
@@ -1352,7 +1354,7 @@ function editEntry(e){if(!canEditEntry(e))return alert('🔒 ১ মিনিট
  toggleCustomerFields();
  if($('fFrom'))$('fFrom').value=e.dateFrom||e.date;if($('fTo'))$('fTo').value=e.dateTo||e.date;toggleTotalFields();
  $('fMethod').value=e.paymentMethod||'নগদ';syncMethodChips();
- $('formTitle').textContent='এন্ট্রি ঠিক করো';$('saveBtn').textContent='আপডেট করো';
+ $('pageTitle').textContent='এন্ট্রি ঠিক করো';$('saveBtn').textContent='আপডেট করো';
  $('cancelEdit').classList.remove('hidden');updateDuePreview();
 },60)}
 </script>
@@ -1364,13 +1366,11 @@ function userAccountsHtml(accounts){
  const total=accounts.reduce((t,a)=>t+(Number(a.dueAmount)||0),0);
  return `<section class="user-acct">
   <div class="user-acct-head"><h2>আমাদের হিসাব</h2><small>মোট পাওনা ${bn(total)}</small></div>
-  <p style="color:var(--muted);margin:-4px 2px 12px">Login user দের আলাদা পাওনা account, গ্রাহকের বাকির সাথে মিশবে না। যে টাকা নিবে পাওনা তার নামেই উঠবে।</p>
   <div class="user-acct-grid">${accounts.map(a=>`<article class="user-acct-card">
    <div class="uname">${a.customerId?`<button class="link" style="font-size:inherit;font-weight:800" onclick="openCustomerPage('${a.customerId}')" title="খাতা খোলো">${esc(a.name)} ›</button>`:esc(a.name)}</div>
-   <div class="usub"><span class="badge partial">Login user account</span></div>
-   <div class="ulbl">ব্যবসার কাছে পাওনা</div>
+   <div class="ulbl">পাওনা</div>
    <div class="ubal${a.dueAmount>0?'':' zero'}">${bn(a.dueAmount||0)}</div>
-   <div class="usub">মোট নিয়েছে ${bn(a.personWithdrawn||0)} • ফেরত দিয়েছে ${bn(a.personRepaid||0)}</div>
+   <div class="usub">নিয়েছে ${bn(a.personWithdrawn||0)} • ফেরত ${bn(a.personRepaid||0)}</div>
    ${isAdminUser()?`<div class="user-acct-btns">
     <button type="button" class="btn" onclick="openPersonMoney('withdraw','${esc(a.username)}')">টাকা নিলাম</button>
     <button type="button" class="btn gray" ${a.dueAmount>0?'':'disabled'} onclick="openPersonMoney('repay','${esc(a.username)}')">ফেরত জমা</button>
@@ -1387,33 +1387,31 @@ async function openPersonMoney(mode,username){
  const cur=(currentUser&&currentUser.username||'').toLowerCase();
  const def=people.find(a=>a.username===username)||people.find(a=>a.username===cur)||people[0];
  openModal(`<h2>${isW?'ব্যবসা থেকে টাকা নিলাম':'ব্যবসায় ফেরত জমা'}</h2>
- <p style="color:var(--muted)">${isW
-   ?'কে টাকা নিলো তার নাম বেছে নাও। ক্যাশ থেকে টাকা কমবে, পাওনা ওই নামেই উঠবে। বিক্রি/খরচ হবে না।'
-   :'কে ফেরত দিলো তার নাম বেছে নাও। ক্যাশে টাকা বাড়বে, ওই নামের পাওনা কমবে।'}</p>
  <form class="grid" id="personMoneyForm">
-  <div><label>${isW?'কে টাকা নিলো *':'কে ফেরত দিলো *'}</label>
+  <div><label>${isW?'কে নিলো *':'কে ফেরত দিলো *'}</label>
    <select id="pmUser">${people.map(a=>`<option value="${esc(a.username)}" data-hint="পাওনা ${bn(a.dueAmount||0)}" ${a.username===def.username?'selected':''}>${esc(a.name)}</option>`).join('')}</select>
    <small id="pmDue" style="color:var(--muted)"></small></div>
-  <div><label>${isW?'কয় টাকা নিলো (৳) *':'কয় টাকা ফেরত দিলো (৳) *'}</label>
+  <div><label>টাকা (৳) *</label>
    <input id="pmAmt" type="number" min="0.01" step="any" required inputmode="decimal"></div>
   <div><label>মাধ্যম</label><select id="pmMethod">${meta.paymentMethods.map(m=>`<option>${esc(m)}</option>`).join('')}</select></div>
   <div><label>তারিখ</label><input id="pmDate" type="date" value="${today()}"></div>
-  <div class="full-field"><label>বিবরণ / নোট</label>
-   <textarea id="pmNote" class="desc-big" rows="3" placeholder="${isW?'কিসের জন্য নিলো, বিবরণ লিখো':'ফেরতের বিবরণ লিখো'}"></textarea></div>
+  <div class="full-field"><label>বিবরণ</label>
+   <textarea id="pmNote" class="desc-big" rows="3" ></textarea></div>
   <div class="due-preview is-baki" id="pmPreview"></div>
-  <div style="align-self:end"><button class="btn" id="pmSave">${isW?'নেওয়া সেভ করো':'ফেরত সেভ করো'}</button>
+  <div style="align-self:end"><button class="btn" id="pmSave">সেভ করো</button>
   <button class="btn gray" type="button" onclick="closeModal()">বাতিল</button></div>
  </form>`);
  const upd=()=>{
   const a=people.find(x=>x.username===$('pmUser').value)||def;
   const amt=Number($('pmAmt').value)||0;
-  $('pmDue').textContent=a.name+' এর বর্তমান পাওনা '+bn(a.dueAmount||0);
+  $('pmDue').textContent='পাওনা '+bn(a.dueAmount||0);
+  $('pmPreview').classList.toggle('hidden',!(amt>0));
   $('pmPreview').innerHTML=amt>0?(isW
-   ?`<b>Preview:</b> ক্যাশ কমবে <b>${bn(amt)}</b>, <b>${esc(a.name)}</b> এর নামে পাওনা বাড়বে <b>${bn(amt)}</b>।<br>সব মিলিয়ে মোট টাকা একই থাকবে।`
+   ?`ক্যাশ −<b>${bn(amt)}</b> • <b>${esc(a.name)}</b> পাওনা +<b>${bn(amt)}</b>`
    :(amt>(a.dueAmount||0)
-     ?`<b>Preview:</b> ${esc(a.name)} এর পাওনা মাত্র <b>${bn(a.dueAmount||0)}</b>, এর বেশি ফেরত দেওয়া যাবে না।`
-     :`<b>Preview:</b> ক্যাশ বাড়বে <b>${bn(amt)}</b>, <b>${esc(a.name)}</b> এর পাওনা কমে হবে <b>${bn((a.dueAmount||0)-amt)}</b>।`))
-   :(isW?'পরিমাণ দিলে preview দেখা যাবে, কার নামে কত পাওনা উঠবে।':'পরিমাণ দিলে preview দেখা যাবে, কার পাওনা কত কমবে।');
+     ?`পাওনা <b>${bn(a.dueAmount||0)}</b>, বেশি ফেরত হবে না`
+     :`ক্যাশ +<b>${bn(amt)}</b> • <b>${esc(a.name)}</b> পাওনা <b>${bn((a.dueAmount||0)-amt)}</b>`))
+   :'';
  };
  $('pmUser').onchange=upd;$('pmAmt').oninput=upd;upd();
  setTimeout(()=>$('pmAmt')&&$('pmAmt').focus(),60);
@@ -1441,11 +1439,11 @@ function openPersonEntryEdit(e){
   <div><label>পরিমাণ (৳) *</label><input id="peAmt" type="number" min="0.01" step="any" required value="${e.amount}"></div>
   <div><label>মাধ্যম</label><select id="peMethod">${meta.paymentMethods.map(m=>`<option ${m===(e.paymentMethod||'নগদ')?'selected':''}>${esc(m)}</option>`).join('')}</select></div>
   <div><label>তারিখ</label><input id="peDate" type="date" value="${esc(e.date)}"></div>
-  <div class="full-field"><label>বিবরণ / নোট</label><textarea id="peNote" class="desc-big" rows="3">${esc(e.note||'')}</textarea></div>
+  <div class="full-field"><label>বিবরণ</label><textarea id="peNote" class="desc-big" rows="3">${esc(e.note||'')}</textarea></div>
   <div style="align-self:end"><button class="btn">আপডেট করো</button>
   <button class="btn gray" type="button" onclick="closeModal()">বাতিল</button></div>
  </form>
- <p style="color:var(--muted)">পরিমাণ বদলালে ক্যাশ আর ${esc(e.personName||e.customerName||'')} এর পাওনা দুইটাই নিজে ঠিক হয়ে যাবে।</p>`);
+`);
  $('personEditForm').onsubmit=async ev=>{ev.preventDefault();
   try{await api('/api/entries/'+e.id,{method:'PUT',body:JSON.stringify({
    amount:$('peAmt').value,paymentMethod:$('peMethod').value,date:$('peDate').value,note:$('peNote').value})});
@@ -1567,19 +1565,18 @@ window.addEventListener('resize',()=>{recentSetHeight()});
 function openAllHisab(){
  const x=window._dashAll;if(!x)return;
  const item=(cls,lbl,val,sub,valCls)=>`<div class="allhisab-item ${cls}"><div class="lbl">${lbl}</div><div class="val${valCls?' '+valCls:''}">${bn(val)}</div>${sub?`<div class="sub">${sub}</div>`:''}</div>`;
- openModal(`<div class="allhisab-head"><h2>সব হিসাব</h2><p>শুরু থেকে এখন পর্যন্ত সব মিলিয়ে</p></div>
- <div class="allhisab-sec">সব সময়ের হিসাব<small>শুরু থেকে এখন পর্যন্ত</small></div>
+ openModal(`<div class="allhisab-head"><h2>সব হিসাব</h2></div>
  <div class="allhisab-grid">
-  ${item('total','সব মিলিয়ে মোট টাকা',x.grandTotal,x.totalDue>0?`ক্যাশ ${bn(x.cashInHand)} + পাওনা ${bn(x.totalDue)}`:'শুধু ক্যাশ, কারো বাকি নাই')}
-  ${item('cash','ক্যাশে এখন আছে',x.cashInHand,'খরচ বাদ দিয়ে',x.cashInHand<0?'red':'green')}
-  ${x.totalDue>0?item('due','মোট পাওনা',x.totalDue,num(x.dueCount)+' জনের কাছে পাওনা','amber'):''}
-  ${x.withdrawalOutstanding>0?item('owner','নেওয়া টাকার পাওনা',x.withdrawalOutstanding,'login user দের নামে','amber'):''}
-  ${item('sales','মোট বিক্রি হয়েছে',x.totalSales,'')}
-  ${item('received','হাতে পেয়েছি',x.cashReceived,'বাকি আদায়সহ','green')}
-  ${item('expense','মোট খরচ',x.totalExpense,'সব খরচ মিলিয়ে','red')}
-  ${item('profit',x.totalProfit<0?'মোট ক্ষতি':'মোট লাভ',Math.abs(x.totalProfit),'বিক্রি থেকে খরচ বাদে',x.totalProfit<0?'red':'green')}
+  ${item('total','সব মিলিয়ে মোট টাকা',x.grandTotal,x.totalDue>0?`ক্যাশ ${bn(x.cashInHand)} + পাওনা ${bn(x.totalDue)}`:'')}
+  ${item('cash','ক্যাশে এখন আছে',x.cashInHand,'',x.cashInHand<0?'red':'green')}
+  ${x.totalDue>0?item('due','মোট পাওনা',x.totalDue,num(x.dueCount)+' জনের কাছে','amber'):''}
+  ${x.withdrawalOutstanding>0?item('owner','নেওয়া টাকার পাওনা',x.withdrawalOutstanding,'','amber'):''}
+  ${item('sales','মোট বিক্রি',x.totalSales,'')}
+  ${item('received','হাতে পেয়েছি',x.cashReceived,'','green')}
+  ${item('expense','মোট খরচ',x.totalExpense,'','red')}
+  ${item('profit',x.totalProfit<0?'মোট ক্ষতি':'মোট লাভ',Math.abs(x.totalProfit),'',x.totalProfit<0?'red':'green')}
  </div>
- <button type="button" class="btn gray allhisab-close" onclick="closeModal()">বন্ধ করো</button>`);
+ <button type="button" class="btn gray allhisab-close" onclick="closeModal()">বন্ধ</button>`);
 }
 const BN_DAYS=['রবিবার','সোমবার','মঙ্গলবার','বুধবার','বৃহস্পতিবার','শুক্রবার','শনিবার'];
 const BN_MONTHS=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
@@ -1619,11 +1616,11 @@ function daySlideHtml(day,totalDue){
   <div class="dash-breakdown">
    <div class="dash-item sales"><div class="lbl">বিক্রয় হয়েছে</div><div class="val">${bn(day.sales)}</div></div>
    <div class="dash-item received"><div class="lbl">হাতে পেয়েছি</div><div class="val green">${bn(day.collected)}</div><div class="received-split"><div class="received-part"><div class="part-lbl">বিক্রি থেকে জমা</div><div class="part-val">${bn(salesCollected)}</div></div><div class="received-plus" aria-hidden="true">+</div><div class="received-part"><div class="part-lbl">বাকি আদায়</div><div class="part-val">${bn(bakiCollected)}</div></div></div></div>
-   <div class="dash-item baki"><div class="lbl">${bakiLabel}</div><div class="val amber">${bn(bakiGeche)}</div><div class="sub">${bakiGeche>0?'ওই দিনের বিক্রির বাকি অংশ':'ওই দিনে কোনো বাকি যায় নাই'}</div></div>
-   <div class="dash-item expense"><div class="lbl">মোট খরচ</div><div class="val red">${bn(day.expense)}</div><div class="sub">ওই দিনের সব খরচ</div></div>
-   ${day.personWithdrawn>0?`<div class="dash-item owner"><div class="lbl">ব্যবসা থেকে নেওয়া</div><div class="val">${bn(day.personWithdrawn)}</div><div class="sub">ক্যাশ কমেছে, পাওনা বেড়েছে</div></div>`:''}
-   ${day.personRepaid>0?`<div class="dash-item ownerin"><div class="lbl">ফেরত জমা</div><div class="val green">${bn(day.personRepaid)}</div><div class="sub">ক্যাশ বেড়েছে, পাওনা কমেছে</div></div>`:''}
-   <div class="dash-item profit"><div class="lbl">${profit<0?'ক্ষতি':'লাভ'}</div><div class="val ${profit<0?'red':'green'}">${bn(Math.abs(profit))}</div><div class="sub">বিক্রি থেকে খরচ বাদে</div></div>
+   <div class="dash-item baki"><div class="lbl">${bakiLabel}</div><div class="val amber">${bn(bakiGeche)}</div></div>
+   <div class="dash-item expense"><div class="lbl">মোট খরচ</div><div class="val red">${bn(day.expense)}</div></div>
+   ${day.personWithdrawn>0?`<div class="dash-item owner"><div class="lbl">ব্যবসা থেকে নেওয়া</div><div class="val">${bn(day.personWithdrawn)}</div></div>`:''}
+   ${day.personRepaid>0?`<div class="dash-item ownerin"><div class="lbl">ফেরত জমা</div><div class="val green">${bn(day.personRepaid)}</div></div>`:''}
+   <div class="dash-item profit"><div class="lbl">${profit<0?'ক্ষতি':'লাভ'}</div><div class="val ${profit<0?'red':'green'}">${bn(Math.abs(profit))}</div></div>
    <div class="dash-item cashleft"><div class="lbl">${cashLabel}</div><div class="val ${cashLeft<0?'red':'green'}">${bn(cashLeft)}</div><div class="cash-eq">হাতে পেয়েছি <b>${bn(collected)}</b> − ${expenseLabel} <b>${bn(expensePaid)}</b> − নেওয়া <b>${bn(withdrawn)}</b> + ফেরত <b>${bn(repaid)}</b></div></div>
   </div>
  </div>`;
@@ -1680,10 +1677,10 @@ async function vDash(){
   withdrawalOutstanding:x.withdrawalOutstanding||0,
   totalSales:x.totalSales,cashReceived:x.cashReceived,bakiGeche:x.bakiGeche,totalExpense,totalProfit};
  $('view').innerHTML=`
- <div class="dash-hero"><div class="lbl">সব মিলিয়ে মোট টাকা</div><div class="val">${bn(grandTotal)}</div><div class="sub">${x.totalDue>0?`ক্যাশ ${bn(x.cashInHand)} + পাওনা ${bn(x.totalDue)}`:'শুধু ক্যাশ, কারো বাকি নাই'}</div></div>
+ <div class="dash-hero"><div class="lbl">সব মিলিয়ে মোট টাকা</div><div class="val">${bn(grandTotal)}</div>${x.totalDue>0?`<div class="sub">ক্যাশ ${bn(x.cashInHand)} + পাওনা ${bn(x.totalDue)}</div>`:''}</div>
  <div class="dash-top${x.totalDue>0?'':' single'}">
-  <div class="dash-mini cash"><div class="lbl">ক্যাশে এখন আছে</div><div class="val${x.cashInHand<0?' red':''}">${bn(x.cashInHand)}</div><div class="sub">খরচ বাদ দিয়ে</div></div>
-  ${x.totalDue>0?`<div class="dash-mini due"><div class="lbl">মোট পাওনা</div><div class="val">${bn(x.totalDue)}</div><div class="sub">${num(x.dueCount)} জনের কাছে${x.withdrawalOutstanding>0?' • নেওয়া টাকা '+bn(x.withdrawalOutstanding):''}</div></div>`:''}
+  <div class="dash-mini cash"><div class="lbl">ক্যাশে এখন আছে</div><div class="val${x.cashInHand<0?' red':''}">${bn(x.cashInHand)}</div></div>
+  ${x.totalDue>0?`<div class="dash-mini due"><div class="lbl">মোট পাওনা</div><div class="val">${bn(x.totalDue)}</div><div class="sub">${num(x.dueCount)} জনের কাছে${x.withdrawalOutstanding>0?' • নেওয়া '+bn(x.withdrawalOutstanding):''}</div></div>`:''}
  </div>
  <section class="dash-total">
   <div class="dash-total-head"><h2>দিনের হিসাব</h2><button type="button" class="dash-all-btn" onclick="openAllHisab()">সব হিসাব <span aria-hidden="true">›</span></button></div>
@@ -1741,7 +1738,7 @@ function fillCats(extra){
 }
 function renderSvcChips(cats){
  const box=$('svcChips');if(!box)return;
- const lbl=$('svcLabel');if(lbl)lbl.textContent=$('fType').value==='income'?'সার্ভিস বেছে নাও':'কি জন্য খরচ হইলো';
+ const lbl=$('svcLabel');if(lbl)lbl.textContent=$('fType').value==='income'?'সার্ভিস':'খরচের ধরন';
  box.innerHTML=cats.map(c=>{const p=prices.find(x=>x.service===c);
   return `<button type="button" class="chip${c===TOTAL_CAT?' total':''}" data-cat="${esc(c)}" onclick="pickSvc(this.dataset.cat)">${esc(c)}${p?'<small>'+bn(p.rate)+' / '+esc(p.unit||'টা')+'</small>':''}</button>`}).join('');
  syncSvcChips();
@@ -1755,7 +1752,7 @@ function toggleCustomerFields(){const sel=$('fCustSel');if(!sel)return;
  const isNew=sel.value==='__new__';
  if($('newCustBox'))$('newCustBox').classList.toggle('hidden',!isNew);
  const c=(window._entryCusts||[]).find(x=>x.id===sel.value);
- if($('custInfo'))$('custInfo').textContent=c?((c.phone?'মোবাইল: '+maskPhone(c.phone):'মোবাইল নম্বর নাই')+(c.dueAmount>0?' • আগের বাকি '+bn(c.dueAmount):' • আগের বাকি নাই')):isNew?'নাম আর মোবাইল দিলে গ্রাহকের তালিকায় সেভ হয়ে থাকবে':'';
+ if($('custInfo'))$('custInfo').textContent=c?([maskPhone(c.phone),c.dueAmount>0?'আগের বাকি '+bn(c.dueAmount):''].filter(Boolean).join(' • ')):'';
  const box=$('bakiCustBox');
  if(isNew&&box&&!box.classList.contains('hidden'))setTimeout(()=>$('fCust')&&$('fCust').focus(),30);
  if($('duePreview'))updateDuePreview();}
@@ -1791,11 +1788,10 @@ function toggleTotalFields(){syncSvcChips();
  document.querySelectorAll('.notTotal').forEach(el=>el.classList.toggle('hidden',!!isTotal));
  if($('paidBox'))$('paidBox').classList.toggle('hidden',!!isExpense||!!isTotal);
  document.querySelectorAll('.expenseOnly').forEach(el=>el.classList.toggle('hidden',!isExpense));
- if($('amtLabel'))$('amtLabel').textContent=isExpense?'কয় টাকা খরচ হইলো (৳) *':'মোট পরিমাণ (৳) *';
- if($('noteLabel'))$('noteLabel').textContent=isExpense?'খরচের বিবরণ (কিসের জন্য খরচ)':'বিবরণ (কিসের জন্য আয়)';
- if($('fNote'))$('fNote').placeholder=isExpense?'যেমন: A4 কাগজ ১ রিম, দোকান থেকে কেনা':'যেমন: NID ফটোকপি ৪০ পৃষ্ঠা';
- if($('methodLabel'))$('methodLabel').textContent=isExpense?'কিভাবে দিলা':'পেমেন্ট মাধ্যম';
- if($('formTitle')&&!editId)$('formTitle').textContent=isExpense?'+ নতুন খরচ':'+ নতুন আয় / খরচ';
+ if($('amtLabel'))$('amtLabel').textContent=isExpense?'খরচ (৳) *':'মোট (৳) *';
+ if($('noteLabel'))$('noteLabel').textContent='বিবরণ';
+ if($('fNote'))$('fNote').placeholder='';
+ if($('methodLabel'))$('methodLabel').textContent='মাধ্যম';
  const showFull=$('fType')&&$('fType').value==='income'&&!isTotal;
  if(!showFull&&$('fFull'))$('fFull').checked=false;
  if(isTotal){const a=$('fAmt').value;if(a)$('fPaid').value=a;}
@@ -1817,53 +1813,52 @@ function updateDuePreview(){syncBakiBox();
  const isItemIncome=$('fType')&&$('fType').value==='income'&&$('fCat')&&$('fCat').value!==TOTAL_CAT;
  if(!isItemIncome||!(a>0)||Math.abs(diff)<0.005){el.className='due-preview hidden';el.innerHTML='';return}
  if(diff<0){el.className='due-preview is-error';
-  el.innerHTML=`<b>Preview:</b> মোট ${bn(a)} − জমা ${bn(p)} = জমা <b>${bn(-diff)} বেশি</b><br>জমা মোটের বেশি হতে পারবে না, জমার টাকাটা ঠিক করো।`;return}
+  el.innerHTML=`মোট ${bn(a)} − জমা ${bn(p)} = জমা <b>${bn(-diff)} বেশি</b>`;return}
  const full=$('fFull')&&$('fFull').checked;
  if(full){el.className='due-preview is-full';
-  el.innerHTML=`<b>Preview:</b> মোট ${bn(a)} − জমা ${bn(p)} = ছাড় <b>${bn(diff)}</b><br>সম্পূর্ণ টাকা রিসিভ, কারো নামে বাকি উঠবে না। বিক্রি/জমা গোনা হবে ${bn(p)}।`;return}
+  el.innerHTML=`মোট ${bn(a)} − জমা ${bn(p)} = ছাড় <b>${bn(diff)}</b>`;return}
  const name=selectedEntryCustomerName();
  el.className='due-preview is-baki';
- el.innerHTML=`<b>Preview:</b> মোট ${bn(a)} − জমা ${bn(p)} = বাকি <b>${bn(diff)}</b><br>`
-  +(name?`<b>${esc(name)}</b> এর নামে বাকি উঠবে <b>${bn(diff)}</b>`
-        :`গ্রাহক বেছে নাও, তার নামে বাকি উঠবে <b>${bn(diff)}</b>`)}
+ el.innerHTML=`মোট ${bn(a)} − জমা ${bn(p)} = বাকি <b>${bn(diff)}</b>`
+  +(name?` • <b>${esc(name)}</b>`:'')}
 async function vAdd(){
  prices=await api('/api/prices');
  const custs=(await api('/api/customers').catch(()=>[])).filter(c=>!c.isWithdrawalKhata);window._entryCusts=custs;
  $('view').innerHTML=`
- <section><h2 id="formTitle">+ নতুন আয় / খরচ</h2>
+ <section class="entry-section">
  <form class="grid" id="entryForm">
-  <div style="grid-column:1/-1"><label>ধরন</label><select id="fType"><option value="income">আয়</option><option value="expense">খরচ</option></select></div>
-  <div class="full-field"><label id="svcLabel">সার্ভিস বেছে নাও</label><input type="hidden" id="fCat">
+  <div style="grid-column:1/-1"><select id="fType" aria-label="ধরন"><option value="income">আয়</option><option value="expense">খরচ</option></select></div>
+  <div class="full-field"><label id="svcLabel">সার্ভিস</label><input type="hidden" id="fCat">
    <div class="svcchips" id="svcChips"></div></div>
-  <div class="itemOnly"><label>পরিমাণ (কয়টা/পৃষ্ঠা)</label><input id="fQty" type="number" min="0" step="any" placeholder="যেমন ২০"></div>
-  <div class="itemOnly"><label>একক দাম (৳)</label><input id="fRate" type="number" min="0" step="any"></div>
-  <div class="totalOnly hidden"><label>কোন তারিখ থেকে *</label><input id="fFrom" type="date" value="${today()}"></div>
-  <div class="totalOnly hidden"><label>কোন তারিখ পর্যন্ত *</label><input id="fTo" type="date" value="${today()}"></div>
-  <div><label id="amtLabel">মোট পরিমাণ (৳) *</label><input id="fAmt" type="number" min="0.01" step="any" required></div>
-  <div id="paidBox"><label>জমা পাওয়া (৳)</label><input id="fPaid" type="number" min="0" step="any"></div>
-  <div class="full-field"><label id="methodLabel">পেমেন্ট মাধ্যম</label><input type="hidden" id="fMethod" value="${esc(meta.paymentMethods[0]||'নগদ')}">
+  <div class="itemOnly"><label>পরিমাণ</label><input id="fQty" type="number" min="0" step="any"></div>
+  <div class="itemOnly"><label>দাম (৳)</label><input id="fRate" type="number" min="0" step="any"></div>
+  <div class="totalOnly hidden"><label>থেকে *</label><input id="fFrom" type="date" value="${today()}"></div>
+  <div class="totalOnly hidden"><label>পর্যন্ত *</label><input id="fTo" type="date" value="${today()}"></div>
+  <div><label id="amtLabel">মোট (৳) *</label><input id="fAmt" type="number" min="0.01" step="any" required></div>
+  <div id="paidBox"><label>জমা (৳)</label><input id="fPaid" type="number" min="0" step="any"></div>
+  <div class="full-field"><label id="methodLabel">মাধ্যম</label><input type="hidden" id="fMethod" value="${esc(meta.paymentMethods[0]||'নগদ')}">
    <div class="methodchips" id="methodChips"></div></div>
-  <div class="notTotal"><label>তারিখ</label><input id="fDate" type="date" required value="${today()}"><small class="expenseOnly hidden" style="color:var(--muted)">সময় সেভ করার সময় automatic উঠে যাবে</small></div>
-  <div><label>হিসাব উঠবে যার নামে</label>
+  <div class="notTotal"><label>তারিখ</label><input id="fDate" type="date" required value="${today()}"></div>
+  <div><label>নামে উঠবে</label>
    <input value="${esc(currentUser?currentUser.name:'')}" readonly tabindex="-1"
     style="background:var(--primary-soft);font-weight:600"></div>
   <div class="full-field tickrow hidden" id="tickRow">
    <label class="checkline baki-check" id="bakiBox"><input type="checkbox" id="fBaki">
     <span>বাকি থাকবে</span></label>
    <label class="checkline" id="fullBox"><input type="checkbox" id="fFull">
-    <span>সম্পূর্ণ টাকা রিসিভ</span></label></div>
-  <div class="baki-cust-box hidden" id="bakiCustBox"><label>বাকির গ্রাহক</label><select id="fCustSel">
-    <option value="">গ্রাহক নাই / নাম ছাড়া</option>
+    <span>পুরো রিসিভ</span></label></div>
+  <div class="baki-cust-box hidden" id="bakiCustBox"><label>গ্রাহক</label><select id="fCustSel">
+    <option value="">গ্রাহক নাই</option>
     <option value="__new__">+ নতুন গ্রাহক</option>
     ${custs.map(c=>`<option value="${esc(c.id)}" data-hint="${esc([maskPhone(c.phone)||'',c.dueAmount>0?'বাকি '+bn(c.dueAmount):''].filter(Boolean).join(' • '))}">${esc(c.name)}</option>`).join('')}
    </select><div class="custinfo" id="custInfo"></div>
    <div class="newcust hidden" id="newCustBox">
-    <input id="fCust" placeholder="নতুন গ্রাহকের নাম *">
-    <input id="fCustPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="মোবাইল নম্বর (01XXXXXXXXX)">
+    <input id="fCust" placeholder="নাম *">
+    <input id="fCustPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="মোবাইল">
    </div></div>
   <div class="due-preview hidden" id="duePreview"></div>
-  <div class="full-field"><label id="noteLabel">বিবরণ (কিসের জন্য আয়)</label>
-   <textarea id="fNote" class="note-big desc-big" rows="4" placeholder="যেমন: NID ফটোকপি ৪০ পৃষ্ঠা"></textarea></div>
+  <div class="full-field"><label id="noteLabel">বিবরণ</label>
+   <textarea id="fNote" class="note-big desc-big" rows="4"></textarea></div>
   <div class="full-field save-row"><button class="btn" id="saveBtn">সেভ করো</button>
    <button class="btn gray hidden" type="button" id="cancelEdit" onclick="editId=null;if(window._editReturn==='admin'){window._editReturn='';window._adminTab='entries';go('admin')}else render()">বাতিল</button></div>
  </form></section>
@@ -1915,21 +1910,20 @@ async function vAdd(){
 async function loadRecurring(){
  const box=$('recurringBox');if(!box)return;
  try{const list=await api('/api/recurring');
-  box.innerHTML=`<p style="color:var(--muted)">প্রতি মাসের নির্দিষ্ট খরচ (ভাড়া, ইন্টারনেট ইত্যাদি) এখানে রাখো, এক ক্লিকে এই মাসের খরচ তৈরি হবে।</p>
-  <form class="grid" id="recForm">
-   <div><label>কি জন্য খরচ *</label><input id="rCat" required placeholder="যেমন: দোকান ভাড়া"></div>
-   <div class="full-field"><label>বিবরণ</label><textarea id="rDesc" class="desc-big" rows="3" placeholder="যেমন: জানুয়ারি মাসের ভাড়া"></textarea></div>
-   <div><label>কয় টাকা (৳) *</label><input id="rAmt" type="number" min="0.01" step="any" required></div>
-   <div><label>মাসের কত তারিখে</label><input id="rDay" type="number" min="1" max="28" value="1"></div>
+  box.innerHTML=`<form class="grid" id="recForm">
+   <div><label>খরচ *</label><input id="rCat" required></div>
+   <div class="full-field"><label>বিবরণ</label><textarea id="rDesc" class="desc-big" rows="3"></textarea></div>
+   <div><label>টাকা (৳) *</label><input id="rAmt" type="number" min="0.01" step="any" required></div>
+   <div><label>তারিখ</label><input id="rDay" type="number" min="1" max="28" value="1"></div>
    <div><label>মাধ্যম</label><select id="rMethod">${meta.paymentMethods.map(m=>`<option>${esc(m)}</option>`).join('')}</select></div>
-   <div style="align-self:end"><button class="btn">+ নিয়মিত খরচ যোগ</button></div>
+   <div style="align-self:end"><button class="btn">যোগ করো</button></div>
   </form>
-  <div style="margin:12px 0"><button class="btn greenb" type="button" onclick="genRecurring()">এই মাসের নিয়মিত খরচ তৈরি করো</button></div>
+  <div style="margin:12px 0"><button class="btn greenb" type="button" onclick="genRecurring()">এই মাসের খরচ বানাও</button></div>
   ${list.length?`<div class="tblwrap"><table><thead><tr><th>কি জন্য</th><th>বিবরণ</th><th>টাকা</th><th>তারিখ</th><th>মাধ্যম</th><th></th></tr></thead>
   <tbody>${list.map(r=>`<tr><td><b>${esc(r.category)}</b></td><td>${esc(r.description||'—')}</td><td><b>${bn(r.amount)}</b></td>
-   <td>প্রতি মাসের ${num(r.dayOfMonth||1)} তারিখ</td><td>${esc(r.paymentMethod||'নগদ')}</td>
+   <td>${num(r.dayOfMonth||1)} তারিখ</td><td>${esc(r.paymentMethod||'নগদ')}</td>
    <td><button class="btn small red" onclick="delRecurring('${r.id}')">মুছো</button></td></tr>`).join('')}</tbody></table></div>`
-  :'<div class="empty">নিয়মিত খরচ নাই, উপরে যোগ করো</div>'}`;
+  :'<div class="empty">নাই</div>'}`;
   $('recForm').onsubmit=async e=>{e.preventDefault();
    try{await api('/api/recurring',{method:'POST',body:JSON.stringify({category:$('rCat').value,description:$('rDesc').value,amount:$('rAmt').value,dayOfMonth:$('rDay').value,paymentMethod:$('rMethod').value})});
    toast('নিয়মিত খরচ যোগ হয়েছে');loadRecurring()}catch(err){alert(err.message)}};
@@ -1943,20 +1937,20 @@ async function delRecurring(id){if(!confirm('মুছে ফেলবা?'))ret
 <script>
 async function vList(type){
  [prices,meta]=await Promise.all([api('/api/prices').catch(()=>prices),api('/api/meta').catch(()=>meta)]);
- $('view').innerHTML=`<section><h2>${type==='income'?'আয়ের হিসাব':'খরচের হিসাব'}</h2>
+ $('view').innerHTML=`<section>
  <div class="row">
-  <div><label>খুঁজো</label><input id="q" placeholder="নাম, নোট, ক্যাটাগরি..."></div>
+  <div><label>খুঁজো</label><input id="q"></div>
   <div><label>থেকে</label><input id="from" type="date"></div>
   <div><label>পর্যন্ত</label><input id="to" type="date"></div>
   <div><label>ক্যাটাগরি</label><select id="catF"><option value="">সব</option>
    ${(type==='income'?meta.incomeCats:meta.expenseCats).map(c=>`<option>${c}</option>`).join('')}</select></div>
-  <div><label>অবস্থা</label><select id="statusF"><option value="">সব</option><option value="paid">জমা হয়েছে</option>
+  <div><label>অবস্থা</label><select id="statusF"><option value="">সব</option><option value="paid">জমা</option>
    <option value="partial">আংশিক</option><option value="due">বাকি</option></select></div>
   <div><label>মাধ্যম</label><select id="methodF"><option value="">সব</option>${meta.paymentMethods.map(m=>`<option>${m}</option>`).join('')}</select></div>
   <div><button class="btn" onclick="loadList('${type}')">দেখাও</button></div>
   <div><button class="btn gray" onclick="exportCsv()">CSV</button></div>
  </div><div id="listBox" style="margin-top:12px"></div></section>
- <details class="more"><summary>ঠিক/মোছার ইতিহাস (Audit)</summary><section><div id="historyList"></div></section></details>`;
+ <details class="more"><summary>ইতিহাস</summary><section><div id="historyList"></div></section></details>`;
  loadList(type);loadHistory();
 }
 async function loadList(type){
@@ -1965,30 +1959,29 @@ async function loadList(type){
  const list=await api('/api/entries?'+p);
  const total=list.filter(e=>!e.isCustomerPayment&&!e.isOwnerWithdrawal).reduce((s,e)=>s+e.amount,0);
  const collected=list.filter(e=>!e.isOwnerWithdrawal&&!e.isOwnerRepayment).reduce((s,e)=>s+(e.paidAmount!==undefined?e.paidAmount:e.amount),0);
- $('listBox').innerHTML=`<p><b>মোট ${type==='income'?'বিক্রি':'খরচ'}: ${bn(total)}</b> • জমা: ${bn(collected)} • ${num(list.length)}টা এন্ট্রি</p>`+entryTable(list);
+ $('listBox').innerHTML=`<p><b>মোট ${type==='income'?'বিক্রি':'খরচ'}: ${bn(total)}</b> • জমা: ${bn(collected)} • ${num(list.length)}টা</p>`+entryTable(list);
 }
 async function loadHistory(){
  const list=await api('/api/history');
  $('historyList').innerHTML=list.slice(0,40).map(h=>
   `<div style="padding:6px 0;border-bottom:1px solid var(--border)"><b>${esc(h.action)}</b> ${esc(h.detail||'')}
-   <span style="color:var(--muted)">${new Date(h.at).toLocaleString('bn-BD')}</span></div>`).join('')||'<div class="empty">ইতিহাস নাই</div>';
+   <span style="color:var(--muted)">${new Date(h.at).toLocaleString('bn-BD')}</span></div>`).join('')||'<div class="empty">নাই</div>';
 }
 function exportCsv(){const f=$('from')?$('from').value:'',t=$('to')?$('to').value:'';
  downloadAuthed(`/api/export.csv?from=${f}&to=${t}`,'dokan-hishab.csv')}
 
 async function vDue(){return vCustomers(true)}
 function openNewMember(){
- openModal(`<h2>নতুন মেম্বার যোগ</h2>
- <p style="color:var(--muted)">একই নাম আর একই মোবাইল নম্বর আগেই থাকলে নতুন খাতা খুলবে না, বাকি আগের খাতাতেই যোগ হবে।</p>
+ openModal(`<h2>নতুন মেম্বার</h2>
  <form class="grid" id="custForm">
-  <div><label>নাম *</label><input id="cName" required autocomplete="name" placeholder="মেম্বারের নাম"></div>
-  <div><label>মোবাইল</label><input id="cPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX"></div>
-  <div><label>ঠিকানা</label><input id="cAddr" autocomplete="street-address" placeholder="ঠিকানা"></div>
+  <div><label>নাম *</label><input id="cName" required autocomplete="name"></div>
+  <div><label>মোবাইল</label><input id="cPhone" type="tel" inputmode="tel" autocomplete="tel"></div>
+  <div><label>ঠিকানা</label><input id="cAddr" autocomplete="street-address"></div>
   <div><label>শুরুর বাকি (৳)</label><input id="cDue" type="number" min="0" step="any" value="0"></div>
-  <div class="full-field"><label>বিবরণ / নোট</label><textarea id="cNote" class="desc-big" rows="3" placeholder="বিবরণ লিখো"></textarea></div>
+  <div class="full-field"><label>বিবরণ</label><textarea id="cNote" class="desc-big" rows="3"></textarea></div>
   <p id="cErr" class="red" style="display:none;margin:0"></p>
   <div style="align-self:end;display:flex;gap:8px;flex-wrap:wrap">
-   <button class="btn" id="cSave">+ মেম্বার যোগ করো</button>
+   <button class="btn" id="cSave">যোগ করো</button>
    <button class="btn gray" type="button" onclick="closeModal()">বাতিল</button>
   </div>
  </form>`);
@@ -2009,24 +2002,22 @@ function openNewMember(){
    // Dynamic update: no page reload / no full render, just refresh the visible list.
    if($('custBox')&&$('cq')){$('cq').value='';window._custArea='';await loadCustomers(!!window._custDueOnly);}
    else if(currentTab==='due'||currentTab==='customers')render();
-  }catch(ex){show(ex.message);btn.disabled=false;btn.textContent='+ মেম্বার যোগ করো'}};
+  }catch(ex){show(ex.message);btn.disabled=false;btn.textContent='যোগ করো'}};
 }
 async function vCustomers(dueOnly=false){
  window._custPageId=null;window._custDueOnly=dueOnly;window._custArea='';
  if(dueOnly&&!['all','team'].includes(window._bakiTab))window._bakiTab='all';
  const team=dueOnly&&window._bakiTab==='team';
  const addSection=`
- <section id="newMemberSection" class="${team?'hidden':''}"><h2>নতুন মেম্বার যোগ</h2>
- <p style="color:var(--muted)">${dueOnly?'নতুন গ্রাহক যোগ করার জায়গা আলাদা রাখা হয়েছে। শূন্য বাকি মেম্বারও বাকির হিসাব পেজের নিচে দেখাবে।':'নাম, মোবাইল, ঠিকানা আর শুরুর বাকিসহ নতুন মেম্বার যোগ করো।'}</p>
- <button class="btn" onclick="openNewMember()">+ নতুন মেম্বার যোগ করো</button></section>`;
+ <section id="newMemberSection" class="${team?'hidden':''}">
+ <button class="btn" onclick="openNewMember()">+ নতুন মেম্বার</button></section>`;
  const tabs=dueOnly?`<div class="baki-tabs" role="tablist" aria-label="বাকির হিসাব ভাগ">
   <button type="button" id="bakiTabAll" class="${team?'':'sel'}" onclick="setBakiTab('all')">সবার বাকি</button>
   <button type="button" id="bakiTabTeam" class="${team?'sel':''}" onclick="setBakiTab('team')">আমাদের হিসাব</button>
  </div>`:'';
  $('view').innerHTML=addSection+tabs+`
- <section id="bakiAllSection" class="${team?'hidden':''}"><h2>${dueOnly?'সবার বাকি':'সব কাস্টমার খাতা'}</h2>
- <p style="color:var(--muted)">${dueOnly?'বাকি আছে এমন গ্রাহক উপরে, শূন্য বাকি মেম্বার নিচে আলাদা করে থাকবে।':'বাকি শূন্য হলেও খাতা এখানে থাকবে, ওই খাতায় নতুন বাকি যোগ করা যাবে।'} গ্রাহকের নামে click করলে তার নিজের খাতা খুলবে।</p>
- <div><input id="cq" type="search" placeholder="নাম অথবা মোবাইল নম্বর দিয়ে খুঁজো..." oninput="debounceLoadCustomers(${dueOnly})"></div>
+ <section id="bakiAllSection" class="${team?'hidden':''}">
+ <div><input id="cq" type="search" placeholder="খুঁজো" oninput="debounceLoadCustomers(${dueOnly})"></div>
  <div id="areaChips" class="methodchips" style="margin-top:10px"></div>
  <div id="custBox" style="margin-top:10px"></div></section>
  ${dueOnly?`<section id="bakiTeamSection" class="${team?'':'hidden'}"><div id="teamBox"><div class="empty">লোড হচ্ছে...</div></div></section>`:''}`;
@@ -2050,7 +2041,7 @@ async function loadTeamAccounts(){
   const accounts=(await api('/api/withdrawals/people')).userAccounts||[];
   if(!$('teamBox'))return;
   $('teamBox').innerHTML=accounts.length?userAccountsHtml(accounts)
-   :'<div class="empty">কোনো login user নাই। অ্যাডমিন প্যানেল থেকে user যোগ করলে এখানে তার আলাদা পাওনা account নিজে নিজে আসবে।</div>';
+   :'<div class="empty">নাই</div>';
  }catch(e){if($('teamBox'))$('teamBox').innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
 }
 function setCustArea(a){window._custArea=a||'';loadCustomers(!!window._custDueOnly);}
@@ -2082,7 +2073,7 @@ async function loadCustomers(dueOnly){
  const aging={};dueList.forEach(c=>Object.entries(c.aging||{}).forEach(([k,v])=>aging[k]=(aging[k]||0)+v));
  const card=c=>`<article class="duecard">
   <div class="top"><div><div class="name"><button class="link" style="font-size:inherit;font-weight:800" onclick="openCustomerPage(\'${c.id}\')" title="খাতা খোলো">${esc(c.name)} ›</button></div>
-   <div class="sub">${c.isWithdrawalKhata?'<span class="badge partial">Login user এর পাওনা account</span>':(c.phone?'📞 '+esc(maskPhone(c.phone)):'মোবাইল নাই')}${c.address?' • '+esc(c.address):''}</div>
+   <div class="sub">${[c.phone?'📞 '+esc(maskPhone(c.phone)):'',c.address?esc(c.address):''].filter(Boolean).join(' • ')}</div>
    </div>
   <div class="dueamt"><span>${c.isWithdrawalKhata?(c.dueAmount>0?'মোট পাওনা':'শূন্য পাওনা'):(c.dueAmount>0?'মোট বাকি':'শূন্য বাকি')}</span><b${c.dueAmount>0?'':' style="color:var(--success)"'}>${bn(Math.max(c.dueAmount||0,0))}</b></div></div>
   <div class="duemeta"><div><span>${c.isWithdrawalKhata?'মোট নিয়েছে':'মোট কেনাকাটা'}</span><b>${bn(c.isWithdrawalKhata?(c.personWithdrawn||0):c.totalPurchases)}</b></div>
@@ -2092,37 +2083,37 @@ async function loadCustomers(dueOnly){
    ${c.dueAmount>0?`<button class="btn small greenb" onclick="payDue('${c.id}')">${c.isWithdrawalKhata?'ফেরত জমা':'জমা নাও'}</button>`:''}
    ${c.isWithdrawalKhata&&isAdminUser()?`<button class="btn small gray" onclick="openPersonMoney('withdraw','${esc(c.withdrawalUsername||'')}')">টাকা নিলাম</button>`
      :`<button class="btn small gray" onclick="addDue('${c.id}')">+ বাকি</button>`}
-   <button class="btn small ghost" onclick="openCustomerPage('${c.id}')">খাতা খোলো</button>
+   <button class="btn small ghost" onclick="openCustomerPage('${c.id}')">খাতা</button>
   </div></article>`;
  const grid=arr=>`<div class="duegrid">${arr.map(card).join('')}</div>`;
  let body='';
  if(!list.length){
   body=(q||area)?'<div class="empty">'+(area?'📍 '+esc(area)+' এলাকায় ':'')+(q?'"'+esc(q)+'" দিয়ে ':'')+'কোনো গ্রাহক পাওয়া যায় নাই</div>'
-   :'<div class="empty">কোনো গ্রাহকের খাতা নাই, নতুন মেম্বার যোগ বাটনে click করো</div>';
+   :'<div class="empty">নাই</div>';
  }else if(dueOnly){
   body=(dueList.length?`<h3 style="margin:14px 0 0">বাকি আছে (${num(dueList.length)} জন)</h3>`+grid(dueList)
-        :'<div class="empty">কারো বাকি নাই 🎉</div>')
+        :'<div class="empty">বাকি নাই 🎉</div>')
    +(zeroList.length?`<h3 style="margin:22px 0 0">শূন্য বাকি মেম্বার (${num(zeroList.length)} জন)</h3>
-     <p style="color:var(--muted);margin:4px 0 0">এদের এখন কোনো বাকি নাই, চাইলে ওই খাতাতেই নতুন বাকি যোগ করা যাবে।</p>`+grid(zeroList):'');
+`+grid(zeroList):'');
  }else{
   body=grid(list);
  }
- $('custBox').innerHTML=`<p><b>মোট বাকি পাওনা: <span class="red">${bn(totalDue)}</span></b> • ${num(dueList.length)} জন দেনাদার${zeroList.length?' • '+num(zeroList.length)+' জন শূন্য বাকি':''}${dueOnly?'':' • '+num(list.length)+'টা খাতা'}</p>
+ $('custBox').innerHTML=`<p><b>মোট বাকি: <span class="red">${bn(totalDue)}</span></b> • ${num(dueList.length)} জন${zeroList.length?' • '+num(zeroList.length)+' জন শূন্য বাকি':''}${dueOnly?'':' • '+num(list.length)+'টা খাতা'}</p>
  ${totalDue>0?`<div class="agingrow">${Object.entries(aging).filter(([,v])=>v>0).map(([k,v])=>`<span class="badge ${k==='৯০+ দিন'||k==='৩১-৯০ দিন'?'due':k==='৮-৩০ দিন'?'partial':'paid'}">${k}: ${bn(v)}</span>`).join('')}</div>`:''}`+body;
 }
 const custById=id=>(window._custPage&&window._custPage.id===id?window._custPage:(window._custList||[]).find(c=>c.id===id))||{};
 function payDue(id){const _c=custById(id),name=_c.name||'',due=_c.dueAmount||0,isW=!!_c.isWithdrawalKhata;
- openModal(`<h2>${isW?'ফেরত জমা':'বাকি জমা'} — ${esc(name)}</h2><p>বর্তমান ${isW?'পাওনা':'বাকি'}: <b class="red">${bn(due)}</b></p>
+ openModal(`<h2>${isW?'ফেরত জমা':'বাকি জমা'} — ${esc(name)}</h2><p>${isW?'পাওনা':'বাকি'}: <b class="red">${bn(due)}</b></p>
  <form class="grid" id="payForm">
-  <div><label>জমার পরিমাণ (৳) *</label><input id="payAmt" type="number" min="0.01" max="${due}" step="any" required>
+  <div><label>জমা (৳) *</label><input id="payAmt" type="number" min="0.01" max="${due}" step="any" required>
    <small id="payRemain" style="color:var(--muted)"></small></div>
   <div><label>মাধ্যম</label><select id="payMethod">${meta.paymentMethods.map(m=>`<option>${m}</option>`).join('')}</select></div>
   <div><label>তারিখ</label><input id="payDate" type="date" value="${today()}"></div>
-  <div class="full-field"><label>বিবরণ / নোট</label><textarea id="payNote" class="desc-big" rows="3" placeholder="বিবরণ লিখো"></textarea></div>
+  <div class="full-field"><label>বিবরণ</label><textarea id="payNote" class="desc-big" rows="3"></textarea></div>
   <div style="align-self:end"><button class="btn gray" type="button" id="payFull">${isW?'পুরো পাওনা শোধ':'পুরো বাকি শোধ'}</button>
   <button class="btn greenb">জমা করো</button>
   <button class="btn gray" type="button" onclick="closeModal()">বাতিল</button></div></form>
- <p style="color:var(--muted)">এই জমা নতুন বিক্রি হিসেবে গোনা হবে না, শুধু বাকি কমবে আর হাতে টাকা বাড়বে। বাকির বেশি জমা দেওয়া যাবে না।</p>`);
+`);
  const upd=()=>{const a=Number($('payAmt').value)||0;
   $('payRemain').textContent=a>due?'বাকির বেশি দেওয়া যাবে না':a>0?`জমার পর বাকি থাকবে ${bn(due-a)}`:''};
  $('payAmt').oninput=upd;$('payFull').onclick=()=>{$('payAmt').value=due;upd()};
@@ -2133,14 +2124,14 @@ function payDue(id){const _c=custById(id),name=_c.name||'',due=_c.dueAmount||0,i
    closeModal();toast(u.dueAmount>0?'জমা হয়েছে, বাকি আছে '+bn(u.dueAmount):'পুরো বাকি শোধ হয়ে গেছে 🎉');if(window._custPageId===id)openCustomerPage(id);else render()}catch(err){alert(err.message)}};
 }
 function addDue(id){const name=custById(id).name||'';
- openModal(`<h2>বাকিতে কাজ — ${esc(name||'')}</h2>
+ openModal(`<h2>বাকি — ${esc(name||'')}</h2>
  <form class="grid" id="addDueForm">
-  <div><label>কি কাজ / সার্ভিস</label><select id="adCat">${meta.incomeCats.filter(c=>c!==TOTAL_CAT).map(c=>`<option>${esc(c)}</option>`).join('')}</select></div>
-  <div><label>মোট টাকা (৳) *</label><input id="adAmt" type="number" min="0.01" step="any" required></div>
+  <div><label>সার্ভিস</label><select id="adCat">${meta.incomeCats.filter(c=>c!==TOTAL_CAT).map(c=>`<option>${esc(c)}</option>`).join('')}</select></div>
+  <div><label>মোট (৳) *</label><input id="adAmt" type="number" min="0.01" step="any" required></div>
   <div><label>এখন জমা (৳)</label><input id="adPaid" type="number" min="0" step="any" value="0"><small id="adRemain" style="color:var(--muted)"></small></div>
   <div><label>তারিখ</label><input id="adDate" type="date" value="${today()}"></div>
-  <div class="full-field"><label>বিবরণ / নোট</label><textarea id="adNote" class="desc-big" rows="3" placeholder="কিসের জন্য বাকি, বিবরণ লিখো"></textarea></div>
-  <div style="align-self:end"><button class="btn">বাকি যোগ করো</button>
+  <div class="full-field"><label>বিবরণ</label><textarea id="adNote" class="desc-big" rows="3"></textarea></div>
+  <div style="align-self:end"><button class="btn">যোগ করো</button>
   <button class="btn gray" type="button" onclick="closeModal()">বাতিল</button></div></form>`);
  const upd=()=>{const a=Number($('adAmt').value)||0,p=Number($('adPaid').value)||0;
   $('adRemain').textContent=a>0?(p>a?'জমা মোটের বেশি হতে পারবে না':`বাকি থাকবে ${bn(a-p)}`):''};
@@ -2152,11 +2143,11 @@ function addDue(id){const name=custById(id).name||'';
    closeModal();toast('বাকি যোগ হয়েছে');if(window._custPageId===id)openCustomerPage(id);else render()}catch(err){alert(err.message)}};
 }
 function custDeleteState(c){
- if(isAdminUser())return{allowed:true,label:'অ্যাডমিন: যেকোনো সময় মোছা যাবে'};
+ if(isAdminUser())return{allowed:true,label:'অ্যাডমিন'};
  const created=Date.parse((c&&c.createdAt)||'');
  const remain=created?Math.ceil((created+60000-Date.now())/1000):0;
- return remain>0?{allowed:true,label:'মোছা যাবে আর '+num(remain)+' সেকেন্ড'}
-  :{allowed:false,label:'১ মিনিট পার, এখন শুধু অ্যাডমিন মুছতে পারবে'};}
+ return remain>0?{allowed:true,label:'মোছা যাবে '+num(remain)+' সেকেন্ড'}
+  :{allowed:false,label:'শুধু অ্যাডমিন'};}
 function toggleCustMenu(ev){if(ev)ev.stopPropagation();
  const m=$('custMenu');if(m)m.classList.toggle('hidden');}
 document.addEventListener('click',e=>{const m=$('custMenu');
@@ -2166,12 +2157,12 @@ function editCustProfile(){
  openModal(`<h2>সেটিংস — ${esc(c.name)}</h2>
  <form class="grid" id="custEditForm">
   <div><label>নাম *</label><input id="ceName" required value="${esc(c.name)}"></div>
-  <div><label>মোবাইল</label><input id="cePhone" type="tel" inputmode="tel" value="${esc(c.phone||'')}" placeholder="01XXXXXXXXX"></div>
+  <div><label>মোবাইল</label><input id="cePhone" type="tel" inputmode="tel" value="${esc(c.phone||'')}"></div>
   <div><label>ঠিকানা</label><input id="ceAddr" value="${esc(c.address||'')}"></div>
-  <div class="full-field"><label>বিবরণ / নোট</label><textarea id="ceNote" class="desc-big" rows="3" placeholder="বিবরণ লিখো">${esc(c.note||'')}</textarea></div>
+  <div class="full-field"><label>বিবরণ</label><textarea id="ceNote" class="desc-big" rows="3">${esc(c.note||'')}</textarea></div>
   <div style="align-self:end"><button class="btn">সেভ করো</button>
   <button class="btn gray" type="button" onclick="closeModal()">বাতিল</button></div></form>
- <p style="color:var(--muted)">একই নাম + একই মোবাইলের আরেকটা খাতা থাকলে দুইটা এক হয়ে যাবে। বাকির পরিমাণ হাতে বদলানো শুধু অ্যাডমিন পারবে।</p>`);
+`);
  $('custEditForm').onsubmit=async e=>{e.preventDefault();
   const ph=normBdPhoneClient($('cePhone').value);
   if(ph===null)return alert('মোবাইল নম্বর ঠিক নাই, 01 দিয়ে ১১ ডিজিটের নম্বর দাও');
@@ -2201,7 +2192,7 @@ async function openCustomerPage(id){
  const d=await api(`/api/customers/${id}/ledger`),c=d.customer;
  window._custPageId=c.id;window._custPage=c; // merged khata id
  if(c.isWithdrawalKhata){window._bakiTab='team';window._custReturnTab='due';}
- $('pageTitle').textContent=c.name;$('pageSub').textContent=c.isWithdrawalKhata?'Login user এর টাকা নেওয়ার পাওনা account':'গ্রাহকের নিজের বাকির খাতা';
+ $('pageTitle').textContent=c.name;
  $('view').innerHTML=`
  <section><div class="custhead"><div>
  <button class="btn small gray" onclick="window._custPage=null;window._custPageId=null;go(window._custReturnTab==='customers'?'customers':'due')">‹ ফিরে যাও</button>
@@ -2211,49 +2202,49 @@ async function openCustomerPage(id){
   <button class="dotsbtn" onclick="toggleCustMenu(event)" aria-label="সেটিংস মেনু" title="সেটিংস">⋮</button>
   <div class="custmenu hidden" id="custMenu">
    <h4>সেটিংস</h4>
-   <button onclick="editCustProfile()">প্রোফাইল এডিট <span>›</span></button>
-   <button onclick="$('custMenu').classList.add('hidden');printStatement('${c.id}')">Statement প্রিন্ট <span>›</span></button>
-   <button class="danger" id="custDeleteBtn" onclick="delCust()">গ্রাহক মুছে ফেলো <span>›</span></button>
+   <button onclick="editCustProfile()">এডিট <span>›</span></button>
+   <button onclick="$('custMenu').classList.add('hidden');printStatement('${c.id}')">Statement <span>›</span></button>
+   <button class="danger" id="custDeleteBtn" onclick="delCust()">মুছো <span>›</span></button>
    <small id="custDeleteState"></small>
   </div>
  </div></div>
  <div class="duemeta khata-meta"><div class="hero-stat"><span>${c.isWithdrawalKhata?'মোট পাওনা':'মোট বাকি'}</span><b class="red">${bn(c.dueAmount)}</b></div>
   <div><span>${c.isWithdrawalKhata?'মোট নিয়েছে':'মোট কেনাকাটা'}</span><b>${bn(c.isWithdrawalKhata?(c.personWithdrawn||0):c.totalPurchases)}</b></div>
   <div><span>${c.isWithdrawalKhata?'ফেরত দিয়েছে':'মোট জমা'}</span><b class="green">${bn(c.isWithdrawalKhata?(c.personRepaid||0):c.totalPaid)}</b></div></div>
- ${c.dueAmount<=0?'<p><span class="badge paid">বাকি শূন্য</span> এই খাতাতেই নতুন বাকি যোগ করা যাবে, লেনদেন চলতে থাকবে।</p>':''}
+ ${c.dueAmount<=0?'<p><span class="badge paid">বাকি শূন্য</span></p>':''}
  ${c.openingDue?`<p style="color:var(--muted)">শুরুর বাকি: ${bn(c.openingDue)}${c.writeOffTotal?' • মাফ: '+bn(c.writeOffTotal):''}</p>`:''}
  <div class="dueactions">
   ${c.dueAmount>0?`<button class="btn small greenb" onclick="payDue('${c.id}')">${c.isWithdrawalKhata?'ফেরত জমা':'জমা নাও'}</button>`:''}
   ${c.isWithdrawalKhata&&isAdminUser()?`<button class="btn small gray" onclick="openPersonMoney('withdraw','${esc(c.withdrawalUsername||'')}')">টাকা নিলাম</button>`
     :`<button class="btn small gray" onclick="addDue('${c.id}')">+ নতুন বাকি</button>`}
  </div></section>
- <section><h2>${c.isWithdrawalKhata?'কোন দিন কত টাকা নিলো':'কোন দিনের, কিসের বাকি'}</h2>
+ <section><h2>${c.isWithdrawalKhata?'নেওয়া':'বাকি'}</h2>
  ${d.dueEntries.length?`<div class="khatalist">${d.dueEntries.map(e=>`<article class="khatacard">
    <div class="khata-main"><div class="khata-title">${esc(e.category)}</div>
-   ${e.note?`<div class="khata-note">বিবরণ: ${esc(e.note)}</div>`:''}
+   ${e.note?`<div class="khata-note">${esc(e.note)}</div>`:''}
    <div class="khata-nums"><span>মোট <b>${bn(e.amount)}</b></span><span>জমা <b class="green">${bn(e.paidAmount)}</b></span>${e.allocated?`<span>পরে জমা/মাফ <b class="green">${bn(e.allocated)}</b></span>`:''}</div></div>
    <div class="khata-side"><span>${e.isOwnerWithdrawal?'এখন পাওনা':'এখন বাকি'}</span><b class="${e.remaining>0?'red':'green'}">${bn(e.remaining)}</b><small>${e.remaining>0?num(e.ageDays)+' দিন':'শোধ'}</small></div>
-   <div class="khata-foot"><span>${esc(e.date)}${e.savedAt?' • সেভ: '+fmtSaved(e):''}</span>${e.operator?`<span>তুলেছে: ${esc(e.operator)}</span>`:''}</div>
+   <div class="khata-foot"><span>${esc(e.date)}${e.savedAt?' • '+fmtSaved(e):''}</span>${e.operator?`<span>${esc(e.operator)}</span>`:''}</div>
   </article>`).join('')}</div>`
- :'<div class="empty">বাকি এন্ট্রি নাই</div>'}</section>
- <section><h2>${c.isWithdrawalKhata?'কয় টাকা ফেরত দিলো':'কয় টাকা, কিভাবে আদায় হইলো'}</h2>
+  :'<div class="empty">নাই</div>'}</section>
+ <section><h2>${c.isWithdrawalKhata?'ফেরত':'জমা'}</h2>
  ${d.payments.length?`<div class="khatalist">${d.payments.map(pay=>`<article class="khatacard">
    <div class="khata-main"><div class="khata-title">${pay.isOwnerRepayment?'ফেরত জমা':'বাকি জমা'}</div>
-   ${pay.note?`<div class="khata-note">বিবরণ: ${esc(pay.note)}</div>`:''}
+   ${pay.note?`<div class="khata-note">${esc(pay.note)}</div>`:''}
    <div class="khata-nums"><span>মাধ্যম <b>${esc(pay.paymentMethod)}</b></span>${pay.operator?`<span>কে নিলো <b>${esc(pay.operator)}</b></span>`:''}</div></div>
    <div class="khata-side"><span>জমা</span><b class="green">${bn(pay.amount)}</b></div>
    <div class="khata-foot"><span>${esc(pay.date)}${pay.savedAt?' • সেভ: '+fmtSaved(pay):''}</span></div>
   </article>`).join('')}</div>`
- :'<div class="empty">বাকি জমা হয় নাই এখনো</div>'}
- ${d.writeOffs&&d.writeOffs.length?`<h3>মাফ (write-off)</h3>${d.writeOffs.map(w=>`<p>${esc(w.date)} • ${bn(w.amount)} • ${esc(w.note||'')}</p>`).join('')}`:''}</section>
+  :'<div class="empty">নাই</div>'}
+ ${d.writeOffs&&d.writeOffs.length?`<h3>মাফ</h3>${d.writeOffs.map(w=>`<p>${esc(w.date)} • ${bn(w.amount)} • ${esc(w.note||'')}</p>`).join('')}`:''}</section>
  <section><h2>সব লেনদেন</h2>
  ${d.rows.length?`<div class="khatalist">${d.rows.map(e=>`<article class="khatacard">
    <div class="khata-main"><div class="khata-title">${e.isOwnerWithdrawal||e.isOwnerRepayment?esc(e.category):e.isCustomerPayment?'বাকি জমা':esc(e.category)}</div>
-   ${e.note?`<div class="khata-note">বিবরণ: ${esc(e.note)}</div>`:''}
+   ${e.note?`<div class="khata-note">${esc(e.note)}</div>`:''}
    <div class="khata-nums"><span>মোট <b>${bn(e.amount)}</b></span><span>জমা <b class="green">${bn(e.paidAmount!==undefined?e.paidAmount:e.amount)}</b></span><span>মাধ্যম <b>${esc(e.paymentMethod||'নগদ')}</b></span></div></div>
    <div class="khata-side"><span>বাকি ব্যালেন্স</span><b class="${e.balanceAfter>0?'red':'green'}">${bn(e.balanceAfter)}</b></div>
-   <div class="khata-foot"><span>${esc(e.date)}${e.savedAt||e.createdAt?' • '+fmtSaved(e):''}</span>${e.operator?`<span>তুলেছে: ${esc(e.operator)}</span>`:''}</div>
-  </article>`).join('')}</div>`:'<div class="empty">লেনদেন নাই</div>'}</section>`;
+   <div class="khata-foot"><span>${esc(e.date)}${e.savedAt||e.createdAt?' • '+fmtSaved(e):''}</span>${e.operator?`<span>${esc(e.operator)}</span>`:''}</div>
+  </article>`).join('')}</div>` :'<div class="empty">নাই</div>'}</section>`;
  const updDel=()=>{const b=$('custDeleteBtn'),t=$('custDeleteState');
   if(!b||!t){if(window._custMenuTimer)clearInterval(window._custMenuTimer);window._custMenuTimer=null;return;}
   const st=custDeleteState(c);b.disabled=!st.allowed;t.textContent=st.label;};
@@ -2267,14 +2258,14 @@ async function printStatement(id){
  printHtml(`<div style="max-width:720px;margin:auto">
   <h2 style="text-align:center;margin:0">${esc(settings.shopName||'দোকান হিসাব')}</h2>
   <p style="text-align:center">${esc(settings.address||'')} ${settings.phone?'• '+esc(settings.phone):''}</p>
-  <h3>গ্রাহক Statement: ${esc(c.name)} ${c.phone?'('+esc(c.phone)+')':''}</h3>
+  <h3>Statement: ${esc(c.name)} ${c.phone?'('+esc(c.phone)+')':''}</h3>
   <p>মোট কেনাকাটা ${bn(c.totalPurchases)} • মোট জমা ${bn(c.totalPaid)} • বর্তমান বাকি <b>${bn(c.dueAmount)}</b></p>
-  <h4>বাকি এন্ট্রি</h4>
+  <h4>বাকি</h4>
   <table style="width:100%;border-collapse:collapse" border="1" cellpadding="6">
   <tr><th>তারিখ</th><th>সার্ভিস</th><th>মোট</th><th>জমা</th><th>এখন বাকি</th></tr>
   ${d.dueEntries.map(e=>`<tr><td>${esc(e.date)}</td><td><b>${esc(e.category)}</b>${e.note?'<br>'+esc(e.note):''}</td>
    <td>${bn(e.amount)}</td><td>${bn(e.paidAmount)}</td><td>${bn(e.remaining)}</td></tr>`).join('')}
-  </table><h4>জমার ইতিহাস</h4>
+  </table><h4>জমা</h4>
   <table style="width:100%;border-collapse:collapse" border="1" cellpadding="6">
   <tr><th>তারিখ</th><th>জমা</th><th>মাধ্যম</th></tr>
   ${d.payments.map(p=>`<tr><td>${esc(p.date)}</td><td>${bn(p.amount)}</td><td>${esc(p.paymentMethod)}${p.note?' — '+esc(p.note):''}</td></tr>`).join('')}
@@ -2285,20 +2276,20 @@ async function printStatement(id){
 async function vServices(){
  const[stats,list]=await Promise.all([api('/api/services/stats'),api('/api/prices')]);
  prices=list;
- $('view').innerHTML=`<section><h2>সার্ভিস ম্যানেজমেন্ট</h2>
+ $('view').innerHTML=`<section>
  <form class="grid" id="svcForm">
-  <div><label>সার্ভিসের নাম *</label><input id="pService" required placeholder="যেমন ফটোকপি"></div>
-  <div><label>ক্যাটাগরি</label><input id="pCat" placeholder="প্রিন্ট / ছবি / অনলাইন"></div>
+  <div><label>সার্ভিস *</label><input id="pService" required></div>
+  <div><label>ক্যাটাগরি</label><input id="pCat"></div>
   <div><label>একক</label><input id="pUnit" value="পৃষ্ঠা"></div>
   <div><label>দাম (৳)</label><input id="pRate" type="number" min="0" step="any" required></div>
-  <div><label>আনুমানিক খরচ (৳)</label><input id="pCost" type="number" min="0" step="any" value="0"></div>
-  <div style="align-self:end"><button class="btn">+ সার্ভিস যোগ</button></div>
+  <div><label>খরচ (৳)</label><input id="pCost" type="number" min="0" step="any" value="0"></div>
+  <div style="align-self:end"><button class="btn">যোগ করো</button></div>
  </form>
  <div class="tblwrap" style="margin-top:12px"><table>
- <thead><tr><th>সার্ভিস</th><th>ক্যাটাগরি</th><th>দাম</th><th>খরচ</th><th>বিক্রি (পরিমাণ)</th><th>মোট বিক্রি</th><th>লাভ</th><th>চালু</th><th>কাজ</th></tr></thead>
+ <thead><tr><th>সার্ভিস</th><th>ক্যাটাগরি</th><th>দাম</th><th>খরচ</th><th>বিক্রি</th><th>মোট বিক্রি</th><th>লাভ</th><th>চালু</th><th>কাজ</th></tr></thead>
  <tbody>${stats.map(s=>{const p=list.find(x=>x.service===s.service);return `<tr>
   <td><b>${esc(s.service)}</b></td><td>${esc(s.category||'—')}</td><td>${bn(s.rate)}/${esc(s.unit||'টা')}</td>
-  <td>${bn(s.cost)}</td><td>${num(s.qty)} (${num(s.count)} বার)</td><td><b>${bn(s.sales)}</b></td>
+  <td>${bn(s.cost)}</td><td>${num(s.qty)} (${num(s.count)}টা)</td><td><b>${bn(s.sales)}</b></td>
   <td class="${s.profit>=0?'green':'red'}"><b>${bn(s.profit)}</b></td>
   <td>${p?`<button class="btn small ${p.enabled!==false?'greenb':'gray'}" onclick="toggleSvc('${p.id}',${p.enabled===false})">${p.enabled!==false?'চালু':'বন্ধ'}</button>`:'—'}</td>
   <td style="white-space:nowrap">${p?`<button class="btn small ghost" onclick="editSvc('${p.id}')" aria-label="এডিট"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button>
@@ -2312,7 +2303,7 @@ async function vServices(){
 async function toggleSvc(id,enable){await api('/api/prices/'+id,{method:'PUT',body:JSON.stringify({enabled:enable})});await boot(false);render()}
 async function editSvc(id){const p=prices.find(x=>x.id===id);
  const rate=prompt(p.service+' এর নতুন দাম (৳):',p.rate);if(rate===null)return;
- const cost=prompt('আনুমানিক খরচ (৳):',p.cost||0);if(cost===null)return;
+ const cost=prompt('খরচ (৳):',p.cost||0);if(cost===null)return;
  await api('/api/prices/'+id,{method:'PUT',body:JSON.stringify({rate,cost})});toast('আপডেট');await boot(false);render()}
 async function delSvc(id){if(!confirm('সার্ভিস মুছে ফেলবা?'))return;
  await api('/api/prices/'+id,{method:'DELETE'});await boot(false);render()}
@@ -2320,30 +2311,30 @@ async function delSvc(id){if(!confirm('সার্ভিস মুছে ফে
 async function vStock(){
  const list=await api('/api/stock');
  const value=list.reduce((s,x)=>s+(x.value||0),0);
- $('view').innerHTML=`<div class="cards">${statCard('স্টকের মোট মূল্য',bn(value))}
+ $('view').innerHTML=`<div class="cards">${statCard('স্টকের মূল্য',bn(value))}
  ${statCard('কম স্টক',num(list.filter(x=>x.low).length)+'টা','red')}</div>
- <section><h2>স্টক ও ইনভেন্টরি</h2>
+ <section>
  <form class="grid" id="stockForm">
-  <div><label>জিনিসের নাম *</label><input id="sName" required placeholder="যেমন A4 কাগজ"></div>
+  <div><label>নাম *</label><input id="sName" required></div>
   <div><label>একক</label><input id="sUnit" value="রিম"></div>
   <div><label>পরিমাণ</label><input id="sQty" type="number" step="any" value="0"></div>
-  <div><label>কম হলে সতর্ক সীমা</label><input id="sLow" type="number" step="any" value="1"></div>
+  <div><label>সতর্ক সীমা</label><input id="sLow" type="number" step="any" value="1"></div>
   <div><label>কেনা দাম (৳)</label><input id="sBuy" type="number" step="any" value="0"></div>
   <div><label>বিক্রির দাম (৳)</label><input id="sSell" type="number" step="any" value="0"></div>
   <div><label>সরবরাহকারী</label><input id="sSupplier"></div>
-  <div style="align-self:end"><button class="btn">+ যোগ করো</button></div>
+  <div style="align-self:end"><button class="btn">যোগ করো</button></div>
  </form>
  <div class="tblwrap" style="margin-top:12px"><table>
  <thead><tr><th>নাম</th><th>পরিমাণ</th><th>কেনা দাম</th><th>মূল্য</th><th>সরবরাহকারী</th><th>অবস্থা</th><th>কাজ</th></tr></thead>
  <tbody>${list.map(s=>`<tr><td><b>${esc(s.name)}</b></td><td><b>${num(s.quantity)}</b> ${esc(s.unit||'')}</td>
   <td>${bn(s.purchasePrice)}</td><td>${bn(s.value)}</td><td>${esc(s.supplier||'—')}</td>
-  <td class="${s.low?'red':'green'}">${s.low?'কম আছে':'ঠিক আছে'}</td>
+  <td class="${s.low?'red':'green'}">${s.low?'কম':'ঠিক'}</td>
   <td style="white-space:nowrap">
-   <button class="btn small greenb" onclick="stockMove('${s.id}','in')">স্টক ইন</button>
+   <button class="btn small greenb" onclick="stockMove('${s.id}','in')">ইন</button>
    <button class="btn small gray" onclick="stockMove('${s.id}','out')">আউট</button>
    <button class="btn small ghost" onclick="stockHistory('${s.id}')" aria-label="ইতিহাস"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2"/></svg></button>
    <button class="btn small red" onclick="delStock('${s.id}')" aria-label="মুছো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></td></tr>`).join('')
-  ||'<tr><td colspan="7"><div class="empty">স্টক খালি</div></td></tr>'}
+  ||'<tr><td colspan="7"><div class="empty">নাই</div></td></tr>'}
  </tbody></table></div></section>`;
  $('stockForm').onsubmit=async e=>{e.preventDefault();
   await api('/api/stock',{method:'POST',body:JSON.stringify({name:$('sName').value,unit:$('sUnit').value,
@@ -2360,11 +2351,11 @@ async function stockMove(id,type){
 }
 async function stockHistory(id){
  const s=(await api('/api/stock')).find(x=>x.id===id);
- openModal(`<h2>${esc(s.name)} — স্টক ইতিহাস</h2>
+ openModal(`<h2>${esc(s.name)} — ইতিহাস</h2>
  ${(s.movements||[]).length?`<div class="tblwrap"><table><thead><tr><th>তারিখ</th><th>ধরন</th><th>পরিমাণ</th><th>বাকি</th><th>নোট</th></tr></thead>
  <tbody>${[...s.movements].reverse().map(m=>`<tr><td>${m.date}</td><td>${m.type==='in'?'ইন':'আউট'}</td>
  <td>${m.delta>0?'+':''}${num(m.delta)}</td><td>${num(m.quantity)}</td><td>${esc(m.note||'')}</td></tr>`).join('')}</tbody></table></div>`
- :'<div class="empty">কোনো স্টক লেনদেন নাই</div>'}
+  :'<div class="empty">নাই</div>'}
  <button class="btn gray" style="margin-top:12px" onclick="closeModal()">বন্ধ</button>`);
 }
 async function delStock(id){if(!confirm('মুছে ফেলবা?'))return;
@@ -2379,28 +2370,26 @@ function setReportKind(k){reportKind=k;
  loadReport(false);}
 async function vReport(){
  $('view').innerHTML=`<section class="report-wrap">
- <div class="report-head"><h2>রিপোর্ট</h2>
- <p>সময় বেছে নাও, নিচে ওই সময়ের হিসাব বড় করে আর সহজ সূত্রসহ দেখাবে।</p></div>
+
  <div class="report-presets">
   ${REPORT_PRESETS.map(k=>`<button type="button" data-rkind="${k[0]}" class="btn ${reportKind===k[0]?'':'gray'}" onclick="setReportKind('${k[0]}')">${k[1]}</button>`).join('')}
  </div>
  <div class="report-datebox">
-  <div class="report-date-card"><h3>একটা তারিখের রিপোর্ট</h3>
-   <label>তারিখ বেছে নাও</label><input id="rOne" type="date" value="${today()}">
-   <button type="button" class="btn" onclick="loadReport('single')">ওই তারিখের রিপোর্ট দেখাও</button></div>
-  <div class="report-date-card"><h3>তারিখ থেকে তারিখ</h3>
+  <div class="report-date-card"><h3>একটা তারিখ</h3>
+   <label>তারিখ</label><input id="rOne" type="date" value="${today()}">
+   <button type="button" class="btn" onclick="loadReport('single')">দেখাও</button></div>
+  <div class="report-date-card"><h3>তারিখের রেঞ্জ</h3>
    <div class="report-range2">
     <div><label>থেকে</label><input id="rFrom" type="date"></div>
     <div><label>পর্যন্ত</label><input id="rTo" type="date"></div>
    </div>
-   <button type="button" class="btn" onclick="loadReport('range')">এই সময়ের রিপোর্ট দেখাও</button></div>
+   <button type="button" class="btn" onclick="loadReport('range')">দেখাও</button></div>
  </div>
- <p class="report-help">আগের যেকোনো তারিখের হিসাবই দেখা যাবে, যত পুরনোই হোক। নিচে দিন অনুযায়ী কার্ডে চাপ দিলে ওই দিনের রিপোর্ট খুলবে।</p>
  <div class="report-actions">
   <button type="button" class="btn gray" onclick="exportCsvReport()">CSV / Excel</button>
   <button type="button" class="btn gray" onclick="printReport()">প্রিন্ট / PDF</button>
-  <button type="button" class="btn gray" onclick="shareDailySummary()">আজকের সারসংক্ষেপ Share</button>
-  <button type="button" class="btn gray" onclick="copyDailySummary()">সারসংক্ষেপ Copy</button>
+  <button type="button" class="btn gray" onclick="shareDailySummary()">Share</button>
+  <button type="button" class="btn gray" onclick="copyDailySummary()">Copy</button>
  </div>
  <div id="reportBox"></div></section>`;
  loadReport(false);
@@ -2414,8 +2403,6 @@ function reportDateLabel(ds){
  return bnNumText(dt.getUTCDate())+' '+BN_MONTHS[dt.getUTCMonth()]+' '+bnNumText(dt.getUTCFullYear())+', '+BN_DAYS[dt.getUTCDay()];}
 function reportSecHead(title,sub){
  return `<div class="report-sec-head"><h3>${title}</h3>${sub?`<p>${sub}</p>`:''}</div>`;}
-function formulaLine(title,eq,note){
- return `<div class="formula-line"><div class="f-title">${title}</div><div class="f-eq">${eq}</div>${note?`<div class="f-note">${note}</div>`:''}</div>`;}
 function reportMetric(lbl,val,valCls){
  return `<div class="report-metric"><div class="m-lbl">${lbl}</div><div class="m-val${valCls?' '+valCls:''}">${val}</div></div>`;}
 function reportSimpleRow(name,sub,amt,amtSub,amtCls){
@@ -2445,70 +2432,42 @@ async function loadReport(mode){
  const rangeLabel=oneDay?reportDateLabel(d.from)+' এর রিপোর্ট'
   :reportDateLabel(d.from)+' থেকে '+reportDateLabel(d.to)+' পর্যন্ত';
  const profitWord=s.profit<0?'ক্ষতি':'লাভ';
- const cashWord=s.cashProfit<0?'নগদ ক্ষতি':'নগদ লাভ';
  const services=(d.services||[]).filter(x=>x.sales>0);
  const expCats=Object.entries(s.expByCat||{}).sort((a,b)=>b[1]-a[1]);
  $('reportBox').innerHTML=`
  <div class="report-range-hero"><div class="range-title">${rangeLabel}</div>
- <div class="range-sub">এই সময়ে মোট ${num((d.entries||[]).length)}টা হিসাব আছে। নিচের অঙ্কগুলো শুধু এই সময়ের।</div></div>
+ <div class="range-sub">${num((d.entries||[]).length)}টা হিসাব</div></div>
 
- <div class="report-sec">${reportSecHead('এক নজরে হিসাব','প্রথমে এই চারটা দেখলেই পুরা অবস্থা বোঝা যাবে।')}
+ <div class="report-sec">${reportSecHead('এক নজরে')}
  <div class="report-cards">
   ${reportCard('sales',oneDay?'ওই দিনের বিক্রি':'মোট বিক্রি',bn(s.sales),
     'বিক্রি থেকে জমা '+bn(salesCollected)+' + বাকি গেছে '+bn(s.bakiGeche||0))}
   ${reportCard('received','হাতে পেয়েছি',bn(s.collected),
     'বিক্রি থেকে জমা '+bn(salesCollected)+' + বাকি আদায় '+bn(s.bakiCollected||0),'green')}
   ${reportCard('expense',oneDay?'ওই দিনের খরচ':'মোট খরচ',bn(s.expense),
-    expensePaid!==Number(s.expense)?'এর মধ্যে দেওয়া হয়েছে '+bn(expensePaid):'দোকানের সব খরচ মিলিয়ে','red')}
+    expensePaid!==Number(s.expense)?'দেওয়া '+bn(expensePaid):'','red')}
   ${reportCard('profit',profitWord,bn(Math.abs(s.profit)),
     'বিক্রি '+bn(s.sales)+' − খরচ '+bn(s.expense),s.profit<0?'red':'green')}
  </div></div>
 
- <div class="report-sec">${reportSecHead('বাকির হিসাব','বাকি গেছে আর বাকি আদায় এক জিনিস নয়, দুইটা আলাদা করে রাখা হয়েছে।')}
+ <div class="report-sec">${reportSecHead('বাকি')}
  <div class="report-cards two">
-  ${reportCard('baki','বাকি গেছে',bn(s.bakiGeche||0),
-    'এই সময়ের বিক্রি থেকে বাকি হওয়া টাকা','amber')}
-  ${reportCard('bakijoma','বাকি আদায়',bn(s.bakiCollected||0),
-    'আগের বাকি থেকে জমা হয়েছে। এটা নতুন বিক্রি নয়।','green')}
+  ${reportCard('baki','বাকি গেছে',bn(s.bakiGeche||0),'','amber')}
+  ${reportCard('bakijoma','বাকি আদায়',bn(s.bakiCollected||0),'','green')}
  </div></div>
 
- <div class="report-sec">${reportSecHead('হিসাবটা এভাবে মিলবে','কোনটা যোগ হবে আর কোনটা বাদ যাবে, অঙ্কসহ দেওয়া আছে।')}
- <div class="formula-box">
-  ${formulaLine('১. বিক্রি কিভাবে হলো',
-    'বিক্রি থেকে জমা '+bn(salesCollected)+' + বাকি গেছে '+bn(s.bakiGeche||0)+' = বিক্রি '+bn(s.sales),
-    'বিক্রির টাকার এক অংশ হাতে এসেছে, বাকি অংশ বাকি গেছে।')}
-  ${formulaLine('২. হাতে টাকা কিভাবে এলো',
-    'বিক্রি থেকে জমা '+bn(salesCollected)+' + বাকি আদায় '+bn(s.bakiCollected||0)+' = হাতে পেয়েছি '+bn(s.collected),
-    'বাকি আদায় পুরনো বাকির টাকা, তাই এটা নতুন বিক্রি হিসেবে আবার যোগ হয় না।')}
-  ${formulaLine('৩. '+profitWord+' কিভাবে হলো',
-    'বিক্রি '+bn(s.sales)+' − খরচ '+bn(s.expense)+' = '+profitWord+' '+bn(Math.abs(s.profit)),
-    'বাকি বিক্রিও বিক্রির মধ্যে ধরা হয়, টাকা হাতে আসুক বা বাকি থাকুক।')}
-  ${formulaLine('৪. '+cashWord+' কিভাবে হলো',
-    'হাতে পেয়েছি '+bn(s.collected)+' − খরচ দেওয়া '+bn(expensePaid)+' = '+cashWord+' '+bn(Math.abs(s.cashProfit)),
-    'এটা শুধু হাতে আসা টাকার হিসাব। বাকিতে যাওয়া বিক্রি এখানে ধরা হয় না।')}
-  ${(s.personWithdrawn>0||s.personRepaid>0)?formulaLine('৫. ব্যবসা থেকে নেওয়া / ফেরত',
-    'নেওয়া '+bn(s.personWithdrawn||0)+' • ফেরত জমা '+bn(s.personRepaid||0),
-    'এটা বিক্রি, খরচ বা লাভ নয়। নিলে ক্যাশ কমে আর ওই নামে পাওনা বাড়ে, ফেরত দিলে উল্টোটা হয়।'):''}
- </div></div>
-
- <div class="report-sec">${reportSecHead('আলাদা হিসাব','এগুলো উপরের লাভের সাথে মেশানো হয় নাই।')}
+ ${(s.personWithdrawn>0||s.personRepaid>0)?`<div class="report-sec">${reportSecHead('নেওয়া / ফেরত')}
  <div class="report-cards two">
-  ${reportCard('cash',cashWord,bn(Math.abs(s.cashProfit)),
-    'হাতে পেয়েছি '+bn(s.collected)+' − খরচ দেওয়া '+bn(expensePaid),s.cashProfit<0?'red':'green')}
-  ${reportCard('stock','স্টকের মূল্য',bn(d.inventoryValue),
-    'এখন দোকানে থাকা স্টকের কেনা দাম। এটা ক্যাশ টাকা নয়।','amber')}
-  ${s.personWithdrawn>0?reportCard('owner','ব্যবসা থেকে নেওয়া',bn(s.personWithdrawn),
-    'ক্যাশ কমেছে, যে নিয়েছে তার নামে পাওনা বেড়েছে'):''}
-  ${s.personRepaid>0?reportCard('ownerin','ফেরত জমা',bn(s.personRepaid),
-    'ক্যাশ বেড়েছে, ওই নামের পাওনা কমেছে','green'):''}
- </div></div>
+  ${s.personWithdrawn>0?reportCard('owner','ব্যবসা থেকে নেওয়া',bn(s.personWithdrawn),''):''}
+  ${s.personRepaid>0?reportCard('ownerin','ফেরত জমা',bn(s.personRepaid),'','green'):''}
+ </div></div>`:''}
 
- <div class="report-sec">${reportSecHead('দিন অনুযায়ী হিসাব','কোনো দিনের কার্ডে চাপ দিলে শুধু ওই দিনের রিপোর্ট খুলবে।')}
+ <div class="report-sec">${reportSecHead('দিন অনুযায়ী')}
  ${d.byDay.length?`<div class="report-day-list">${d.byDay.map(x=>{
    const dayProfit=x.profit!==undefined?Number(x.profit):Number(x.income)-Number(x.expense);
    return `<button type="button" class="report-day-card" title="ওই দিনের রিপোর্ট দেখো"
     onclick="if(document.getElementById('rOne')){document.getElementById('rOne').value='${x.date}';loadReport('single')}">
-   <div class="report-day-head"><span class="report-day-date">${reportDateLabel(x.date)}</span><span class="report-day-open">ওই দিন দেখো ›</span></div>
+   <div class="report-day-head"><span class="report-day-date">${reportDateLabel(x.date)}</span><span class="report-day-open">›</span></div>
    <div class="report-day-grid">
     ${reportMetric('বিক্রি',bn(x.income))}
     ${reportMetric('হাতে পেয়েছি',bn(x.collected),'green')}
@@ -2517,31 +2476,30 @@ async function loadReport(mode){
     ${reportMetric('খরচ',bn(x.expense),'red')}
     ${reportMetric(dayProfit<0?'ক্ষতি':'লাভ',bn(Math.abs(dayProfit)),dayProfit<0?'red':'green')}
    </div>
-   <div class="report-day-note">বিক্রি ${bn(x.income)} − খরচ ${bn(x.expense)} = ${dayProfit<0?'ক্ষতি':'লাভ'} ${bn(Math.abs(dayProfit))}${(x.personWithdrawn||x.personRepaid)?' • নেওয়া '+bn(x.personWithdrawn||0)+', ফেরত '+bn(x.personRepaid||0)+' (লাভে ধরা হয় নাই)':''}</div>
   </button>`}).join('')}</div>`
- :'<div class="empty">এই সময়ে কোনো হিসাব নাই</div>'}</div>
+ :'<div class="empty">নাই</div>'}</div>
 
  <div class="report-two">
-  <div class="report-sec">${reportSecHead('কোন সার্ভিসে কত বিক্রি','বড় অঙ্কটা বিক্রি, নিচে ওই সার্ভিসের লাভ।')}
+  <div class="report-sec">${reportSecHead('সার্ভিসে বিক্রি')}
   ${services.length?`<div class="report-simple-list">${services.map(x=>
-    reportSimpleRow(esc(x.service),x.count?num(x.count)+'টা হিসাব':'',bn(x.sales),
+    reportSimpleRow(esc(x.service),x.count?num(x.count)+'টা':'',bn(x.sales),
       (x.profit<0?'ক্ষতি ':'লাভ ')+bn(Math.abs(x.profit)),x.profit<0?'red':'green')).join('')}</div>`
-   :'<div class="empty">এই সময়ে বিক্রি নাই</div>'}</div>
-  <div class="report-sec">${reportSecHead('কোন খাতে কত খরচ','সব খরচ যোগ করলেই উপরের মোট খরচ হবে।')}
+   :'<div class="empty">নাই</div>'}</div>
+  <div class="report-sec">${reportSecHead('খাতে খরচ')}
   ${expCats.length?`<div class="report-simple-list">${expCats.map(x=>
     reportSimpleRow(esc(x[0]),'',bn(x[1]),'','red')).join('')}</div>`
-   :'<div class="empty">এই সময়ে খরচ নাই</div>'}</div>
+   :'<div class="empty">নাই</div>'}</div>
  </div>
 
- <div class="report-sec">${reportSecHead('সব হিসাবের বিবরণ','কিসের জন্য আয় বা খরচ, প্রতিটা হিসাব আলাদা কার্ডে।')}
- ${d.entries&&d.entries.length?entryTable(d.entries,false):'<div class="empty">এই সময়ে কোনো হিসাব নাই</div>'}</div>
+ <div class="report-sec">${reportSecHead('সব হিসাব')}
+ ${d.entries&&d.entries.length?entryTable(d.entries,false):'<div class="empty">নাই</div>'}</div>
 
- <div class="report-sec">${reportSecHead('এখন কার কাছে কত পাওনা','এটা আজকের অবস্থা, উপরে বেছে নেওয়া সময়ের হিসাব নয়।')}
+ <div class="report-sec">${reportSecHead('পাওনা')}
  ${d.dueReport.length?`<div class="report-simple-list">${d.dueReport.map(c=>
    reportSimpleRow(esc(c.name),
-     (c.phone?maskPhone(c.phone):'মোবাইল নম্বর নাই')+(c.lastDueDate?' • শেষ বাকি '+reportDateLabel(c.lastDueDate):''),
-     bn(c.dueAmount),'পাওনা','red')).join('')}</div>`
-  :'<div class="empty">কারো কাছে পাওনা নাই</div>'}</div>`;
+     [c.phone?maskPhone(c.phone):'',c.lastDueDate?'শেষ বাকি '+reportDateLabel(c.lastDueDate):''].filter(Boolean).join(' • '),
+     bn(c.dueAmount),'','red')).join('')}</div>`
+  :'<div class="empty">নাই</div>'}</div>`;
 }
 function exportCsvReport(){downloadAuthed(`/api/export.csv?from=${$('rFrom').value}&to=${$('rTo').value}`,'dokan-hishab.csv')}
 function printReport(){if(!lastReport)return;const d=lastReport,s=d.summary;
@@ -2553,21 +2511,16 @@ function printReport(){if(!lastReport)return;const d=lastReport,s=d.summary;
  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="7">
  <tr><th>মোট বিক্রি</th><th>হাতে পেয়েছি</th><th>বাকি গেছে</th><th>বাকি আদায়</th><th>মোট খরচ</th><th>${s.profit<0?'ক্ষতি':'লাভ'}</th></tr>
  <tr><td>${bn(s.sales)}</td><td>${bn(s.collected)}</td><td>${bn(s.bakiGeche||0)}</td><td>${bn(s.bakiCollected||0)}</td><td>${bn(s.expense)}</td><td><b>${bn(Math.abs(s.profit))}</b></td></tr></table>
- <h3>হিসাবটা এভাবে মিলবে</h3>
- <p>বিক্রি থেকে জমা ${bn(salesCollected)} + বাকি গেছে ${bn(s.bakiGeche||0)} = বিক্রি ${bn(s.sales)}<br>
- বিক্রি থেকে জমা ${bn(salesCollected)} + বাকি আদায় ${bn(s.bakiCollected||0)} = হাতে পেয়েছি ${bn(s.collected)}<br>
- বিক্রি ${bn(s.sales)} − খরচ ${bn(s.expense)} = ${s.profit<0?'ক্ষতি':'লাভ'} ${bn(Math.abs(s.profit))}<br>
- বাকি আদায় পুরনো বাকির টাকা, নতুন বিক্রি নয়।</p>
- ${s.personWithdrawn||s.personRepaid?`<p>ব্যবসা থেকে নেওয়া ${bn(s.personWithdrawn||0)} • ফেরত জমা ${bn(s.personRepaid||0)} (বিক্রি/খরচ নয়, ক্যাশ আর পাওনার মধ্যে গেছে)</p>`:''}
+ ${s.personWithdrawn||s.personRepaid?`<p>নেওয়া ${bn(s.personWithdrawn||0)} • ফেরত ${bn(s.personRepaid||0)}</p>`:''}
  <h3>দিন অনুযায়ী</h3>
  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="6">
  <tr><th>তারিখ</th><th>বিক্রি</th><th>হাতে পেয়েছি</th><th>বাকি গেছে</th><th>বাকি আদায়</th><th>খরচ</th><th>লাভ/ক্ষতি</th></tr>
  ${d.byDay.map(x=>{const p=x.profit!==undefined?Number(x.profit):Number(x.income)-Number(x.expense);
   return `<tr><td>${reportDateLabel(x.date)}</td><td>${bn(x.income)}</td><td>${bn(x.collected)}</td><td>${bn(x.bakiGeche||0)}</td><td>${bn(x.bakiCollected||0)}</td><td>${bn(x.expense)}</td><td>${p<0?'ক্ষতি ':''}${bn(Math.abs(p))}</td></tr>`}).join('')}
  </table>
- <h3>সব হিসাবের বিবরণ</h3>
+ <h3>সব হিসাব</h3>
  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="6">
- <tr><th>তারিখ</th><th>ধরন</th><th>কিসের জন্য / বিবরণ</th><th>টাকা</th><th>জমা</th></tr>
+ <tr><th>তারিখ</th><th>ধরন</th><th>বিবরণ</th><th>টাকা</th><th>জমা</th></tr>
  ${(d.entries||[]).map(e=>`<tr><td>${esc(e.date)}</td> <td>${entryTypeLabel(e)}</td>
  <td><b>${esc(e.category)}</b>${e.note?' — '+esc(e.note):''}${e.customerName?' ('+esc(e.customerName)+')':''}</td>
  <td>${bn(e.amount)}</td><td>${bn(e.paidAmount!==undefined?e.paidAmount:e.amount)}</td></tr>`).join('')}
@@ -2577,39 +2530,37 @@ async function vCash(){
  const d=await api('/api/cash');
  $('view').innerHTML=`
  <div class="cards">${d.byMethod.map(m=>statCard(m.method+' নিট',bn(m.net),m.net>=0?'green':'red')).join('')}
- ${statCard('ক্যাশ অ্যাডজাস্টমেন্ট',bn(d.adjustmentTotal),'amber')}</div>
- ${d.personEntries&&d.personEntries.length?`<section><h2>টাকা নেওয়া / ফেরতের হিসাব</h2>${entryTable(d.personEntries,false)}</section>`:''}
- <section><h2>মাধ্যম অনুযায়ী সংগ্রহ</h2>
- <div class="tblwrap"><table><thead><tr><th>মাধ্যম</th><th>জমা পাওয়া</th><th>খরচ দেওয়া</th><th>নিট</th></tr></thead>
+ ${statCard('অ্যাডজাস্টমেন্ট',bn(d.adjustmentTotal),'amber')}</div>
+ ${d.personEntries&&d.personEntries.length?`<section><h2>নেওয়া / ফেরত</h2>${entryTable(d.personEntries,false)}</section>`:''}
+ <section><h2>মাধ্যম</h2>
+ <div class="tblwrap"><table><thead><tr><th>মাধ্যম</th><th>জমা</th><th>খরচ</th><th>নিট</th></tr></thead>
  <tbody>${d.byMethod.map(m=>`<tr><td><b>${esc(m.method)}</b></td><td class="green">${bn(m.income)}</td>
- <td class="red">${bn(m.expense)}</td><td><b>${bn(m.net)}</b></td></tr>`).join('')}</tbody></table></div>
- <p style="color:var(--muted)">নগদ টাকার হিসাব আর লাভের হিসাব আলাদা: বাকিতে বিক্রি লাভে গোনা হয়, হাতে টাকা জমা হলে ক্যাশে আসে।</p></section>
+ <td class="red">${bn(m.expense)}</td><td><b>${bn(m.net)}</b></td></tr>`).join('')}</tbody></table></div></section>
  <div class="grid2">
- <section><h2>দৈনিক ক্যাশ ক্লোজিং (নগদ)</h2>
+ <section><h2>ক্লোজিং</h2>
  <form class="grid" id="closingForm">
   <div><label>তারিখ</label><input id="clDate" type="date" required value="${today()}"></div>
   <div><label>শুরুর ক্যাশ (৳)</label><input id="clOpen" type="number" step="any" value="0"></div>
-  <div><label>গুনে পাওয়া ক্যাশ (৳)</label><input id="clClose" type="number" step="any" required></div>
-  <div class="full-field"><label>বিবরণ / নোট</label><textarea id="clNote" class="desc-big" rows="3" placeholder="বিবরণ লিখো"></textarea></div>
-  <div style="align-self:end"><button class="btn">ক্লোজিং করো</button></div>
+  <div><label>গোনা ক্যাশ (৳)</label><input id="clClose" type="number" step="any" required></div>
+  <div class="full-field"><label>বিবরণ</label><textarea id="clNote" class="desc-big" rows="3"></textarea></div>
+  <div style="align-self:end"><button class="btn">সেভ করো</button></div>
  </form>
- <div class="tblwrap" style="margin-top:10px"><table><thead><tr><th>তারিখ</th><th>থাকার কথা</th><th>গুনে পাওয়া</th><th>পার্থক্য</th><th></th></tr></thead>
+ <div class="tblwrap" style="margin-top:10px"><table><thead><tr><th>তারিখ</th><th>হিসাব</th><th>গোনা</th><th>পার্থক্য</th><th></th></tr></thead>
  <tbody>${d.closings.map(c=>`<tr><td>${c.date}</td><td>${bn(c.expectedCash)}</td><td><b>${bn(c.closingCash)}</b></td>
  <td class="${c.difference===0?'green':'red'}"><b>${c.difference>0?'+':''}${bn(c.difference)}</b></td>
  <td><button class="btn small red" onclick="delClosing('${c.id}')" aria-label="মুছো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></td></tr>`).join('')
- ||'<tr><td colspan="5"><div class="empty">ক্লোজিং নাই</div></td></tr>'}</tbody></table></div></section>
- <section><h2>ক্যাশ অ্যাডজাস্টমেন্ট</h2>
+ ||'<tr><td colspan="5"><div class="empty">নাই</div></td></tr>'}</tbody></table></div></section>
+ <section><h2>অ্যাডজাস্টমেন্ট</h2>
  <form class="grid" id="adjForm">
   <div><label>তারিখ</label><input id="adjDate" type="date" value="${today()}"></div>
-  <div><label>পরিমাণ (৳) (+/-)</label><input id="adjAmt" type="number" step="any" required></div>
-  <div class="full-field"><label>কারণ / বিবরণ</label><textarea id="adjNote" class="desc-big" rows="3" placeholder="যেমন মালিকের জমা/তোলা"></textarea></div>
-  <div style="align-self:end"><button class="btn">+ যোগ</button></div>
+  <div><label>টাকা (৳, +/-)</label><input id="adjAmt" type="number" step="any" required></div>
+  <div class="full-field"><label>বিবরণ</label><textarea id="adjNote" class="desc-big" rows="3"></textarea></div>
+  <div style="align-self:end"><button class="btn">যোগ করো</button></div>
  </form>
- <p style="color:var(--muted)">মালিকের জমা, তোলা বা ঋণের টাকা আয়/খরচে গোনা হয় না, এখানে আলাদা থাকে।</p>
- ${d.adjustments.length?`<div class="tblwrap"><table><thead><tr><th>তারিখ</th><th>পরিমাণ</th><th>কারণ</th><th></th></tr></thead>
+ ${d.adjustments.length?`<div class="tblwrap"><table><thead><tr><th>তারিখ</th><th>টাকা</th><th>বিবরণ</th><th></th></tr></thead>
  <tbody>${d.adjustments.map(a=>`<tr><td>${a.date}</td><td><b>${bn(a.amount)}</b></td><td>${esc(a.note||'')}</td>
  <td><button class="btn small red" onclick="delAdj('${a.id}')" aria-label="মুছো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></td></tr>`).join('')}</tbody></table></div>`
- :'<div class="empty">অ্যাডজাস্টমেন্ট নাই</div>'}</section>
+ :'<div class="empty">নাই</div>'}</section>
  </div>`;
  $('closingForm').onsubmit=async e=>{e.preventDefault();
   const c=await api('/api/closings',{method:'POST',body:JSON.stringify({date:$('clDate').value,
@@ -2633,9 +2584,8 @@ async function adminDownload(url,filename){return downloadAuthed(url,filename)}
 function vAdmin(){
  if(!currentUser||currentUser.role!=='admin'){
   $('view').innerHTML=`<section style="max-width:440px;margin:24px auto;text-align:center">
-   <div style="font-size:44px"></div><h2>অ্যাডমিন প্যানেল</h2>
-   <p style="color:var(--muted)">এই প্যানেল শুধু অ্যাডমিনের জন্য।<br>
-   তুমি <b>${esc(currentUser?currentUser.name:'')}</b> হিসেবে লগইন আছো।</p></section>`;
+   <div style="font-size:44px"></div><h2>অ্যাডমিন</h2>
+   <p style="color:var(--muted)"><b>${esc(currentUser?currentUser.name:'')}</b></p></section>`;
   return;}
  window._adminTab='overview';loadAdmin();
 }
@@ -2665,43 +2615,40 @@ async function loadAdmin(date){
   ${statCard('গরমিল সন্দেহ',num(d.gormilCount)+'টা',d.gormilCount?'red':'green')}
   ${statCard('জরুরি গরমিল',num(d.gormilHigh)+'টা','red')}
   ${statCard('মোছা এন্ট্রি',num(d.deletedCount)+'টা','amber')}
-  ${statCard('এডিট লক / ডিলিট লক',(c.lockEdit?'বন্ধ':'চালু')+' / '+(c.lockDelete?'বন্ধ':'চালু'))}
+  ${statCard('লক',(c.lockEdit?'বন্ধ':'চালু')+' / '+(c.lockDelete?'বন্ধ':'চালু'))}
  </div>
  <nav class="admintabs" aria-label="অ্যাডমিন প্যানেলের অংশ">
-  ${[['overview','সারসংক্ষেপ'],['entries','সব হিসাব'],['users','ইউজার'],['gormil','গরমিল'],['deleted','মোছা এন্ট্রি'],['audit','Audit Log'],['controls','নিয়ন্ত্রণ'],['backup','Backup ও Drive']].map(t=>`<button type="button" class="admintab" data-atabbtn="${t[0]}" onclick="showAdminTab('${t[0]}')">${t[1]}</button>`).join('')}
+  ${[['overview','সারসংক্ষেপ'],['entries','সব হিসাব'],['users','ইউজার'],['gormil','গরমিল'],['deleted','মোছা এন্ট্রি'],['audit','Audit Log'],['controls','নিয়ন্ত্রণ'],['backup','Backup']].map(t=>`<button type="button" class="admintab" data-atabbtn="${t[0]}" onclick="showAdminTab('${t[0]}')">${t[1]}</button>`).join('')}
  </nav>
- <section data-atab="entries"><h2>সব হিসাব (এডিট / রিমুভ / স্থায়ী মোছা)</h2>
-  <p style="color:var(--muted);margin-top:0">যেকোনো হিসাব এখান থেকে এডিট, রিমুভ (ফেরত আনা যাবে) বা স্থায়ীভাবে মোছা যাবে।
-  স্থায়ী মোছা আর ফেরত আসবে না। সব কাজ Audit Log এ থেকে যাবে, বাকির হিসাব নিজে নিজে মিলে যাবে।</p>
+ <section data-atab="entries"><h2>সব হিসাব</h2>
+  <p style="color:var(--muted);margin-top:0">স্থায়ী মোছা ফেরত আসবে না।</p>
   <div class="row">
-   <div><label>খুঁজো</label><input id="aeQ" placeholder="নাম, বিবরণ, সার্ভিস, লেনদেন নম্বর..." oninput="renderAdminEntries()"></div>
-   <div><label>কোনগুলা দেখাবা</label><select id="aeFilter" onchange="renderAdminEntries()">
-    <option value="all">সব হিসাব</option><option value="live">চালু হিসাব</option>
+   <div><label>খুঁজো</label><input id="aeQ" placeholder="খুঁজো" oninput="renderAdminEntries()"></div>
+   <div><label>দেখাও</label><select id="aeFilter" onchange="renderAdminEntries()">
+    <option value="all">সব</option><option value="live">চালু</option>
     <option value="income">আয়</option><option value="expense">খরচ</option>
-    <option value="payment">বাকি জমা</option><option value="deleted">মোছা (রিমুভ করা)</option>
+    <option value="payment">বাকি জমা</option><option value="deleted">মোছা</option>
    </select></div>
   </div>
   <div id="adminEntryBox"></div>
  </section>
- <section data-atab="gormil"><h2>গরমিল ধরা (সন্দেহজনক হিসাব)</h2>
+ <section data-atab="gormil"><h2>গরমিল</h2>
   ${d.gormil.length?`<div class="tblwrap"><table>
    <thead><tr><th>গুরুত্ব</th><th>বিষয়</th><th>বিবরণ</th><th>কে</th><th>তারিখ</th></tr></thead>
    <tbody>${d.gormil.map(g=>`<tr><td>${sevBadge(g.severity)}</td>
-    <td><b>${esc(g.title)}</b>${g.txnId?'<br><small>'+esc(g.txnId)+'</small>':''}${g.entryId&&_entryReg[g.entryId]?'<br><button class="btn small gray" onclick="openEntryDetail(\''+g.entryId+'\')">হিসাব দেখো</button>':''}</td>
+    <td><b>${esc(g.title)}</b>${g.txnId?'<br><small>'+esc(g.txnId)+'</small>':''}${g.entryId&&_entryReg[g.entryId]?'<br><button class="btn small gray" onclick="openEntryDetail(\''+g.entryId+'\')">দেখো</button>':''}</td>
     <td>${esc(g.detail)}</td><td>${esc(g.operator||'—')}</td><td>${esc(g.date||'')}</td></tr>`).join('')}
    </tbody></table></div>`
-  :'<div class="empty">কোনো গরমিল পাওয়া যায় নাই</div>'}
-  <p style="color:var(--muted);font-size:13px">এডিট, মোছা, পরিমাণ বদল, পেছনের তারিখ, একই এন্ট্রি বারবার,
-  ক্যাশ পার্থক্য, দোকানের সময়ের বাইরের এন্ট্রি, বেশি ছাড়, রেট বদল আর বাকি মাফ এখানে ধরা পড়ে।</p>
+  :'<div class="empty">নাই</div>'}
  </section>
- <section data-atab="users"><h2>ইউজার ম্যানেজমেন্ট (লগইন অ্যাকাউন্ট)</h2>
+ <section data-atab="users"><h2>ইউজার</h2>
   <form class="grid" id="userForm">
-   <div><label>ইউজারনেম (ইংরেজি) *</label><input id="uUsername" required placeholder="যেমন rahim"></div>
-   <div><label>নাম (হিসাবে এই নাম উঠবে) *</label><input id="uName" required placeholder="যেমন রহিম"></div>
-   <div><label>পাসওয়ার্ড *</label>${pwField('uPw','অন্তত ৬ অক্ষর','required autocomplete="new-password"')}</div>
+   <div><label>ইউজারনেম *</label><input id="uUsername" required></div>
+   <div><label>নাম *</label><input id="uName" required></div>
+   <div><label>পাসওয়ার্ড (৬+) *</label>${pwField('uPw','','required autocomplete="new-password"')}</div>
    <div><label>ভূমিকা</label><select id="uRole">
-    <option value="user">সাধারণ user</option><option value="admin">অ্যাডমিন</option></select></div>
-   <div style="align-self:end"><button class="btn">+ ইউজার তৈরি করো</button></div>
+    <option value="user">user</option><option value="admin">অ্যাডমিন</option></select></div>
+   <div style="align-self:end"><button class="btn">যোগ করো</button></div>
   </form>
   <div class="tblwrap" style="margin-top:12px"><table>
    <thead><tr><th>নাম</th><th>ইউজারনেম</th><th>ভূমিকা</th><th>অবস্থা</th><th>শেষ লগইন</th><th>কাজ</th></tr></thead>
@@ -2710,156 +2657,144 @@ async function loadAdmin(date){
     <td>${u.role==='admin'?'<span class="badge partial">অ্যাডমিন</span>':'<span class="badge">user</span>'}</td>
     <td>${u.disabled?'<span class="badge due">বন্ধ</span>':'<span class="badge paid">চালু</span>'}</td>
     <td>${u.lastLoginAt?new Date(u.lastLoginAt).toLocaleString('bn-BD'):'—'}</td>
-    <td style="white-space:nowrap">${u.isEnvAdmin?'<small style="color:var(--muted)">মালিকের অ্যাকাউন্ট</small>':`
+    <td style="white-space:nowrap">${u.isEnvAdmin?'<small style="color:var(--muted)">মালিক</small>':`
      <button class="btn small ghost" onclick="editUser('${u.id}')" aria-label="এডিট"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button>
      <button class="btn small gray" onclick="resetUserPw('${u.id}')">পাসওয়ার্ড</button>
-     <button class="btn small ${u.disabled?'greenb':'gray'}" onclick="toggleUser('${u.id}',${!u.disabled})">${u.disabled?'চালু করো':'বন্ধ করো'}</button>
+     <button class="btn small ${u.disabled?'greenb':'gray'}" onclick="toggleUser('${u.id}',${!u.disabled})">${u.disabled?'চালু':'বন্ধ'}</button>
      <button class="btn small red" onclick="deleteUser('${u.id}')" aria-label="মুছো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`}
     </td></tr>`).join('')}
    </tbody></table></div>
-  <p style="color:var(--muted);font-size:13px">প্রত্যেকে নিজের নাম বেছে নিজের পাসওয়ার্ডে লগইন করবে,
-  হিসাব তার নিজের নামেই উঠবে, অন্যের নামে তোলা যাবে না। বন্ধ করা ইউজার লগইন করতে পারবে না।</p>
  </section>
- <section data-atab="overview"><h2>অপারেটর অনুযায়ী হিসাব</h2>
+ <section data-atab="overview"><h2>অপারেটর</h2>
   <div class="row"><div><label>তারিখ</label>
    <input id="opDate" type="date" value="${date}"></div>
    <div><button class="btn gray" onclick="loadAdmin($('opDate').value)">দেখাও</button></div></div>
   <div class="tblwrap" style="margin-top:10px"><table>
-   <thead><tr><th>অপারেটর</th><th>এন্ট্রি</th><th>বিক্রি</th><th>হাতে পাওয়া</th><th>খরচ</th><th>লাভ</th><th>এডিট করা</th></tr></thead>
+   <thead><tr><th>অপারেটর</th><th>এন্ট্রি</th><th>বিক্রি</th><th>হাতে পেয়েছি</th><th>খরচ</th><th>লাভ</th><th>এডিট</th></tr></thead>
    <tbody>${d.operators.map(o=>`<tr><td><b>${esc(o.operator)}</b></td><td>${num(o.entries)}</td>
     <td class="green">${bn(o.sales)}</td><td>${bn(o.collected)}</td><td class="red">${bn(o.expense)}</td>
     <td><b>${bn(o.profit)}</b></td><td>${o.edited?''+num(o.edited):'—'}</td></tr>`).join('')}
    </tbody></table></div>
  </section>
- <section data-atab="controls"><h2>নিয়ন্ত্রণ (Controls)</h2>
+ <section data-atab="controls"><h2>নিয়ন্ত্রণ</h2>
   <form class="grid" id="controlsForm">
    <div><label><input type="checkbox" id="ctlLockEdit" style="width:auto" ${c.lockEdit?'checked':''}>
-    এডিট লক (সাধারণ user বদলাতে পারবে না)</label></div>
+    এডিট লক</label></div>
    <div><label><input type="checkbox" id="ctlLockDelete" style="width:auto" ${c.lockDelete?'checked':''}>
-    ডিলিট লক (সাধারণ user মুছতে পারবে না)</label></div>
+    ডিলিট লক</label></div>
    <div><label><input type="checkbox" id="ctlDeleteNote" style="width:auto" ${c.requireDeleteNote?'checked':''}>
     মোছার সময় কারণ লিখতে হবে</label></div>
    <div><label>সর্বোচ্চ ছাড় (%)</label>
     <input id="ctlMaxDisc" type="number" min="0" max="100" value="${c.maxDiscountPct}"></div>
-   <div><label>দোকান খোলার সময় (ঘণ্টা)</label>
+   <div><label>খোলা (ঘণ্টা)</label>
     <input id="ctlOpen" type="number" min="0" max="23" value="${c.shopOpenHour}"></div>
-   <div><label>দোকান বন্ধের সময় (ঘণ্টা)</label>
+   <div><label>বন্ধ (ঘণ্টা)</label>
     <input id="ctlClose" type="number" min="1" max="24" value="${c.shopCloseHour}"></div>
-   <div style="align-self:end"><button class="btn">নিয়ম সেভ করো</button></div>
+   <div style="align-self:end"><button class="btn">সেভ করো</button></div>
   </form>
  </section>
- <section data-atab="backup"><h2>Backup / Restore (শুধু অ্যাডমিন)</h2>
+ <section data-atab="backup"><h2>Backup</h2>
   ${snapData.status&&snapData.status.reminder?`<div class="alert" style="margin:0 0 12px"><b>৭ দিনের বেশি বাইরে backup নেওয়া হয় নাই।</b>
-   এখনই JSON backup download করে মোবাইল/Google Drive/pen drive এ রাখো।</div>`:''}
-  <p style="color:var(--muted)">বাইরে শেষ backup file: ${d.lastBackupAt?new Date(d.lastBackupAt).toLocaleString('bn-BD'):'কখনো না'}<br>
-  Auto snapshot: প্রতিদিন নিজে নিজে তৈরি হয়, শেষ ৩০টা থাকে (এখন ${num(snapData.snapshots.length)}টা)।</p>
-  <div class="alert" style="margin:0 0 12px"><b>মনে রাখো:</b> database নষ্ট হয়ে গেলে তখন আর backup নেওয়া যাবে না,
-  backup আগেই নিয়ে রাখতে হয়। Snapshot প্রতিদিন নিজে নিজে তৈরি হয়, কিন্তু সেটা একই database (Atlas) এর ভিতরে থাকে,
-  তাই ভুলে হিসাব মোছা/বদল থেকে বাঁচায়, কিন্তু <b>Atlas পুরা নষ্ট/বন্ধ হলে snapshot ও যাবে</b>।
-  সেই বিপদ থেকে বাঁচতে সপ্তাহে অন্তত ১বার উপরের <b>পুরা JSON Backup</b> download করে মোবাইল/Google Drive/pen drive এ রাখো।
-  নতুন খালি database হলেও ওই file দিয়ে হিসাব ফিরিয়ে আনা যাবে।</div>
+   JSON backup download করো।</div>`:''}
+  <p style="color:var(--muted)">শেষ backup: ${d.lastBackupAt?new Date(d.lastBackupAt).toLocaleString('bn-BD'):'কখনো না'} • Snapshot ${num(snapData.snapshots.length)}টা</p>
+  <div class="alert" style="margin:0 0 12px">Snapshot একই database এ থাকে। সপ্তাহে ১বার JSON backup বাইরে রাখো।</div>
   <div class="row">
-   <div><button class="btn" onclick="adminDownload('/api/backup.json','dokan-hishab-backup.json')">পুরা JSON Backup</button></div>
-   <div><button class="btn gray" onclick="createSnapshot()">এখনই Snapshot নাও</button></div>
+   <div><button class="btn" onclick="adminDownload('/api/backup.json','dokan-hishab-backup.json')">JSON Backup</button></div>
+   <div><button class="btn gray" onclick="createSnapshot()">Snapshot</button></div>
    <div><button class="btn gray" onclick="adminDownload('/api/admin/audit.csv','audit-log.csv')">Audit CSV</button></div>
   </div>
 
   <div style="border:1px solid var(--border);border-radius:14px;padding:14px;margin:12px 0">
-   <h3 style="margin-top:0">Google Drive Auto Backup</h3>
-   ${!drive?'<div class="empty">Drive অবস্থা পাওয়া যায় নাই</div>'
+   <h3 style="margin-top:0">Drive Backup</h3>
+   ${!drive?'<div class="empty">নাই</div>'
    :drive.connected?`
-    <p style="color:var(--muted);margin:4px 0">Connect আছে: <b>${esc(drive.email||'Google Drive')}</b><br>
-    Folder: <b>${esc(drive.folderName)}</b> (তোমার নিজের Drive এ)<br>
-    শেষ Drive backup: ${drive.lastBackupAt?new Date(drive.lastBackupAt).toLocaleString('bn-BD'):'এখনো হয় নাই'}
+    <p style="color:var(--muted);margin:4px 0"><b>${esc(drive.email||'Google Drive')}</b><br>
+    Folder: <b>${esc(drive.folderName)}</b><br>
+    শেষ backup: ${drive.lastBackupAt?new Date(drive.lastBackupAt).toLocaleString('bn-BD'):'এখনো হয় নাই'}
     ${drive.lastBackupFile?'<br><small>'+esc(drive.lastBackupFile)+'</small>':''}
     ${drive.lastError?'<br><span style="color:#dc2626">শেষ ভুল: '+esc(drive.lastError)+'</span>':''}</p>
     <label><input type="checkbox" id="driveAuto" style="width:auto" ${drive.autoDaily?'checked':''}
-     onchange="driveAutoToggle(this.checked)"> প্রতিদিন নিজে নিজে Drive এ backup যাবে</label>
+     onchange="driveAutoToggle(this.checked)"> প্রতিদিন auto backup</label>
     <div class="row" style="margin-top:10px">
-     <div><button class="btn" onclick="driveBackupNow()">এখনই Drive এ Backup নাও</button></div>
-     <div><button class="btn gray" onclick="driveDisconnect()">Drive Disconnect</button></div>
+     <div><button class="btn" onclick="driveBackupNow()">Backup নাও</button></div>
+     <div><button class="btn gray" onclick="driveDisconnect()">Disconnect</button></div>
     </div>
     <div class="row" style="margin-top:10px">
-     <div><label>Backup folder বেছে নাও</label><select id="driveFolderSel">
+     <div><label>Folder</label><select id="driveFolderSel">
       ${(driveFolders&&driveFolders.folders||[]).map(f=>`<option value="${esc(f.id)}" ${f.id===drive.folderId?'selected':''}>${esc(f.name)}</option>`).join('')}
       </select></div>
-     <div style="align-self:end"><button class="btn gray" onclick="driveSelectFolder()">এই folder এ রাখো</button></div>
-     <div><label>নতুন folder নাম</label><input id="driveNewFolder" value="Dokan Hishab Backup"></div>
-     <div style="align-self:end"><button class="btn gray" onclick="driveCreateFolder()">+ Folder বানাও</button></div>
+     <div style="align-self:end"><button class="btn gray" onclick="driveSelectFolder()">সেভ করো</button></div>
+     <div><label>নতুন folder</label><input id="driveNewFolder" value="Dokan Hishab Backup"></div>
+     <div style="align-self:end"><button class="btn gray" onclick="driveCreateFolder()">বানাও</button></div>
     </div>
-    <p style="color:var(--muted);font-size:13px">নিরাপত্তার জন্য app শুধু নিজের বানানো folder/file দেখতে পায়,
-    তোমার Drive এর অন্য কিছু দেখতে পারে না। নতুন database হলেও এখান থেকে Drive backup বেছে Restore করলেই হিসাব ফিরবে।</p>
-    <h3>Drive এ থাকা backup</h3>
+    <h3>Drive backup</h3>
     <div>${driveBackups&&driveBackups.backups.length?driveBackups.backups.map(b=>`<div class="snaprow">
      <span><b>${esc(b.name)}</b><br><small style="color:var(--muted)">
      ${b.createdTime?new Date(b.createdTime).toLocaleString('bn-BD'):''}${b.size?' • '+Math.max(1,Math.round(b.size/1024))+' KB':''}</small></span>
      <span style="white-space:nowrap">
       <button class="btn small greenb" onclick="driveRestore('${b.id}')">↩️ Restore</button>
       <button class="btn small red" onclick="driveDeleteBackup('${b.id}')" aria-label="মুছো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></span></div>`).join('')
-     :'<div class="empty">Drive এ এখনো backup নাই, "এখনই Drive এ Backup নাও" চাপো</div>'}</div>`
+     :'<div class="empty">নাই</div>'}</div>`
    :drive.configured?`
-    <p style="color:var(--muted)">তোমার Google Drive connect করলে প্রতিদিনের backup নিজে নিজে
-    <b>Dokan Hishab Backup</b> folder এ উঠে যাবে। Database নষ্ট হলেও Drive থেকে Restore করা যাবে।</p>
-    <button class="btn" onclick="driveConnect()">Google Drive Connect করো</button>`
+    <p style="color:var(--muted)">প্রতিদিন backup <b>Dokan Hishab Backup</b> folder এ যাবে।</p>
+    <button class="btn" onclick="driveConnect()">Drive Connect</button>`
    :`
-    <p style="color:var(--muted)">Auto Drive backup চালু করতে একবার Google এর অনুমতি (Client ID/Secret) লাগবে।
-    নিচের ধাপগুলা একবার করলেই হবে, তারপর প্রতিদিন নিজে নিজে backup যাবে:</p>
+    <p style="color:var(--muted)">Google Client ID/Secret লাগবে:</p>
     <ol style="color:var(--muted);font-size:14px;line-height:1.7;padding-left:20px">
      ${(drive.setupSteps||[]).map(x=>`<li>${esc(x.replace(/^[০-৯]\)\s*/,''))}</li>`).join('')}
     </ol>
-    <p style="font-size:13px">Redirect URI (হুবহু কপি করো):<br><code style="word-break:break-all">${esc(drive.redirectUri||'')}</code></p>
-    <h3>ততদিনের জন্য (নিজে upload)</h3>
-    <p style="color:var(--muted);font-size:14px">নিজের Drive folder এর link এখানে রেখে দাও। JSON Backup download করে
-    ওই folder এ upload করে রাখলেই বাইরে copy থাকবে, নতুন database এ ওই file দিয়েই Restore হবে।</p>
+    <p style="font-size:13px">Redirect URI:<br><code style="word-break:break-all">${esc(drive.redirectUri||'')}</code></p>
+    <h3>নিজে upload</h3>
+    <p style="color:var(--muted);font-size:14px">JSON backup ওই folder এ upload করো।</p>
     <div class="row">
      <div><label>Drive folder link</label><input id="driveFolderLink" value="${esc(drive.folderLink||'')}"
-      placeholder="https://drive.google.com/drive/folders/..."></div>
-     <div style="align-self:end"><button class="btn gray" onclick="driveSaveLink()">Link সেভ করো</button></div>
+      placeholder="Drive folder link"></div>
+     <div style="align-self:end"><button class="btn gray" onclick="driveSaveLink()">সেভ করো</button></div>
      ${drive.folderLink?`<div style="align-self:end"><a class="btn gray" target="_blank" rel="noopener"
-      href="${esc(drive.folderLink)}">Drive folder খোলো</a></div>`:''}
+      href="${esc(drive.folderLink)}">Folder খোলো</a></div>`:''}
     </div>`}
   </div>
-  <h3>Snapshot তালিকা</h3>
+  <h3>Snapshot</h3>
   <div>${snapData.snapshots.length?snapData.snapshots.map(sn=>`<div class="snaprow">
    <span><b>${new Date(sn.createdAt).toLocaleString('bn-BD')}</b><br>
-   <small style="color:var(--muted)">${sn.reason==='auto-daily'?'Auto (প্রতিদিন)':sn.reason==='pre-restore'?'Restore এর আগের':sn.reason==='manual'?'নিজে নেওয়া':esc(sn.reason)}
-   • ${num(sn.counts.entries||0)} এন্ট্রি • ${num(sn.counts.customers||0)} গ্রাহক${sn.operator?' • '+esc(sn.operator):''}</small></span>
+   <small style="color:var(--muted)">${sn.reason==='auto-daily'?'Auto':sn.reason==='pre-restore'?'Restore এর আগে':sn.reason==='manual'?'নিজে':esc(sn.reason)}
+   • ${num(sn.counts.entries||0)}টা • ${num(sn.counts.customers||0)} গ্রাহক${sn.operator?' • '+esc(sn.operator):''}</small></span>
    <span style="white-space:nowrap">
     <button class="btn small gray" onclick="adminDownload('/api/admin/snapshots/${sn.id}.json','dokan-hishab-backup.json')">File</button>
     <button class="btn small greenb" onclick="restoreSnapshot('${sn.id}')">↩️ Restore</button>
     <button class="btn small red" onclick="deleteSnapshot('${sn.id}')" aria-label="মুছো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></span></div>`).join('')
-   :'<div class="empty">Snapshot নাই, "এখনই Snapshot নাও" চাপো</div>'}</div>
+   :'<div class="empty">নাই</div>'}</div>
   <div style="margin-top:14px"><label>JSON Restore</label>
    <input type="file" id="adminImportFile" accept=".json"></div>
   <label style="margin-top:8px"><input type="checkbox" id="adminImportReplace" style="width:auto">
    আগের data মুছে restore</label>
   <div style="margin-top:8px"><button class="btn" onclick="adminImport()">Restore করো</button></div>
-  <h3>বাকি মাফ (Write-off)</h3>
+  <h3>বাকি মাফ</h3>
   ${custs.length?`<form class="grid" id="writeOffForm">
    <div><label>গ্রাহক</label><select id="woCust">
     ${custs.map(x=>`<option value="${x.id}">${esc(x.name)} — বাকি ${bn(x.dueAmount)}</option>`).join('')}</select></div>
-   <div><label>মাফের পরিমাণ (৳)</label><input id="woAmt" type="number" min="0.01" step="any" required></div>
-   <div class="full-field"><label>কারণ / বিবরণ *</label><textarea id="woNote" class="desc-big" rows="3" required placeholder="যেমন ভুলে বেশি বাকি উঠেছিল"></textarea></div>
-   <div style="align-self:end"><button class="btn red">বাকি মাফ করো</button></div></form>`
-  :'<div class="empty">কারো বাকি নাই</div>'}
+   <div><label>মাফ (৳)</label><input id="woAmt" type="number" min="0.01" step="any" required></div>
+   <div class="full-field"><label>বিবরণ *</label><textarea id="woNote" class="desc-big" rows="3" required></textarea></div>
+   <div style="align-self:end"><button class="btn red">মাফ করো</button></div></form>`
+  :'<div class="empty">নাই</div>'}
  </section>
- <section data-atab="deleted"><h2>মোছা এন্ট্রি (ফেরত আনা / স্থায়ী মোছা)</h2>
+ <section data-atab="deleted"><h2>মোছা এন্ট্রি</h2>
   ${d.deleted.length?`<div class="tblwrap"><table>
-   <thead><tr><th>তারিখ</th><th>ক্যাটাগরি</th><th>পরিমাণ</th><th>কে মুছেছে</th><th>কারণ</th><th>কাজ</th></tr></thead>
+   <thead><tr><th>তারিখ</th><th>ক্যাটাগরি</th><th>টাকা</th><th>মুছেছে</th><th>কারণ</th><th>কাজ</th></tr></thead>
    <tbody>${d.deleted.map(e=>`<tr><td>${e.date}<br><small>${esc(e.txnId||'')}</small></td>
     <td>${detailLine(e)}</td>
     <td><b>${bn(e.amount)}</b></td><td>${esc(e.deletedBy||e.operator||'—')}</td>
     <td>${esc(e.deleteNote||'—')}</td>
     <td style="white-space:nowrap">
-     <button class="btn small gray" onclick="openEntryDetail('${e.id}')">বিস্তারিত</button>
-     <button class="btn small greenb" onclick="adminRestore('${e.id}')">↩️ ফেরত আনো</button>
+     <button class="btn small gray" onclick="openEntryDetail('${e.id}')">দেখো</button>
+     <button class="btn small greenb" onclick="adminRestore('${e.id}')">↩️ ফেরত</button>
      <button class="btn small red" onclick="adminPermanent('${e.id}')">স্থায়ী মোছা</button></td></tr>`).join('')}
    </tbody></table></div>`
-  :'<div class="empty">মোছা এন্ট্রি নাই</div>'}
+  :'<div class="empty">নাই</div>'}
  </section>
- <section data-atab="audit"><h2>Audit Log (কে, কী, কখন)</h2>
+ <section data-atab="audit"><h2>Audit Log</h2>
   <div class="row">
-   <div><label>খুঁজো</label><input id="auditQ" placeholder="নাম, কাজ, ক্যাটাগরি..."></div>
+   <div><label>খুঁজো</label><input id="auditQ" placeholder="খুঁজো"></div>
    <div><button class="btn gray" onclick="loadAudit()">দেখাও</button></div>
   </div><div id="auditBox" style="margin-top:10px">${auditTable(d.audit)}</div>
  </section>`;
@@ -2901,22 +2836,22 @@ function renderAdminEntries(){
  if(q)list=list.filter(e=>JSON.stringify(e).toLowerCase().includes(q));
  box.innerHTML=(list.length?list.slice(0,300).map(e=>`<div class="adminentry${e.deletedAt?' deleted':''}">
    <div class="ae-top"><div>${detailLine(e)}
-    <div class="ae-meta">${esc(entryRange(e))}${fmtSaved(e)?' • সেভ: '+fmtSaved(e):''} • ${esc(e.paymentMethod||'নগদ')}
+    <div class="ae-meta">${esc(entryRange(e))}${fmtSaved(e)?' • '+fmtSaved(e):''} • ${esc(e.paymentMethod||'নগদ')}
     ${e.operator?' • তুলেছে: '+esc(e.operator):''}${e.txnId?' • '+esc(e.txnId):''}</div>
     <div>${e.deletedAt?'<span class="badge due">মোছা</span>':statusBadge(e)}${e.isTotalEntry?' <span class="badge partial">মোট বিক্রি</span>':''}
     ${e.deletedAt?`<small style="color:var(--muted)"> মুছেছে: ${esc(e.deletedBy||'—')}${e.deleteNote?' • কারণ: '+esc(e.deleteNote):''}</small>`:''}</div></div>
    <div class="ae-amt ${e.type==='income'?'green':'red'}">${e.type==='income'?'+':'−'} ${bn(e.amount)}
     ${e.dueAmount?`<div class="ae-meta red">বাকি ${bn(e.dueAmount)}</div>`:''}</div></div>
    <div class="adminactions">
-    <button class="btn small gray" onclick="openEntryDetail('${e.id}')">বিস্তারিত</button>
+    <button class="btn small gray" onclick="openEntryDetail('${e.id}')">দেখো</button>
     ${e.deletedAt
-     ?`<button class="btn small greenb" onclick="adminRestore('${e.id}')">↩️ ফেরত আনো</button>`
-     :`<button class="btn small" onclick="adminEditEntry('${e.id}')">এডিট করো</button>
+     ?`<button class="btn small greenb" onclick="adminRestore('${e.id}')">↩️ ফেরত</button>`
+     :`<button class="btn small" onclick="adminEditEntry('${e.id}')">এডিট</button>
        <button class="btn small gray" onclick="adminRemove('${e.id}')">রিমুভ করো</button>`}
     <button class="btn small red" onclick="adminPermanent('${e.id}')">স্থায়ী মোছা</button>
    </div></div>`).join('')
-  :'<div class="empty">এই খোঁজে কোনো হিসাব নাই</div>')
-  +(list.length>300?'<p style="color:var(--muted)">প্রথম ৩০০টা দেখাচ্ছি, খুঁজে ছোট করো</p>':'');
+  :'<div class="empty">নাই</div>')
+  +(list.length>300?'<p style="color:var(--muted)">প্রথম ৩০০টা</p>':'');
 }
 function adminEditEntry(id){
  const reg=_entryReg[id];if(!reg||reg.e.deletedAt)return;
@@ -2934,7 +2869,7 @@ function auditTable(list){
   <tbody>${list.map(h=>`<tr><td style="white-space:nowrap">${new Date(h.at).toLocaleString('bn-BD')}</td>
    <td>${esc(h.operator||'—')}</td><td><b>${esc(h.action)}</b><br><small>${esc(h.entity||'')}</small></td>
    <td>${esc(h.detail||'')}${fmtBeforeAfter(h)}</td></tr>`).join('')}
-  </tbody></table></div>`:'<div class="empty">Audit log খালি</div>';
+  </tbody></table></div>`:'<div class="empty">নাই</div>';
 }
 async function loadAudit(){
  try{const list=await adminApi('/api/admin/audit?q='+encodeURIComponent($('auditQ').value));
@@ -2999,8 +2934,8 @@ async function driveDeleteBackup(id){
   toast('Drive backup মোছা হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
 async function editUser(id){
  const u=(window._adminUsers||[]).find(x=>x.id===id)||{};
- const newName=prompt('নাম (হিসাবে এই নাম উঠবে):',u.name||'');if(newName===null)return;
- const newRole=confirm('অ্যাডমিন বানাবা? OK = অ্যাডমিন, Cancel = সাধারণ user')?'admin':'user';
+ const newName=prompt('নাম:',u.name||'');if(newName===null)return;
+ const newRole=confirm('অ্যাডমিন বানাবা? OK = অ্যাডমিন, Cancel = user')?'admin':'user';
  try{await adminApi('/api/admin/users/'+id,{method:'PUT',
   body:JSON.stringify({name:newName,role:newRole})});
   toast('ইউজার আপডেট হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
@@ -3008,8 +2943,8 @@ function resetUserPw(id){
  const name=((window._adminUsers||[]).find(x=>x.id===id)||{}).name||'';
  openModal(`<h2>নতুন পাসওয়ার্ড — ${esc(name)}</h2>
  <form class="grid" id="resetPwForm">
-  <div><label>নতুন পাসওয়ার্ড *</label>${pwField('resetPw','অন্তত ৬ অক্ষর','required autocomplete="new-password"')}</div>
-  <div style="align-self:end"><button class="btn">পাসওয়ার্ড বদলাও</button>
+  <div><label>নতুন পাসওয়ার্ড *</label>${pwField('resetPw','','required autocomplete="new-password"')}</div>
+  <div style="align-self:end"><button class="btn">বদলাও</button>
   <button class="btn gray" type="button" onclick="closeModal()">বাতিল</button></div></form>`);
  $('resetPw').focus();
  $('resetPwForm').onsubmit=async e=>{e.preventDefault();
@@ -3030,31 +2965,26 @@ async function deleteUser(id){
 <script>
 async function vSettings(){
  settings=await api('/api/settings');
- $('view').innerHTML=`<section><h2>দোকানের তথ্য</h2>
+ $('view').innerHTML=`<section>
  <form class="grid" id="settingsForm">
-  <div><label>দোকানের নাম</label><input id="setShop" value="${esc(settings.shopName||'')}"></div>
+  <div><label>নাম</label><input id="setShop" value="${esc(settings.shopName||'')}"></div>
   <div><label>মালিকের নাম</label><input id="setOwner" value="${esc(settings.ownerName||'')}"></div>
   <div><label>মোবাইল</label><input id="setPhone" value="${esc(settings.phone||'')}"></div>
   <div><label>ঠিকানা</label><input id="setAddr" value="${esc(settings.address||'')}"></div>
-  <div><label>মাসিক টার্গেট (৳)</label><input id="setGoal" type="number" min="0" value="${settings.monthlyGoal||0}"></div>
+  <div><label>টার্গেট (৳)</label><input id="setGoal" type="number" min="0" value="${settings.monthlyGoal||0}"></div>
   <div><label>মুদ্রা</label><input id="setCurrency" value="${esc(settings.currency||'৳')}"></div>
-  <div><label>তারিখের ফরম্যাট</label><select id="setDateFmt">
+  <div><label>তারিখ</label><select id="setDateFmt">
    ${['YYYY-MM-DD','DD/MM/YYYY'].map(f=>`<option ${settings.dateFormat===f?'selected':''}>${f}</option>`).join('')}</select></div>
-  <div><label>দোকানের লোগো (ছবি)</label><input id="setLogo" type="file" accept="image/*"></div>
+  <div><label>লোগো</label><input id="setLogo" type="file" accept="image/*"></div>
   <div style="align-self:end"><button class="btn">সেভ করো</button></div>
  </form>
- <div class="row" style="margin-top:12px"><div><button class="btn gray" onclick="toggleDark()">Dark mode চালু/বন্ধ</button></div>
+ <div class="row" style="margin-top:12px"><div><button class="btn gray" onclick="toggleDark()">Dark mode</button></div>
  ${settings.logo?`<div><img src="${esc(settings.logo)}" style="max-height:56px;border-radius:8px"></div>`:''}</div>
  </section>
- <section><h2>Backup / Restore</h2>
- <p style="color:var(--muted)">বাইরে শেষ backup file: ${settings.lastBackupAt?new Date(settings.lastBackupAt).toLocaleString('bn-BD'):'কখনো না'} •
- ডেটা MongoDB Atlas cloud এ থাকে, প্রতিদিন auto snapshot ও হয় (শেষ ৩০টা)।</p>
- <p>Atlas পুরা নষ্ট হলে snapshot ও যাবে, তাই সপ্তাহে অন্তত ১বার অ্যাডমিন প্যানেল থেকে JSON backup
- download করে মোবাইল/Google Drive এ রাখো।</p>
- <p>Backup / Restore এখন শুধু <b>অ্যাডমিন প্যানেল</b> থেকে হয় (পাসওয়ার্ড লাগবে),
- যাতে কেউ হিসাব বদলে ফেলতে না পারে। ইউজার তৈরি/বন্ধও ওইখান থেকে হয়।</p>
+ <section><h2>Backup</h2>
+ <p style="color:var(--muted)">শেষ backup: ${settings.lastBackupAt?new Date(settings.lastBackupAt).toLocaleString('bn-BD'):'নাই'}</p>
  <div class="row">
-  <div><button class="btn" onclick="go('admin')">অ্যাডমিন প্যানেলে যাও</button></div>
+  <div><button class="btn" onclick="go('admin')">অ্যাডমিন</button></div>
   <div><button class="btn gray" onclick="downloadAuthed('/api/export.csv','dokan-hishab.csv')">CSV / Excel</button></div>
  </div></section>`;
  $('settingsForm').onsubmit=async e=>{e.preventDefault();
