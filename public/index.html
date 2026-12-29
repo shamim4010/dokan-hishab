@@ -761,8 +761,12 @@ body.dark .due-preview.is-error{background:#2A1111}
 .recentgroup>h3 .gsum{margin-left:auto;font-size:16px;color:var(--muted);font-weight:700;white-space:nowrap}
 @media(max-width:640px){.recenttabs{width:100%}.recenttabs .chip{flex:1 1 21%;padding:8px 6px;font-size:15px}}
 
-/* ===== v31: simple dashboard - cash/pawna top, few totals below ===== */
-.dash-top{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+/* ===== v32: grand total top, cash/pawna below, total hisab as cards ===== */
+.dash-hero{border-radius:18px;padding:20px 22px;background:linear-gradient(135deg,#172554,#1E3A8A 58%,#0F766E);color:#fff;box-shadow:var(--shadow);min-width:0}
+.dash-hero .lbl{font-size:16px;font-weight:700;color:rgba(255,255,255,.82);line-height:1.45}
+.dash-hero .val{font-size:clamp(36px,6vw,48px);font-weight:800;line-height:1.2;margin-top:2px;letter-spacing:-.6px;overflow-wrap:anywhere}
+.dash-hero .sub{font-size:14.5px;color:rgba(255,255,255,.78);line-height:1.5;margin-top:3px}
+.dash-top{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
 .dash-mini{border:1.5px solid var(--border);border-radius:16px;padding:15px 18px;background:var(--surface);box-shadow:var(--shadow);min-width:0}
 .dash-mini.cash{border-color:rgba(11,138,95,.28);background:linear-gradient(145deg,rgba(11,138,95,.08),var(--surface) 62%)}
 .dash-mini.due{border-color:rgba(217,119,6,.3);background:linear-gradient(145deg,rgba(217,119,6,.09),var(--surface) 62%)}
@@ -775,29 +779,38 @@ body.dark .dash-mini.due{background:linear-gradient(145deg,rgba(217,119,6,.17),v
 .dash-mini.due .val{color:#B45309}
 body.dark .dash-mini.due .val{color:#FBBF24}
 .dash-mini .sub{font-size:13.5px;color:var(--muted);margin-top:2px;line-height:1.45}
-.dash-total{padding:20px 22px}
-.dash-total-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:8px}
+.dash-total{background:transparent;border:0;box-shadow:none;padding:0;margin-top:20px}
+.dash-total-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:11px}
 .dash-total-head h2{margin:0}
 .dash-total-head small{color:var(--muted);font-size:13.5px;white-space:nowrap}
-.dash-breakdown{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-.dash-item{padding:14px 18px;min-width:0}
-.dash-item:first-child{padding-left:0}
-.dash-item+.dash-item{border-left:1px solid var(--border)}
+.dash-breakdown{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.dash-item{grid-column:span 2;border:1px solid var(--border);border-top:4px solid var(--primary);border-radius:16px;padding:16px 18px;background:var(--surface);box-shadow:var(--shadow);min-width:0}
+.dash-item:nth-child(4),.dash-item:nth-child(5){grid-column:span 3}
+.dash-item.sales{border-top-color:#2563EB}
+.dash-item.received{border-top-color:#0B8A5F}
+.dash-item.baki{border-top-color:#D97706}
+.dash-item.expense{border-top-color:#DC2626}
+.dash-item.profit{border-top-color:#0F766E}
 .dash-item .lbl{font-size:15.5px;font-weight:700;color:var(--muted);line-height:1.45}
-.dash-item .val{font-size:clamp(24px,3vw,31px);font-weight:800;line-height:1.3;margin-top:2px;overflow-wrap:anywhere}
+.dash-item .val{font-size:clamp(25px,3vw,32px);font-weight:800;line-height:1.3;margin-top:3px;overflow-wrap:anywhere}
 .dash-item .sub{font-size:13.5px;color:var(--muted);line-height:1.45;margin-top:2px}
 @media(max-width:640px){
- .dash-top{gap:9px}
+ .dash-hero{padding:17px 18px;border-radius:16px}
+ .dash-hero .lbl{font-size:15px}
+ .dash-hero .val{font-size:36px}
+ .dash-hero .sub{font-size:13.5px}
+ .dash-top{gap:9px;margin-top:9px}
  .dash-mini{padding:13px 14px;border-radius:14px}
  .dash-mini .lbl{font-size:14px}
  .dash-mini .val{font-size:24px}
  .dash-mini .sub{font-size:12.5px}
- .dash-total{padding:17px 18px}
- .dash-breakdown{grid-template-columns:1fr}
- .dash-item{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px 0}
- .dash-item+.dash-item{border-left:0;border-top:1px solid var(--border)}
- .dash-item .val{font-size:25px;text-align:right;flex:none}
- .dash-item .sub{text-align:left}
+ .dash-total{margin-top:17px}
+ .dash-breakdown{grid-template-columns:1fr 1fr;gap:9px}
+ .dash-item,.dash-item:nth-child(4){grid-column:span 1;padding:14px}
+ .dash-item:nth-child(5){grid-column:span 2}
+ .dash-item .lbl{font-size:14.5px}
+ .dash-item .val{font-size:24px}
+ .dash-item .sub{font-size:12.5px}
 }
 </style></head><body>
 <div id="offlineBar">ইন্টারনেট নাই, হিসাব সেভ হবে না। সংযোগ ফিরলে আবার চেষ্টা করো।</div>
@@ -1169,7 +1182,11 @@ async function vDash(){
   totalDue:d.totalDue||0,dueCount:(d.dueReminders||[]).length,
   totalSales:all.sales||0,cashReceived:all.collected||0,
   bakiGeche:Math.max(0,(all.sales||0)-(all.collected||0))};
+ const grandTotal=x.grandTotal!==undefined&&x.grandTotal!==null?x.grandTotal:(Number(x.cashInHand)||0)+(Number(x.totalDue)||0);
+ const totalExpense=x.totalExpense!==undefined&&x.totalExpense!==null?x.totalExpense:(all.expense!==undefined?all.expense:(x.expensePaid||0));
+ const totalProfit=x.totalProfit!==undefined&&x.totalProfit!==null?x.totalProfit:(all.profit!==undefined?all.profit:(Number(x.totalSales)||0)-(Number(totalExpense)||0));
  $('view').innerHTML=`
+ <div class="dash-hero"><div class="lbl">সব মিলিয়ে মোট টাকা</div><div class="val">${bn(grandTotal)}</div><div class="sub">ক্যাশ ${bn(x.cashInHand)} + পাওনা ${bn(x.totalDue)}</div></div>
  <div class="dash-top">
   <div class="dash-mini cash"><div class="lbl">ক্যাশে এখন আছে</div><div class="val${x.cashInHand<0?' red':''}">${bn(x.cashInHand)}</div><div class="sub">খরচ বাদ দিয়ে</div></div>
   <div class="dash-mini due"><div class="lbl">গ্রাহকের কাছে পাওনা</div><div class="val">${bn(x.totalDue)}</div><div class="sub">${x.dueCount?num(x.dueCount)+' জন গ্রাহকের বাকি':'কারো বাকি নাই'}</div></div>
@@ -1177,9 +1194,11 @@ async function vDash(){
  <section class="dash-total">
   <div class="dash-total-head"><h2>মোট হিসাব</h2><small>সব মিলিয়ে</small></div>
   <div class="dash-breakdown">
-   <div class="dash-item"><div><div class="lbl">মোট বিক্রি হয়েছে</div></div><div class="val">${bn(x.totalSales)}</div></div>
-   <div class="dash-item"><div><div class="lbl">হাতে পেয়েছি</div><div class="sub">বাকি আদায়সহ</div></div><div class="val green">${bn(x.cashReceived)}</div></div>
-   <div class="dash-item"><div><div class="lbl">বাকিতে গেছে</div><div class="sub">এখনো পাওনা ${bn(x.totalDue)}</div></div><div class="val amber">${bn(x.bakiGeche)}</div></div>
+   <div class="dash-item sales"><div class="lbl">মোট বিক্রি হয়েছে</div><div class="val">${bn(x.totalSales)}</div></div>
+   <div class="dash-item received"><div class="lbl">হাতে পেয়েছি</div><div class="val green">${bn(x.cashReceived)}</div><div class="sub">বাকি আদায়সহ</div></div>
+   <div class="dash-item baki"><div class="lbl">বাকিতে গেছে</div><div class="val amber">${bn(x.bakiGeche)}</div><div class="sub">এখনো পাওনা ${bn(x.totalDue)}</div></div>
+   <div class="dash-item expense"><div class="lbl">মোট খরচ</div><div class="val red">${bn(totalExpense)}</div><div class="sub">সব খরচ মিলিয়ে</div></div>
+   <div class="dash-item profit"><div class="lbl">${totalProfit<0?'মোট ক্ষতি':'মোট লাভ'}</div><div class="val ${totalProfit<0?'red':'green'}">${bn(Math.abs(totalProfit))}</div><div class="sub">বিক্রি থেকে খরচ বাদে</div></div>
   </div>
  </section>
  <section><div class="recent-head"><h2>সাম্প্রতিক লেনদেন</h2><div class="recenttabs" id="recentTabs"></div></div><div id="recentBody"></div></section>`;

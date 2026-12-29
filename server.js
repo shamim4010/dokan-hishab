@@ -529,13 +529,18 @@ app.get('/api/dashboard',async(req,res)=>{
  const totalDue=money(custs.reduce((t,c)=>t+(c.dueAmount||0),0));
  // Dashboard simple totals: cash in hand is collected money minus paid expenses
  // (plus owner cash adjustments). Baki joma is collection, never new sales.
+ const cashInHand=money(allSum.collected-allSum.expensePaid+adjustmentTotal);
  const simple={
-  cashInHand:money(allSum.collected-allSum.expensePaid+adjustmentTotal),
+  // Top box: cash in hand + customer pawna, exactly as shown on dashboard.
+  grandTotal:money(cashInHand+totalDue),
+  cashInHand,
   totalDue,dueCount:dueList.length,
   totalSales:allSum.sales,
   cashReceived:allSum.collected,
   bakiGeche:money(list.filter(isRevenue).reduce((t,e)=>t+entryDueOf(e),0)),
   bakiCollected:money(list.filter(e=>e.isCustomerPayment).reduce((t,e)=>t+paidOf(e),0)),
+  totalExpense:allSum.expense,
+  totalProfit:allSum.profit,
   expensePaid:allSum.expensePaid,adjustmentTotal};
  const stockList=await stock.list();
  const goal=await getSetting('monthlyGoal',30000);
