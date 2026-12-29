@@ -246,3 +246,11 @@ Drive folder link রেখে manually JSON upload করার fallback থা
   async error handler without stack traces; old plaintext PIN endpoint removed/wiped.
 - Frontend XSS: logo src + Drive folder id escaped; admin user actions look up
   by id instead of embedding names in inline handlers.
+
+## v55 — full clean + fast + premium design + refresh page persistence
+- Dead load বাদ: Chart.js (use হইতো না) আর Fontshare font load সরানো, শুধু Hind Siliguri থাকে (preconnect সহ)। CSP থেকেও ওই origin গুলা বাদ।
+- CSS cascade-preserving prune: ৫৪৮টা shadowed declaration আর ১১৫টা খালি/unused rule বাদ, design হুবহু এক। HTML প্রায় ১৩KB হালকা।
+- Premium consistency: এক radius/spacing/shadow system, tabular number, focus ring, floating bottom nav, বাকির page এর button alignment ঠিক। Feature, clean text, service নাম-only, লাভ/ক্ষতি-ছাড়া সব আগের মতোই।
+- Static cache: icon/manifest ৭ দিন cache, HTML/SW no-cache (shell fresh)। Select sync interval হালকা।
+- Refresh persistence: যে page এ ছিল refresh এর পর ওই page এই থাকবে (hash `#report` জাতীয় + localStorage `dokanTab`, invalid হলে dashboard)।
+- SW cache v55।

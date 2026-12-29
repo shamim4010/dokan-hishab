@@ -16,7 +16,7 @@ app.use((req,res,next)=>{
  res.setHeader('Referrer-Policy','no-referrer');
  res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=(), payment=()');
  res.setHeader('Cross-Origin-Opener-Policy','same-origin');
- res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://api.fontshare.com; font-src 'self' data: https://fonts.gstatic.com https://api.fontshare.com https://cdn.fontshare.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
+ res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
  if(req.secure)res.setHeader('Strict-Transport-Security','max-age=31536000; includeSubDomains');
  if(req.path.startsWith('/api/'))res.setHeader('Cache-Control','no-store');
  next();});
@@ -26,7 +26,9 @@ app.use((req,res,next)=>{ // body must be a plain object, never null/array/scala
  else if(typeof req.body!=='object'||Array.isArray(req.body))
   return res.status(400).json({error:'ভুল তথ্য পাঠানো হয়েছে'});
  next();});
-app.use(express.static(path.join(__dirname,'public'),{dotfiles:'ignore',index:false}));
+app.use(express.static(path.join(__dirname,'public'),{dotfiles:'ignore',index:false,etag:true,maxAge:'7d',
+ setHeaders:(res,file)=>{ // shell সবসময় fresh (SW cache সামলায়), icon/manifest long cache
+  if(/\.(html|js)$/.test(file))res.setHeader('Cache-Control','no-cache');}}));
 const INCOME_CATS=['ফটোকপি','প্রিন্ট (সাদা-কালো)','প্রিন্ট (কালার)','ছবি / পাসপোর্ট সাইজ','ছবি এডিটিং','চাকরির আবেদন','অনলাইন ফর্ম','ল্যামিনেশন','স্ক্যানিং','স্পাইরাল বাইন্ডিং','কম্পিউটার সার্ভিস','অন্যান্য আয়'];
 const EXPENSE_CATS=['কাগজ','কালি / টোনার','বিদ্যুৎ বিল','দোকান ভাড়া','ইন্টারনেট','রক্ষণাবেক্ষণ','কর্মচারী বেতন','যন্ত্রপাতি কেনা','যাতায়াত','অন্যান্য খরচ'];
 const TOTAL_ENTRY_CAT='মোট বিক্রি (একসাথে)';
