@@ -713,6 +713,36 @@ table{font-size:16px}th{font-size:13.5px}
  .khata-title{font-size:19px}.khata-side b{font-size:23px}
  .txn-service{font-size:19px}.txn-amt b{font-size:25px}
 }
+
+/* ===== v25: biboron bottom, small tick buttons + preview, clean baki card, big biboron ===== */
+.tickrow{grid-template-columns:1fr 1fr;gap:8px}
+.tickrow .checkline{min-height:46px;padding:8px 10px;font-size:14.5px;line-height:1.3;align-items:center;gap:7px}
+.tickrow .checkline small{font-size:12.5px;line-height:1.35}
+.tickrow .checkline input{width:21px;height:21px;min-height:0;flex:none}
+.tickrow .checkline:has(input:checked){border-color:var(--brand);box-shadow:0 0 0 2px var(--primary-soft)}
+.tickrow .baki-check:has(input:checked){border-color:#D97706;box-shadow:0 0 0 2px #FEF3C7}
+.due-preview{grid-column:1/-1;border:1.5px solid var(--border);border-radius:14px;padding:13px 15px;font-size:17px;line-height:1.6;background:var(--surface)}
+.due-preview.is-baki{border-color:#F3D3AE;background:#FFFBF4}
+.due-preview.is-full{border-color:#A7E8C5;background:#F0FDF6}
+.due-preview.is-error{border-color:#F5B5B5;background:#FFF5F5;color:var(--danger)}
+body.dark .due-preview.is-baki{background:#241A0D}
+body.dark .due-preview.is-full{background:#0C2417}
+body.dark .due-preview.is-error{background:#2A1111}
+.khata-note{font-size:19.5px;font-weight:600;line-height:1.65;color:var(--text);margin-top:5px}
+.txn-note{font-size:19px;font-weight:600;line-height:1.6;color:var(--text);margin-top:4px}
+.txndetail-head .note{font-size:19.5px;font-weight:600;line-height:1.6;opacity:1;margin-top:6px}
+.txndetail-head .svc{font-size:22px}
+.dgrid .ditem b{font-size:17.5px;line-height:1.5}
+.dgrid .ditem.wide b{font-size:20px;line-height:1.65}
+.detail{font-size:17.5px;line-height:1.6}
+.detail b{font-size:18.5px}
+@media(max-width:640px){
+ .tickrow .checkline{padding:8px 9px;font-size:14.5px}
+ .khata-note{font-size:18.5px}
+ .txn-note{font-size:18px}
+ .txndetail-head .note{font-size:18.5px}
+ .due-preview{font-size:16.5px;padding:12px 13px}
+}
 </style></head><body>
 <div id="offlineBar">ইন্টারনেট নাই, হিসাব সেভ হবে না। সংযোগ ফিরলে আবার চেষ্টা করো।</div>
 <div id="loginScreen"><div class="loginbox">
@@ -983,7 +1013,7 @@ function openEntryDetail(id){
   </div>
   <div class="dgrid">
    ${item(reason,esc(e.category||'—'))}
-   ${item('বিবরণ',e.note?esc(e.note):null)}
+   ${item('বিবরণ',e.note?esc(e.note):null,true)}
    ${item('পরিমাণ × রেট',e.quantity?num(e.quantity)+' × '+bn(e.rate):null)}
    ${item('হিসাবের মোট',e.grossAmount!==undefined&&e.grossAmount!==e.amount?bn(e.grossAmount):null)}
    ${item('মোট টাকা',bn(e.amount))}
@@ -1105,17 +1135,22 @@ function toggleCustomerFields(){const sel=$('fCustSel');if(!sel)return;
  const c=(window._entryCusts||[]).find(x=>x.id===sel.value);
  if($('custInfo'))$('custInfo').textContent=c?((c.phone?'মোবাইল: '+c.phone:'মোবাইল নম্বর নাই')+(c.dueAmount>0?' • আগের বাকি '+bn(c.dueAmount):' • আগের বাকি নাই')):isNew?'নাম আর মোবাইল দিলে গ্রাহকের তালিকায় সেভ হয়ে থাকবে':'';
  const box=$('bakiCustBox');
- if(isNew&&box&&!box.classList.contains('hidden'))setTimeout(()=>$('fCust')&&$('fCust').focus(),30);}
+ if(isNew&&box&&!box.classList.contains('hidden'))setTimeout(()=>$('fCust')&&$('fCust').focus(),30);
+ if($('duePreview'))updateDuePreview();}
 function syncBakiBox(){
- const box=$('bakiCustBox'),tick=$('fBaki'),row=$('bakiBox');
+ const box=$('bakiCustBox'),tick=$('fBaki'),row=$('tickRow'),fullBox=$('fFull');
  if(!box||!tick)return false;
  const isItemIncome=$('fType')&&$('fType').value==='income'&&$('fCat')&&$('fCat').value!==TOTAL_CAT;
  const amt=Number($('fAmt')&&$('fAmt').value)||0,paid=Number($('fPaid')&&$('fPaid').value)||0;
- const full=$('fFull')&&$('fFull').checked;
- if(row)row.classList.toggle('hidden',!isItemIncome);
- if(!isItemIncome||full){tick.checked=false;delete tick.dataset.manual;box.classList.add('hidden');return false}
- const hasDue=amt>0&&amt>paid;
- if(hasDue)tick.checked=true;
+ const diff=Math.round((amt-paid)*100)/100;
+ const hasDiff=amt>0&&Math.abs(diff)>0.004;
+ // মোট আর জমা সমান হলে দুই বাটনই লুকানো, কম/বেশি হলেই পাশাপাশি ছোট করে আসবে
+ if(row)row.classList.toggle('hidden',!(isItemIncome&&hasDiff));
+ if(!isItemIncome||!hasDiff){tick.checked=false;delete tick.dataset.manual;
+  if(fullBox)fullBox.checked=false;box.classList.add('hidden');return false}
+ const full=fullBox&&fullBox.checked;
+ if(full){tick.checked=false;delete tick.dataset.manual;box.classList.add('hidden');return false}
+ if(diff>0)tick.checked=true;
  else if(!tick.dataset.manual)tick.checked=false;
  const show=!!tick.checked;
  box.classList.toggle('hidden',!show);
@@ -1140,8 +1175,6 @@ function toggleTotalFields(){syncSvcChips();
  if($('methodLabel'))$('methodLabel').textContent=isExpense?'কিভাবে দিলা':'পেমেন্ট মাধ্যম';
  if($('formTitle')&&!editId)$('formTitle').textContent=isExpense?'+ নতুন খরচ':'+ নতুন আয় / খরচ';
  const showFull=$('fType')&&$('fType').value==='income'&&!isTotal;
- if($('fullBox'))$('fullBox').classList.toggle('hidden',!showFull);
- if($('tickRow'))$('tickRow').classList.toggle('hidden',!showFull);
  if(!showFull&&$('fFull'))$('fFull').checked=false;
  if(isTotal){const a=$('fAmt').value;if(a)$('fPaid').value=a;}
  updateDuePreview();
@@ -1150,13 +1183,27 @@ function applyRate(){const p=prices.find(x=>x.service===$('fCat').value);
  if(p&&$('fType').value==='income'){$('fRate').value=p.rate;calcAmt()}}
 function calcAmt(){const q=Number($('fQty').value),r=Number($('fRate').value);
  if(q>0&&r>0){$('fAmt').value=q*r;if(!$('fPaid').dataset.touched)$('fPaid').value=q*r}updateDuePreview()}
+function selectedEntryCustomerName(){
+ const sel=$('fCustSel');if(!sel)return '';
+ if(sel.value==='__new__')return ($('fCust')&&$('fCust').value.trim())||'';
+ const c=(window._entryCusts||[]).find(x=>x.id===sel.value);
+ return c?c.name:''}
 function updateDuePreview(){syncBakiBox();
- const a=Number($('fAmt').value)||0,p=Number($('fPaid').value)||0;
  const el=$('duePreview');if(!el)return;
- const full=$('fFull')&&$('fFull').checked&&$('fType')&&$('fType').value==='income';
- el.className=full?'green':'red';
- el.textContent=a>0?(full?(a>p?`ছাড় হবে: ${bn(a-p)} • বাকি থাকবে না, বিক্রি/জমা গোনা হবে ${bn(p)}`:'সম্পূর্ণ টাকা রিসিভ, বাকি থাকবে না')
-  :(a>p?`বাকি থাকবে: ${bn(a-p)}`:'বাকি থাকবে না')):''}
+ const a=Number($('fAmt').value)||0,p=Number($('fPaid').value)||0;
+ const diff=Math.round((a-p)*100)/100;
+ const isItemIncome=$('fType')&&$('fType').value==='income'&&$('fCat')&&$('fCat').value!==TOTAL_CAT;
+ if(!isItemIncome||!(a>0)||Math.abs(diff)<0.005){el.className='due-preview hidden';el.innerHTML='';return}
+ if(diff<0){el.className='due-preview is-error';
+  el.innerHTML=`<b>Preview:</b> মোট ${bn(a)} − জমা ${bn(p)} = জমা <b>${bn(-diff)} বেশি</b><br>জমা মোটের বেশি হতে পারবে না, জমার টাকাটা ঠিক করো।`;return}
+ const full=$('fFull')&&$('fFull').checked;
+ if(full){el.className='due-preview is-full';
+  el.innerHTML=`<b>Preview:</b> মোট ${bn(a)} − জমা ${bn(p)} = ছাড় <b>${bn(diff)}</b><br>সম্পূর্ণ টাকা রিসিভ, কারো নামে বাকি উঠবে না। বিক্রি/জমা গোনা হবে ${bn(p)}।`;return}
+ const name=selectedEntryCustomerName();
+ el.className='due-preview is-baki';
+ el.innerHTML=`<b>Preview:</b> মোট ${bn(a)} − জমা ${bn(p)} = বাকি <b>${bn(diff)}</b><br>`
+  +(name?`<b>${esc(name)}</b> এর নামে বাকি উঠবে <b>${bn(diff)}</b>`
+        :`গ্রাহক বেছে নাও, তার নামে বাকি উঠবে <b>${bn(diff)}</b>`)}
 async function vAdd(){
  prices=await api('/api/prices');
  const custs=await api('/api/customers').catch(()=>[]);window._entryCusts=custs;
@@ -1164,8 +1211,6 @@ async function vAdd(){
  <section><h2 id="formTitle">+ নতুন আয় / খরচ</h2>
  <form class="grid" id="entryForm">
   <div style="grid-column:1/-1"><label>ধরন</label><select id="fType"><option value="income">আয়</option><option value="expense">খরচ</option></select></div>
-  <div class="full-field"><label id="noteLabel">বিবরণ (কিসের জন্য আয়)</label>
-   <textarea id="fNote" class="note-big desc-big" rows="4" placeholder="যেমন: NID ফটোকপি ৪০ পৃষ্ঠা"></textarea></div>
   <div class="full-field"><label id="svcLabel">সার্ভিস বেছে নাও</label><input type="hidden" id="fCat">
    <div class="svcchips" id="svcChips"></div></div>
   <div class="itemOnly"><label>পরিমাণ (কয়টা/পৃষ্ঠা)</label><input id="fQty" type="number" min="0" step="any" placeholder="যেমন ২০"></div>
@@ -1174,15 +1219,17 @@ async function vAdd(){
   <div class="totalOnly hidden"><label>কোন তারিখ পর্যন্ত *</label><input id="fTo" type="date" value="${today()}"></div>
   <div><label id="amtLabel">মোট পরিমাণ (৳) *</label><input id="fAmt" type="number" min="0.01" step="any" required></div>
   <div id="paidBox"><label>জমা পাওয়া (৳)</label><input id="fPaid" type="number" min="0" step="any"></div>
-  <div class="full-field tickrow" id="tickRow">
-   <label class="checkline baki-check" id="bakiBox"><input type="checkbox" id="fBaki">
-    <span>বাকি থাকবে<small>টিক দিলে গ্রাহকের নাম/মোবাইল দেওয়ার ঘর আসবে</small></span></label>
-   <label class="checkline" id="fullBox"><input type="checkbox" id="fFull">
-    <span>সম্পূর্ণ টাকা রিসিভ<small>কম টাকাটা ছাড়, বাকির খাতায় উঠবে না</small></span></label>
-   <small id="duePreview" class="red"></small></div>
   <div class="full-field"><label id="methodLabel">পেমেন্ট মাধ্যম</label><input type="hidden" id="fMethod" value="${esc(meta.paymentMethods[0]||'নগদ')}">
    <div class="methodchips" id="methodChips"></div></div>
   <div class="notTotal"><label>তারিখ</label><input id="fDate" type="date" required value="${today()}"><small class="expenseOnly hidden" style="color:var(--muted)">সময় সেভ করার সময় automatic উঠে যাবে</small></div>
+  <div><label>হিসাব উঠবে যার নামে</label>
+   <input value="${esc(currentUser?currentUser.name:'')}" readonly tabindex="-1"
+    style="background:var(--primary-soft);font-weight:600"></div>
+  <div class="full-field tickrow hidden" id="tickRow">
+   <label class="checkline baki-check" id="bakiBox"><input type="checkbox" id="fBaki">
+    <span>বাকি থাকবে</span></label>
+   <label class="checkline" id="fullBox"><input type="checkbox" id="fFull">
+    <span>সম্পূর্ণ টাকা রিসিভ</span></label></div>
   <div class="baki-cust-box hidden" id="bakiCustBox"><label>বাকির গ্রাহক</label><select id="fCustSel">
     <option value="">গ্রাহক নাই / নাম ছাড়া</option>
     <option value="__new__">+ নতুন গ্রাহক</option>
@@ -1192,9 +1239,9 @@ async function vAdd(){
     <input id="fCust" placeholder="নতুন গ্রাহকের নাম *">
     <input id="fCustPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="মোবাইল নম্বর (01XXXXXXXXX)">
    </div></div>
-  <div><label>হিসাব উঠবে যার নামে</label>
-   <input value="${esc(currentUser?currentUser.name:'')}" readonly tabindex="-1"
-    style="background:var(--primary-soft);font-weight:600"></div>
+  <div class="due-preview hidden" id="duePreview"></div>
+  <div class="full-field"><label id="noteLabel">বিবরণ (কিসের জন্য আয়)</label>
+   <textarea id="fNote" class="note-big desc-big" rows="4" placeholder="যেমন: NID ফটোকপি ৪০ পৃষ্ঠা"></textarea></div>
   <div class="full-field save-row"><button class="btn" id="saveBtn">সেভ করো</button>
    <button class="btn gray hidden" type="button" id="cancelEdit" onclick="editId=null;if(window._editReturn==='admin'){window._editReturn='';window._adminTab='entries';go('admin')}else render()">বাতিল</button></div>
  </form></section>
@@ -1208,7 +1255,7 @@ async function vAdd(){
    const a=Number($('fAmt').value)||0,p=Number($('fPaid').value)||0;
    if($('fType').value==='income'&&$('fCat').value!==TOTAL_CAT&&a>p)$('fFull').checked=true;
    updateDuePreview()}};
- $('fCustSel').onchange=toggleCustomerFields;renderMethodChips();toggleCustomerFields();
+ $('fCustSel').onchange=toggleCustomerFields;$('fCust').oninput=updateDuePreview;$('fCustPhone').oninput=updateDuePreview;renderMethodChips();toggleCustomerFields();
  $('fQty').oninput=calcAmt;$('fRate').oninput=calcAmt;
  $('fAmt').oninput=()=>{if(!$('fPaid').dataset.touched)$('fPaid').value=$('fAmt').value;updateDuePreview()};
  $('fPaid').oninput=()=>{$('fPaid').dataset.touched=1;updateDuePreview()};
@@ -1225,6 +1272,8 @@ async function vAdd(){
   if(selCust==='__new__'&&!newName)return alert('নতুন গ্রাহকের নাম দাও');
   if(phone===null)return alert('মোবাইল নম্বর ঠিক নাই, 01 দিয়ে ১১ ডিজিটের নম্বর দাও');
   const dueNow=Number($('fAmt').value||0)-Number($('fPaid').value||0);
+  if(!isTotal&&$('fType').value==='income'&&dueNow<-0.004)
+   return alert('জমা মোটের বেশি হতে পারবে না');
   if(!isTotal&&$('fType').value==='income'&&!$('fFull').checked&&(dueNow>0||bakiVisible)&&!known&&!newName)
    return alert('বাকি থাকলে গ্রাহক বেছে নাও, অথবা নতুন গ্রাহকের নাম দাও');
   const body={type:$('fType').value,category:$('fCat').value,amount:$('fAmt').value,
@@ -1383,17 +1432,11 @@ async function loadCustomers(dueOnly){
  (list.length?`<div class="duegrid">${list.map(c=>`<article class="duecard">
   <div class="top"><div><div class="name"><button class="link" style="font-size:inherit;font-weight:800" onclick="openCustomerPage(\'${c.id}\')" title="খাতা খোলো">${esc(c.name)} ›</button></div>
    <div class="sub">${c.phone?`<a class="callbtn" href="tel:${esc(c.phone)}">📞 ${esc(c.phone)}</a>`:'মোবাইল নাই'}${c.address?' • '+esc(c.address):''}</div>
-   ${c.dueAmount>0?`<span class="badge ${c.ageDays>30?'due':c.ageDays>7?'partial':'paid'}">সবচেয়ে পুরনো বাকি ${esc(c.ageBucket)}${c.oldestDueDate?' • '+esc(c.oldestDueDate):''}</span>`:'<span class="badge paid">বাকি নাই</span>'}
-   ${c.advance>0?`<span class="badge paid">অগ্রিম জমা ${bn(c.advance)}</span>`:''}</div>
+   </div>
   <div class="dueamt"><span>মোট বাকি</span><b>${bn(c.dueAmount)}</b></div></div>
   <div class="duemeta"><div><span>মোট কেনাকাটা</span><b>${bn(c.totalPurchases)}</b></div>
    <div><span>কেনার সময় জমা</span><b class="green">${bn(c.paidAtSale)}</b></div>
    <div><span>পরে বাকি জমা</span><b class="green">${bn(c.collectedDue)}</b></div></div>
-  ${(c.remainingDueEntries||[]).length?`<div class="dueentries">${c.remainingDueEntries.map(e=>`<div class="dueentry">
-    <div><b>${esc(e.category)}</b><small>${esc(e.date)}${e.savedAt?' • '+fmtSaved(e):''}${e.note?' • '+esc(e.note):''}</small>
-    <small>মোট ${bn(e.amount)} • জমা ${bn(e.paidAmount)}${e.allocated?' • পরে জমা/মাফ '+bn(e.allocated):''}</small></div>
-    <div class="rem"><small>বাকি আছে</small><b>${bn(e.remaining)}</b><small>${num(e.ageDays)} দিন</small></div></div>`).join('')}</div>`
-   :'<div class="empty">কোনো বাকি এন্ট্রি নাই</div>'}
   <div class="dueactions">
    ${c.dueAmount>0?`<button class="btn small greenb" onclick="payDue('${c.id}')">জমা নাও</button>`:''}
    <button class="btn small gray" onclick="addDue('${c.id}')">+ বাকি</button>
