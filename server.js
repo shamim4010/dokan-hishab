@@ -59,6 +59,7 @@ async function initDb(){
    models.Snapshot=mongoose.model('Snapshot',new S({reason:String,operator:String,counts:Mixed,sizeBytes:Number,data:Mixed,createdAt:{type:Date,default:Date.now}},{strict:false}));
    models.Adjustment=mongoose.model('Adjustment',new S({date:String,amount:Number,note:String,createdAt:{type:Date,default:Date.now}},{strict:false}));
    usingMongo=true;console.log('✅ MongoDB Atlas connected');
+   await clearAllAccountingDataOnce();
    if((await models.Price.countDocuments())===0)await models.Price.insertMany(DEFAULT_PRICES);
    if((await models.Stock.countDocuments())===0)await models.Stock.insertMany(DEFAULT_STOCK);
    return;
@@ -67,6 +68,28 @@ async function initDb(){
  mem.prices=DEFAULT_PRICES.map(p=>({...p,id:uid()}));
  mem.stock=DEFAULT_STOCK.map(p=>({...p,id:uid()}));
  console.log('ℹ️ Demo mode (in-memory).');
+}
+// ---- একবারের সব হিসাব ডেটা clear (মালিকের নির্দেশ 2026-12-29, নতুন করে ডেটা যোগ হবে) ----
+// Marker setting বসে গেলে আর কখনো চলবে না। Login user, admin setting, service price থাকবে।
+// Clear এর আগে একটা pre-clear snapshot backup রাখা হয়, পুরনো snapshot গুলা মোছা হয়।
+const CLEAR_ALL_MARKER='clearAllAccountingData20261229';
+async function clearAllAccountingDataOnce(){
+ if(!usingMongo)return;
+ if(await getSetting(CLEAR_ALL_MARKER,false))return;
+ let backupSnap=null;
+ try{backupSnap=await createSnapshot('pre-clear-all','system');}catch(e){console.warn('⚠️ Pre-clear snapshot হয় নাই:',e.message);}
+ const countsBefore={entries:(await entries.list()).length,customers:(await customers.list()).length,
+  closings:(await closings.list()).length,stock:(await stock.list()).length,
+  recurring:(await recurring.list()).length,adjustments:(await adjustments.list()).length,
+  history:(await history.list()).length,snapshots:(await snapshots.list()).length,
+  users:(await users.list()).length,prices:(await prices.list()).length};
+ await entries.clear();await customers.clear();await closings.clear();await stock.clear();
+ await recurring.clear();await adjustments.clear();await history.clear();
+ // শুধু pre-clear backup snapshot টা থাকবে, বাকি পুরনো snapshot মোছা
+ for(const s of await listSnapshots())if(!backupSnap||s.id!==backupSnap.id)await snapshots.remove(s.id);
+ await setSetting(CLEAR_ALL_MARKER,{clearedAt:new Date().toISOString(),countsBefore,
+  backupSnapshotId:backupSnap?backupSnap.id:null});
+ console.log('🧹 সব হিসাব ডেটা clear হয়েছে (login/setting/service রাখা):',JSON.stringify(countsBefore));
 }
 const norm=d=>{const o=d.toObject?d.toObject():{...d};o.id=String(o._id||o.id);delete o._id;delete o.__v;return o;};
 function coll(name,modelName){return{
@@ -361,6 +384,17 @@ async function resolveWithdrawalAccount(req,create){
  else if(c.name!==account.name)c=await customers.update(c.id,{name:account.name});
  return{account,customer:c};
 }
+
+// Health check: শুধু সংখ্যা, কোনো নাম/টাকার হিসাব না
+app.get('/api/health',async(req,res)=>{
+ const cleared=await getSetting(CLEAR_ALL_MARKER,false).catch(()=>false);
+ res.json({ok:true,usingMongo,clearedAt:cleared&&cleared.clearedAt?cleared.clearedAt:null,
+  counts:{entries:(await entries.list()).length,customers:(await customers.list()).length,
+   closings:(await closings.list()).length,stock:(await stock.list()).length,
+   recurring:(await recurring.list()).length,adjustments:(await adjustments.list()).length,
+   history:(await history.list()).length,snapshots:(await snapshots.list()).length,
+   users:(await users.list()).length,prices:(await prices.list()).length}});
+});
 
 // ---- Auth routes (only these two are public) ----
 const loginAttempts=new Map(); // key -> {count,until}

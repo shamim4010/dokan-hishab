@@ -214,3 +214,14 @@ Drive folder link রেখে manually JSON upload করার fallback থা
 - Server summary তে `cashLeft` যোগ হয়েছে, দিন অনুযায়ী `expensePaid`
   আর `cashLeft` dashboard এ আসে। পুরনো দিনের খরচ জোর করে বদলানো হয় না,
   plus-minus করে যত থাকে ততই দেখায়।
+
+## v49 — সব হিসাব ডেটা clear (একবার, মালিকের নির্দেশে)
+- মালিকের নির্দেশে (2026-12-29) server startup এ একবার সব হিসাব ডেটা
+  clear হয়: entries, customers/বাকি, closings, stock, recurring,
+  adjustments, history/audit, পুরনো snapshots। নতুন করে ডেটা যোগ হবে।
+- Login user, admin setting (PIN/Drive/controls), service price list থাকে,
+  যাতে আগের login দিয়েই ঢোকা যায়।
+- Clear এর আগে একটা `pre-clear-all` snapshot backup রাখা হয় (Admin Panel
+  snapshot list এ), ভুল হলে ওখান থেকে restore করা যাবে।
+- Marker setting `clearAllAccountingData20261229` বসে গেলে আর clear হবে না।
+- `/api/health` এ শুধু collection count আর clearedAt দেখা যায় (নাম/টাকা না)।
