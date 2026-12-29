@@ -1421,7 +1421,7 @@ function userAccountsHtml(accounts){
  if(!accounts||!accounts.length)return '';
  const total=accounts.reduce((t,a)=>t+(Number(a.dueAmount)||0),0);
  return `<section class="user-acct">
-  <div class="user-acct-head"><h2>আমাদের তিনজনের হিসাব</h2><small>মোট পাওনা ${bn(total)}</small></div>
+  <div class="user-acct-head"><h2>আমাদের হিসাব</h2><small>মোট পাওনা ${bn(total)}</small></div>
   <p style="color:var(--muted);margin:-4px 2px 12px">Login user দের আলাদা পাওনা account, গ্রাহকের বাকির সাথে মিশবে না। যে টাকা নিবে পাওনা তার নামেই উঠবে।</p>
   <div class="user-acct-grid">${accounts.map(a=>`<article class="user-acct-card">
    <div class="uname">${a.customerId?`<button class="link" style="font-size:inherit;font-weight:800" onclick="openCustomerPage('${a.customerId}')" title="খাতা খোলো">${esc(a.name)} ›</button>`:esc(a.name)}</div>
@@ -2058,7 +2058,7 @@ async function vCustomers(dueOnly=false){
  <button class="btn" onclick="openNewMember()">+ নতুন মেম্বার যোগ করো</button></section>`;
  const tabs=dueOnly?`<div class="baki-tabs" role="tablist" aria-label="বাকির হিসাব ভাগ">
   <button type="button" id="bakiTabAll" class="${team?'':'sel'}" onclick="setBakiTab('all')">সবার বাকি</button>
-  <button type="button" id="bakiTabTeam" class="${team?'sel':''}" onclick="setBakiTab('team')">আমাদের তিনজন</button>
+  <button type="button" id="bakiTabTeam" class="${team?'sel':''}" onclick="setBakiTab('team')">আমাদের হিসাব</button>
  </div>`:'';
  $('view').innerHTML=addSection+tabs+`
  <section id="bakiAllSection" class="${team?'hidden':''}"><h2>${dueOnly?'সবার বাকি':'সব কাস্টমার খাতা'}</h2>
