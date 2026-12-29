@@ -249,10 +249,9 @@ function summarize(list){
  const personWithdrawn=money(list.filter(isWithdrawal).reduce((t,e)=>t+money(e.amount),0));
  const personRepaid=money(list.filter(isRepayment).reduce((t,e)=>t+paidOf(e),0));
  // দিনের ক্যাশ থাকে = হাতে পেয়েছি − খরচ দেওয়া − ব্যবসা থেকে নেওয়া + ফেরত জমা।
- // নেওয়া/ফেরত লাভে ধরা হয় না, শুধু ক্যাশ আর পাওনার মধ্যে যোগ-বিয়োগ হয়।
+ // নেওয়া/ফেরত শুধু ক্যাশ আর পাওনার মধ্যে যোগ-বিয়োগ হয়।
  const cashLeft=money(collected-expensePaid-personWithdrawn+personRepaid);
- return{income:sales,sales,collected,expense,expensePaid,profit:money(sales-expense),
-  cashProfit:money(collected-expensePaid),cashLeft,bakiGeche,salesCollected,bakiCollected,personWithdrawn,personRepaid,ownerWithdrawn:personWithdrawn,ownerRepaid:personRepaid,
+ return{income:sales,sales,collected,expense,expensePaid,cashLeft,bakiGeche,salesCollected,bakiCollected,personWithdrawn,personRepaid,ownerWithdrawn:personWithdrawn,ownerRepaid:personRepaid,
   count:rev.length+exp.length,entryCount:list.filter(e=>!e.deletedAt).length,byCat,expByCat};
 }
 const inRange=(e,from,to)=>(!from||e.date>=from)&&(!to||e.date<=to);
@@ -665,13 +664,13 @@ app.get('/api/dashboard',async(req,res)=>{
  for(let i=days-1;i>=0;i--){
   const d=new Date(Date.now()-i*864e5).toISOString().slice(0,10);
   const s=summarize(list.filter(e=>e.date===d));
-  last30.push({date:d,income:s.sales,expense:s.expense,collected:s.collected,profit:s.profit});
+  last30.push({date:d,income:s.sales,expense:s.expense,collected:s.collected});
  }
  const months=[];
  for(let i=11;i>=0;i--){
   const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);
   const m=d.toISOString().slice(0,7),s=summarize(list.filter(e=>e.date.startsWith(m)));
-  months.push({month:m,income:s.sales,expense:s.expense,profit:s.profit,collected:s.collected});
+  months.push({month:m,income:s.sales,expense:s.expense,collected:s.collected});
  }
  const monthList=list.filter(e=>e.date.startsWith(month)),monthSum=summarize(monthList);
  const best=Object.entries(monthSum.byCat).sort((a,b)=>b[1]-a[1])[0]||null;
@@ -724,8 +723,7 @@ app.get('/api/dashboard',async(req,res)=>{
    salesCollected:s.salesCollected,
    bakiGeche:s.bakiGeche,bakiOutstanding,bakiCollected:s.bakiCollected,
    personWithdrawn:s.personWithdrawn,personRepaid:s.personRepaid,
-   expense:s.expense,expensePaid:s.expensePaid,cashLeft:s.cashLeft,
-   profit:s.profit,count:s.count});
+   expense:s.expense,expensePaid:s.expensePaid,cashLeft:s.cashLeft,count:s.count});
  }
  const adjustmentTotal=money((await adjustments.list()).reduce((t,a)=>t+money(a.amount),0));
  const totalDue=money(custs.reduce((t,c)=>t+(c.dueAmount||0),0)+unmatchedDue);
@@ -749,7 +747,6 @@ app.get('/api/dashboard',async(req,res)=>{
   personWithdrawn:allSum.personWithdrawn,personRepaid:allSum.personRepaid,
   withdrawalOutstanding,userAccounts,
   totalExpense:allSum.expense,
-  totalProfit:allSum.profit,
   expensePaid:allSum.expensePaid,adjustmentTotal,
   // Dashboard cards: আজকের হিসাব (ঢাকার তারিখ অনুযায়ী)।
   date:today,
@@ -762,8 +759,7 @@ app.get('/api/dashboard',async(req,res)=>{
   todayBakiCollected:todaySum.bakiCollected,
   todayPersonWithdrawn:todaySum.personWithdrawn,todayPersonRepaid:todaySum.personRepaid,
   todayExpense:todaySum.expense,todayExpensePaid:todaySum.expensePaid,
-  todayCashLeft:todaySum.cashLeft,
-  todayProfit:todaySum.profit,last7Days};
+  todayCashLeft:todaySum.cashLeft,last7Days};
  const stockList=await stock.list();
  const goal=await getSetting('monthlyGoal',30000);
  const prevD=new Date();prevD.setDate(1);prevD.setMonth(prevD.getMonth()-1);
@@ -803,18 +799,14 @@ app.get('/api/insights',async(req,res)=>{
  const bestSvc=Object.entries(all.byCat).sort((a,b)=>b[1]-a[1])[0];
  const topExp=Object.entries(all.expByCat).sort((a,b)=>b[1]-a[1])[0];
  const activeDays=new Set(list.filter(isRevenue).map(e=>e.date)).size||1;
- const monthsData={};
- list.forEach(e=>{const k=e.date.slice(0,7);monthsData[k]=monthsData[k]||[];monthsData[k].push(e);});
- const bestMonth=Object.entries(monthsData).map(([k,v])=>[k,summarize(v).profit]).sort((a,b)=>b[1]-a[1])[0];
  const diff=prev.sales>0?Math.round((m.sales-prev.sales)/prev.sales*100):null;
  const items=[];
  if(bestSvc)items.push(`সবচেয়ে বেশি আয় আসে "${bestSvc[0]}" থেকে, মোট ৳${bestSvc[1]}।`);
- if(bestMonth)items.push(`সবচেয়ে লাভের মাস ${bestMonth[0]}, লাভ ৳${bestMonth[1]}।`);
  items.push(`এখন মোট বাকি পাওনা ৳${totalDue}, ${custs.filter(c=>c.dueAmount>0).length} জন গ্রাহকের কাছে।`);
  if(topExp)items.push(`সবচেয়ে বেশি খরচ "${topExp[0]}" খাতে, মোট ৳${topExp[1]}।`);
  items.push(`কাজের দিনে গড় আয় ৳${money(all.sales/activeDays)}।`);
  if(diff!==null)items.push(`এই মাসের আয় আগের মাসের চেয়ে ${Math.abs(diff)}% ${diff>=0?'বেশি':'কম'}।`);
- items.push(`মোট বিক্রি ৳${all.sales}, হাতে পাওয়া ৳${all.collected}, খরচ ৳${all.expense}, লাভ ৳${all.profit}।`);
+ items.push(`মোট বিক্রি ৳${all.sales}, হাতে পাওয়া ৳${all.collected}, খরচ ৳${all.expense}।`);
  res.json({items,totalDue,bestService:bestSvc?{name:bestSvc[0],amount:bestSvc[1]}:null,
   topExpense:topExp?{name:topExp[0],amount:topExp[1]}:null,dailyAvg:money(all.sales/activeDays),monthDiffPct:diff});
 });
@@ -849,7 +841,6 @@ app.get('/api/report',async(req,res)=>{
   if(isWithdrawal(e))byDay[e.date].personWithdrawn=money(byDay[e.date].personWithdrawn+money(e.amount));
   if(isRepayment(e))byDay[e.date].personRepaid=money(byDay[e.date].personRepaid+paidOf(e));
   if(e.type==='income'&&!e.isOwnerRepayment)byDay[e.date].collected=money(byDay[e.date].collected+paidOf(e));});
- Object.values(byDay).forEach(x=>x.profit=money(x.income-x.expense));
  const custs=await syncedCustomers(),stockList=await stock.list(),svc=await serviceStats(list);
  res.json({from,to,summary:summarize(list),
   byDay:Object.values(byDay).sort((a,b)=>a.date.localeCompare(b.date)),
@@ -861,12 +852,11 @@ app.get('/api/report',async(req,res)=>{
 async function serviceStats(list){
  const svcList=await prices.list(),map={};
  svcList.forEach(p=>map[p.service]={service:p.service,rate:p.rate||0,cost:p.cost||0,enabled:p.enabled!==false,
-  category:p.category||'',unit:p.unit||'',qty:0,sales:0,profit:0,count:0});
+  category:p.category||'',unit:p.unit||'',qty:0,sales:0,count:0});
  list.filter(e=>isRevenue(e)&&!e.isTotalEntry).forEach(e=>{
-  if(!map[e.category])map[e.category]={service:e.category,rate:e.rate||0,cost:0,enabled:true,category:'',unit:'',qty:0,sales:0,profit:0,count:0};
+  if(!map[e.category])map[e.category]={service:e.category,rate:e.rate||0,cost:0,enabled:true,category:'',unit:'',qty:0,sales:0,count:0};
   const m=map[e.category],q=e.quantity||1;
   m.qty+=q;m.sales=money(m.sales+money(e.amount));m.count++;
-  m.profit=money(m.profit+money(e.amount)-(e.costAmount!==undefined?money(e.costAmount):money(q*(m.cost||0))));
  });
  return Object.values(map).sort((a,b)=>b.sales-a.sales);
 }
@@ -1061,7 +1051,7 @@ app.get('/api/daily-summary',async(req,res)=>{
   `💰 বিক্রি: ৳${s.sales}`,`💵 হাতে পাওয়া: ৳${s.collected}`,
   ...(s.personWithdrawn?[`💸 ব্যবসা থেকে নেওয়া: ৳${s.personWithdrawn}`]:[]),
   ...(s.personRepaid?[`↩️ ফেরত জমা: ৳${s.personRepaid}`]:[]),
-  `🧾 খরচ: ৳${s.expense}`,`📈 লাভ: ৳${s.profit}`,
+  `🧾 খরচ: ৳${s.expense}`,
   `📒 মোট বাকি পাওনা: ৳${totalDue}`,
   ...(opLines.length?['— কে কত তুললো —',...opLines]:[])].join('\n');
  res.json({date,summary:s,totalDue,text});
@@ -2027,7 +2017,7 @@ async function operatorSummary(date){
   const mine=list.filter(e=>normOp(e.operator)===name);
   const s=summarize(mine);
   return{operator:name,date:date||'সব',entries:mine.length,sales:s.sales,collected:s.collected,
-   expense:s.expense,profit:s.profit,
+   expense:s.expense,
    edited:mine.filter(e=>(e.editedCount||0)>0).length};
  }).filter(r=>r.entries>0);
 }
