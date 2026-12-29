@@ -185,11 +185,15 @@ function summarize(list){
  rev.forEach(e=>byCat[e.category]=money((byCat[e.category]||0)+money(e.amount)));
  exp.forEach(e=>expByCat[e.category]=money((expByCat[e.category]||0)+money(e.amount)));
  const bakiGeche=money(rev.reduce((t,e)=>t+entryDueOf(e),0));
+ // বিক্রি থেকে জমা = এই সময়ের বিক্রির সময়ই হাতে পাওয়া টাকা।
+ // সূত্র: বিক্রি = বিক্রি থেকে জমা + বাকি গেছে;
+ //        হাতে পেয়েছি = বিক্রি থেকে জমা + বাকি আদায় (পুরনো বাকির জমা)।
+ const salesCollected=money(rev.reduce((t,e)=>t+paidOf(e),0));
  const bakiCollected=money(list.filter(e=>e.isCustomerPayment&&!e.isOwnerRepayment&&!e.deletedAt).reduce((t,e)=>t+paidOf(e),0));
  const personWithdrawn=money(list.filter(isWithdrawal).reduce((t,e)=>t+money(e.amount),0));
  const personRepaid=money(list.filter(isRepayment).reduce((t,e)=>t+paidOf(e),0));
  return{income:sales,sales,collected,expense,expensePaid,profit:money(sales-expense),
-  cashProfit:money(collected-expensePaid),bakiGeche,bakiCollected,personWithdrawn,personRepaid,ownerWithdrawn:personWithdrawn,ownerRepaid:personRepaid,
+  cashProfit:money(collected-expensePaid),bakiGeche,salesCollected,bakiCollected,personWithdrawn,personRepaid,ownerWithdrawn:personWithdrawn,ownerRepaid:personRepaid,
   count:rev.length+exp.length,entryCount:list.filter(e=>!e.deletedAt).length,byCat,expByCat};
 }
 const inRange=(e,from,to)=>(!from||e.date>=from)&&(!to||e.date<=to);
@@ -637,13 +641,16 @@ app.get('/api/dashboard',async(req,res)=>{
  const todayList=list.filter(e=>e.date===today),todaySum=summarize(todayList);
  // শেষ ৭ দিন আলাদা আলাদা দিন হিসেবে (আজ প্রথমে, তারপর গতকাল...):
  // dashboard এ scroll করে প্রতিদিনের হিসাব দেখা যায়, ৭ দিনের মোট একসাথে নয়।
- // বাকির card শুধু ওই দিনের বাকি এখনো পাওনা থাকলেই আসবে (frontend এ hide)।
+ // দিনের card এ "বাকি গেছে" = ওই দিনের বিক্রি থেকে যত টাকা বাকি হয়েছে
+ // (s.bakiGeche), এখনো পাওনা (bakiOutstanding) নয়। দুইটা আলাদা অঙ্ক:
+ // বাকি পরে জমা হয়ে গেলেও ওই দিনে বাকি গেছিল কত, সেটাই card এ থাকবে।
  const last7Days=[];
  for(let i=0;i<7;i++){
   const date=shiftDateStr(today,-i),s=summarize(list.filter(e=>e.date===date));
   const bakiOutstanding=outstandingOn(date);
   last7Days.push({date,daysAgo:i,sales:s.sales,collected:s.collected,
-   bakiGeche:bakiOutstanding,bakiOutstanding,bakiCollected:s.bakiCollected,
+   salesCollected:s.salesCollected,
+   bakiGeche:s.bakiGeche,bakiOutstanding,bakiCollected:s.bakiCollected,
    personWithdrawn:s.personWithdrawn,personRepaid:s.personRepaid,
    expense:s.expense,profit:s.profit,count:s.count});
  }
@@ -661,8 +668,10 @@ app.get('/api/dashboard',async(req,res)=>{
   totalDue,dueCount:dueList.length+unmatchedNames.size,
   totalSales:allSum.sales,
   cashReceived:allSum.collected,
-  // Dashboard এ বাকি মানে শুধু এখনো পাওনা; ক্লোজ হয়ে যাওয়া বাকির অঙ্ক নয়।
-  bakiGeche:totalDue,bakiOutstanding:totalDue,
+  // মোট পাওনা = এখনো বাকি আছে যতটা (totalDue)। bakiGeche আলাদা:
+  // শুরু থেকে বিক্রিতে মোট যত টাকা বাকি গেছে (জমা হয়ে গেলেও এই অঙ্ক থাকে)।
+  bakiGeche:allSum.bakiGeche,bakiOutstanding:totalDue,
+  salesCollected:allSum.salesCollected,
   bakiCollected:allSum.bakiCollected,
   personWithdrawn:allSum.personWithdrawn,personRepaid:allSum.personRepaid,
   withdrawalOutstanding,userAccounts,
@@ -673,7 +682,10 @@ app.get('/api/dashboard',async(req,res)=>{
   date:today,
   todaySales:todaySum.sales,
   todayCollected:todaySum.collected,
-  todayBakiGeche:outstandingOn(today),todayBakiOutstanding:outstandingOn(today),
+  todaySalesCollected:todaySum.salesCollected,
+  // আজকে বাকি গেছে = আজকের বিক্রি থেকে বাকি হওয়া টাকা;
+  // todayBakiOutstanding = আজকের বাকি থেকে এখনো পাওনা (আলাদা অঙ্ক)।
+  todayBakiGeche:todaySum.bakiGeche,todayBakiOutstanding:outstandingOn(today),
   todayBakiCollected:todaySum.bakiCollected,
   todayPersonWithdrawn:todaySum.personWithdrawn,todayPersonRepaid:todaySum.personRepaid,
   todayExpense:todaySum.expense,
@@ -753,10 +765,12 @@ app.get('/api/report',async(req,res)=>{
   const dates=allList.map(e=>e.date).filter(validDate).sort();
   from=dates[0]||todayStr();to=dates[dates.length-1]||todayStr();}
  const byDay={};
- list.forEach(e=>{byDay[e.date]=byDay[e.date]||{date:e.date,income:0,expense:0,collected:0,bakiGeche:0,bakiCollected:0,personWithdrawn:0,personRepaid:0};
+ list.forEach(e=>{byDay[e.date]=byDay[e.date]||{date:e.date,income:0,expense:0,expensePaid:0,collected:0,salesCollected:0,bakiGeche:0,bakiCollected:0,personWithdrawn:0,personRepaid:0};
   if(isRevenue(e)){byDay[e.date].income=money(byDay[e.date].income+money(e.amount));
+   byDay[e.date].salesCollected=money(byDay[e.date].salesCollected+paidOf(e));
    byDay[e.date].bakiGeche=money(byDay[e.date].bakiGeche+entryDueOf(e));}
-  if(isExpense(e))byDay[e.date].expense=money(byDay[e.date].expense+money(e.amount));
+  if(isExpense(e)){byDay[e.date].expense=money(byDay[e.date].expense+money(e.amount));
+   byDay[e.date].expensePaid=money(byDay[e.date].expensePaid+paidOf(e));}
   if(e.isCustomerPayment&&!e.isOwnerRepayment)byDay[e.date].bakiCollected=money(byDay[e.date].bakiCollected+paidOf(e));
   if(isWithdrawal(e))byDay[e.date].personWithdrawn=money(byDay[e.date].personWithdrawn+money(e.amount));
   if(isRepayment(e))byDay[e.date].personRepaid=money(byDay[e.date].personRepaid+paidOf(e));
