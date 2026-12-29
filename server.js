@@ -688,12 +688,19 @@ app.get('/api/dashboard',async(req,res)=>{
   totalDue,
   totalCollection:money(list.filter(e=>e.isCustomerPayment).reduce((s,e)=>s+paidOf(e),0)),
   dueReminders:dueList.slice(0,10),
-  recent:list.slice(0,10),
-  recentByType:{all:list.slice(0,30),
-   income:list.filter(e=>e.type==='income'&&!e.isCustomerPayment).slice(0,10),
-   expense:list.filter(e=>e.type==='expense'&&!e.isOwnerWithdrawal).slice(0,10),
-   payment:list.filter(e=>e.isCustomerPayment&&!e.isOwnerRepayment).slice(0,10),
-   owner:list.filter(e=>e.isOwnerWithdrawal||e.isOwnerRepayment).slice(0,10)},
+  // সাম্প্রতিক লেনদেন: default শুধু আজকে, scroll করে গতকাল থেকে
+  // শেষ ৩০ দিন পর্যন্ত প্রতিদিন আলাদা, শেষে ১ মাসের মোট view (frontend
+  // recentDays মিলিয়ে বানায়, তাই month entries আবার পাঠানো হয় না)।
+  recent:todayList,
+  recentByType:{all:todayList,
+   income:todayList.filter(e=>e.type==='income'&&!e.isCustomerPayment),
+   expense:todayList.filter(e=>e.type==='expense'&&!e.isOwnerWithdrawal),
+   payment:todayList.filter(e=>e.isCustomerPayment&&!e.isOwnerRepayment),
+   owner:todayList.filter(e=>e.isOwnerWithdrawal||e.isOwnerRepayment)},
+  recentDays:Array.from({length:30},(_,i)=>{
+   const date=shiftDateStr(today,-i);
+   return{date,daysAgo:i,entries:list.filter(e=>e.date===date)};}),
+  recentMonth:{from:shiftDateStr(today,-29),to:today,days:30},
   recentPayments:list.filter(e=>e.isCustomerPayment).slice(0,10),
   lowStock:stockList.filter(s=>(s.quantity||0)<=(s.lowLimit||0)),
   goal,goalProgress:goal>0?Math.min(100,Math.round(monthSum.sales/goal*100)):0,

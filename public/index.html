@@ -953,6 +953,34 @@ body.dark .dash-mini.due .val{color:#FBBF24}
  .owner-actions{gap:9px}
  .owner-actions .btn{font-size:15.5px;padding:10px 6px}
 }
+
+/* ===== v40: সাম্প্রতিক লেনদেন Today default + দিন ধরে scroll + ১ মাসের মোট ===== */
+.recent-head{align-items:center}
+.recent-month-btn{flex:none;display:inline-flex;align-items:center;gap:3px;min-height:38px;padding:8px 14px;border:1px solid var(--border);border-radius:99px;background:var(--surface);color:var(--primary,#0F766E);font:inherit;font-size:14.5px;font-weight:800;line-height:1;cursor:pointer;box-shadow:var(--shadow);white-space:nowrap}
+.recent-month-btn span{font-size:18px;line-height:1}
+.recent-month-btn:active{transform:scale(.98)}
+.recenttabs{margin-bottom:14px}
+.recent-scroll{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;touch-action:pan-x pan-y;transition:height .25s ease}
+.recent-scroll::-webkit-scrollbar{display:none}
+.recent-slide{flex:0 0 100%;width:100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;align-self:flex-start}
+.recent-day-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 2px 12px}
+.recent-day-badge{background:linear-gradient(135deg,#172554,#0F766E);color:#fff;font-size:16px;font-weight:800;padding:7px 16px;border-radius:99px}
+.recent-day-badge.month{background:linear-gradient(135deg,#7C3AED,#0F766E)}
+.recent-day-head .recent-date{font-size:16.5px;font-weight:800}
+.recent-day-head .recent-ago{color:var(--muted);font-size:14px;font-weight:700}
+.recent-day-head .recent-count{margin-left:auto;color:var(--muted);font-size:14px;font-weight:800;white-space:nowrap}
+.recent-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 2px}
+.recent-nav{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:22px;font-weight:800;line-height:1;cursor:pointer;box-shadow:var(--shadow)}
+.recent-nav:disabled{opacity:.35;cursor:default;box-shadow:none}
+.recent-pos{flex:1;min-width:0;text-align:center}
+.recent-pos .recent-pos-label{font-size:14.5px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recent-progress{height:6px;border-radius:99px;background:var(--border);overflow:hidden;margin:7px auto 0;max-width:220px}
+.recent-progress i{display:block;height:100%;border-radius:99px;background:var(--primary,#0F766E);transition:width .25s ease}
+@media(max-width:640px){
+ .recent-nav{width:42px;height:42px}
+ .recent-month-btn{min-height:37px;padding:8px 13px;font-size:14px}
+ .recent-day-head .recent-count{margin-left:0}
+}
 </style></head><body>
 <div id="offlineBar">ইন্টারনেট নাই, হিসাব সেভ হবে না। সংযোগ ফিরলে আবার চেষ্টা করো।</div>
 <div id="loginScreen"><div class="loginbox">
@@ -1395,23 +1423,109 @@ function recentGroup(kind,label,list){
  const sum=list.reduce((t,e)=>t+(Number(e.amount)||0),0);
  return `<div class="recentgroup ${kind}"><h3><span class="dot"></span>${label}<span class="gsum">${num(list.length)}টা${kind==='owner'?'':' • '+(kind==='expense'?'−':'+')+' '+bn(sum)}</span></h3>${entryTable(list,false)}</div>`;
 }
-function renderRecentTab(tab){
- window._recentTab=tab;
- const by=window._recentByType||{all:[],income:[],expense:[],payment:[]};
- const tabs=$('recentTabs'),body=$('recentBody');if(!tabs||!body)return;
- tabs.innerHTML=RECENT_TABS.map(([k,label])=>`<button type="button" class="chip${k===tab?' sel':''}" onclick="renderRecentTab('${k}')">${label}<span class="cnt">${num((by[k]||[]).length)}</span></button>`).join('');
+function recentByTypeOf(list){
+ return{all:list,
+  income:list.filter(e=>e.type==='income'&&!e.isCustomerPayment),
+  expense:list.filter(e=>e.type==='expense'&&!e.isOwnerWithdrawal),
+  payment:list.filter(e=>e.isCustomerPayment&&!e.isOwnerRepayment),
+  owner:list.filter(e=>e.isOwnerWithdrawal||e.isOwnerRepayment)};
+}
+function recentDateLabel(date){
+ const dt=new Date(date+'T00:00:00Z');
+ return bnNumText(dt.getUTCDate())+' '+BN_MONTHS[dt.getUTCMonth()]+' '+bnNumText(dt.getUTCFullYear());
+}
+function recentViewMeta(view){
+ if(view.kind==='month')return{badge:'শেষ ১ মাসের মোট',date:recentDateLabel(view.from)+' — '+recentDateLabel(view.to),ago:'মোট '+bnNumText(view.days||30)+' দিন'};
+ const dt=new Date(view.date+'T00:00:00Z'),weekday=BN_DAYS[dt.getUTCDay()]||'';
+ return{badge:view.daysAgo===0?'আজকে':view.daysAgo===1?'গতকাল':weekday,
+  date:recentDateLabel(view.date),
+  ago:view.daysAgo<=1?weekday:bnNumText(view.daysAgo)+' দিন আগে'};
+}
+function recentSlideHtml(view,tab){
+ const by=recentByTypeOf(view.entries||[]),meta=recentViewMeta(view);
+ let body='';
  if(tab==='all'){
   // সব section: সবকিছু, কিন্তু ধরন অনুযায়ী ভাগ ভাগ করে, একসাথে মেশানো না
-  body.innerHTML=recentGroup('income','আয়',by.income||[])
-   +recentGroup('expense','খরচ',by.expense||[])
-   +recentGroup('payment','বাকি জমা',by.payment||[])
-   +recentGroup('owner','টাকা নেওয়া / ফেরত',by.owner||[])
-   ||'<div class="empty">কোনো লেনদেন নাই</div>';
+  body=recentGroup('income','আয়',by.income)
+   +recentGroup('expense','খরচ',by.expense)
+   +recentGroup('payment','বাকি জমা',by.payment)
+   +recentGroup('owner','টাকা নেওয়া / ফেরত',by.owner)
+   ||`<div class="empty">${view.kind==='month'?'শেষ ১ মাসে কোনো লেনদেন নাই':view.daysAgo===0?'আজকে এখনো কোনো লেনদেন নাই':'ওই দিনে কোনো লেনদেন নাই'}</div>`;
  }else{
   const label=RECENT_TABS.find(t=>t[0]===tab)[1];
-  body.innerHTML=recentGroup(tab,label,by[tab]||[])||`<div class="empty">সাম্প্রতিক কোনো ${label} নাই</div>`;
+  body=recentGroup(tab,label,by[tab])
+   ||`<div class="empty">${view.kind==='month'?'শেষ ১ মাসে':view.daysAgo===0?'আজকে':'ওই দিনে'} কোনো ${label} নাই</div>`;
  }
+ return `<div class="recent-day-head"><span class="recent-day-badge${view.kind==='month'?' month':''}">${meta.badge}</span><span class="recent-date">${meta.date}</span><span class="recent-ago">${meta.ago} • ${num((view.entries||[]).length)}টা লেনদেন</span></div>${body}`;
 }
+function recentRenderSlide(i){
+ const box=$('recentScroll'),views=window._recentViews||[];
+ if(!box||!views[i]||!box.children[i])return;
+ const slide=box.children[i];
+ if(slide.dataset.rendered===window._recentTab)return;
+ slide.innerHTML=recentSlideHtml(views[i],window._recentTab||'all');
+ slide.dataset.rendered=window._recentTab||'all';
+}
+function recentSetHeight(){
+ const box=$('recentScroll');if(!box)return;
+ const i=window._recentIndex||0,slide=box.children[i];
+ if(slide)box.style.height=slide.offsetHeight+'px';
+}
+function recentSyncUi(){
+ const views=window._recentViews||[],i=window._recentIndex||0,view=views[i];
+ if(!view)return;
+ const by=recentByTypeOf(view.entries||[]),tab=window._recentTab||'all';
+ const tabs=$('recentTabs');
+ if(tabs)tabs.innerHTML=RECENT_TABS.map(([k,label])=>`<button type="button" class="chip${k===tab?' sel':''}" onclick="renderRecentTab('${k}')">${label}<span class="cnt">${num((by[k]||[]).length)}</span></button>`).join('');
+ const meta=recentViewMeta(view),pos=$('recentPosLabel');
+ if(pos)pos.textContent=meta.badge+' • '+bnNumText(i+1)+'/'+bnNumText(views.length);
+ const bar=$('recentProgressBar');
+ if(bar)bar.style.width=(views.length?((i+1)/views.length*100):100)+'%';
+ const prev=$('recentPrev'),next=$('recentNext'),monthBtn=$('recentMonthBtn');
+ if(prev)prev.disabled=i<=0;
+ if(next)next.disabled=i>=views.length-1;
+ if(monthBtn)monthBtn.innerHTML=view.kind==='month'?'আজকে ফিরো <span aria-hidden="true">‹</span>':'১ মাসের মোট <span aria-hidden="true">›</span>';
+}
+function renderRecentTab(tab){
+ window._recentTab=tab;
+ const box=$('recentScroll');if(!box)return;
+ [...box.children].forEach(slide=>{delete slide.dataset.rendered;slide.innerHTML='';});
+ const i=window._recentIndex||0;
+ recentRenderSlide(i);recentRenderSlide(i-1);recentRenderSlide(i+1);
+ recentSyncUi();
+ requestAnimationFrame(recentSetHeight);
+}
+function recentGo(i){
+ const box=$('recentScroll'),views=window._recentViews||[];
+ if(!box||!views.length)return;
+ const target=Math.max(0,Math.min(views.length-1,i));
+ recentRenderSlide(target);recentRenderSlide(target-1);recentRenderSlide(target+1);
+ // দূরের jump (১ মাসের মোট / আজকে ফিরো) smooth scroll এ snap মাঝপথে
+ // থামিয়ে দেয়, তাই এক ধাপের বেশি হলে সরাসরি ওই slide এ যাওয়া হয়।
+ if(Math.abs(target-(window._recentIndex||0))>1){
+  window._recentIndex=target;
+  box.scrollTo({left:target*box.clientWidth,behavior:'auto'});
+  recentSyncUi();requestAnimationFrame(recentSetHeight);
+ }else box.scrollTo({left:target*box.clientWidth,behavior:'smooth'});
+}
+function recentMove(dir){recentGo((window._recentIndex||0)+dir)}
+function recentJumpMonthOrToday(){
+ const views=window._recentViews||[];
+ recentGo((window._recentIndex||0)>=views.length-1?0:views.length-1);
+}
+function recentSync(){
+ const box=$('recentScroll'),views=window._recentViews||[];
+ if(!box||!views.length||!box.clientWidth)return;
+ const i=Math.max(0,Math.min(views.length-1,Math.round(box.scrollLeft/box.clientWidth)));
+ if(i!==window._recentIndex){
+  window._recentIndex=i;
+  recentRenderSlide(i);recentRenderSlide(i-1);recentRenderSlide(i+1);
+  recentSyncUi();
+ }
+ clearTimeout(window._recentHeightTimer);
+ window._recentHeightTimer=setTimeout(recentSetHeight,120);
+}
+window.addEventListener('resize',()=>{recentSetHeight()});
 function openAllHisab(){
  const x=window._dashAll;if(!x)return;
  const item=(cls,lbl,val,sub,valCls)=>`<div class="allhisab-item ${cls}"><div class="lbl">${lbl}</div><div class="val${valCls?' '+valCls:''}">${bn(val)}</div>${sub?`<div class="sub">${sub}</div>`:''}</div>`;
@@ -1522,12 +1636,29 @@ async function vDash(){
    <button type="button" class="day-nav" id="dayNext" onclick="dashDayMove(1)" aria-label="আগের দিনের হিসাব" title="আগের দিন">›</button>
   </div>
  </section>
- <section><div class="recent-head"><h2>সাম্প্রতিক লেনদেন</h2><div class="recenttabs" id="recentTabs"></div></div><div id="recentBody"></div></section>`;
- window._recentByType=d.recentByType||{all:d.recent||[],
-  income:(d.recent||[]).filter(e=>e.type==='income'&&!e.isCustomerPayment),
-  expense:(d.recent||[]).filter(e=>e.type==='expense'&&!e.isOwnerWithdrawal),
-  payment:(d.recent||[]).filter(e=>e.isCustomerPayment&&!e.isOwnerRepayment),
-  owner:(d.recent||[]).filter(e=>e.isOwnerWithdrawal||e.isOwnerRepayment)};
+ <section>
+  <div class="recent-head"><h2>সাম্প্রতিক লেনদেন</h2><button type="button" class="recent-month-btn" id="recentMonthBtn" onclick="recentJumpMonthOrToday()">১ মাসের মোট <span aria-hidden="true">›</span></button></div>
+  <div class="recenttabs" id="recentTabs"></div>
+  <div class="recent-scroll" id="recentScroll" onscroll="recentSync()"></div>
+  <div class="recent-controls">
+   <button type="button" class="recent-nav" id="recentPrev" onclick="recentMove(-1)" aria-label="পরের দিনের লেনদেন" title="পরের দিন">‹</button>
+   <div class="recent-pos"><div class="recent-pos-label" id="recentPosLabel">আজকে</div><div class="recent-progress"><i id="recentProgressBar"></i></div></div>
+   <button type="button" class="recent-nav" id="recentNext" onclick="recentMove(1)" aria-label="আগের দিনের লেনদেন" title="আগের দিন">›</button>
+  </div>
+ </section>`;
+ // সাম্প্রতিক লেনদেন default শুধু আজকে; scroll/swipe বা নিচের button এ
+ // গতকাল, তার আগের দিন... শেষ ৩০ দিন, একদম শেষে ১ মাসের মোট।
+ const recentDays=(Array.isArray(d.recentDays)&&d.recentDays.length)
+  ?d.recentDays
+  :[{date:x.date||new Date().toISOString().slice(0,10),daysAgo:0,entries:d.recent||[]}];
+ const monthEntries=recentDays.flatMap(day=>day.entries||[]);
+ window._recentViews=[
+  ...recentDays.map(day=>({kind:'day',date:day.date,daysAgo:day.daysAgo||0,entries:day.entries||[]})),
+  {kind:'month',from:(d.recentMonth&&d.recentMonth.from)||recentDays[recentDays.length-1].date,
+   to:(d.recentMonth&&d.recentMonth.to)||recentDays[0].date,
+   days:(d.recentMonth&&d.recentMonth.days)||recentDays.length,entries:monthEntries}];
+ window._recentIndex=0;
+ $('recentScroll').innerHTML=window._recentViews.map(()=>'<div class="recent-slide"></div>').join('');
  renderRecentTab(window._recentTab||'all');
  dashDaySync();
 }
