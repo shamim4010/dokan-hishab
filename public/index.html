@@ -923,6 +923,9 @@ body.dark .dash-mini.due .val{color:#FBBF24}
 /* ===== v39: ব্যবসা থেকে টাকা নেওয়া, login user অনুযায়ী আলাদা পাওনা account ===== */
 .owner-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .owner-actions .btn{min-height:52px;font-size:16.5px;font-weight:800;border-radius:14px}
+.baki-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px;padding:5px;background:var(--surface2,#EEF4F2);border:1.5px solid var(--border);border-radius:16px}
+.baki-tabs button{min-height:50px;border:0;border-radius:12px;background:transparent;color:var(--text);font:inherit;font-size:16.5px;font-weight:800;cursor:pointer}
+.baki-tabs button.sel{background:linear-gradient(135deg,var(--brand2),var(--brand));color:#fff;box-shadow:0 8px 18px -10px rgba(11,110,93,.8)}
 .user-acct{margin-top:16px}
 .user-acct-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 2px 10px}
 .user-acct-head h2{margin:0;font-size:21px}
@@ -1416,9 +1419,11 @@ function userAccountsHtml(accounts){
  if(!accounts||!accounts.length)return '';
  const total=accounts.reduce((t,a)=>t+(Number(a.dueAmount)||0),0);
  return `<section class="user-acct">
-  <div class="user-acct-head"><h2>টাকা নেওয়ার হিসাব</h2><small>মোট পাওনা ${bn(total)}</small></div>
+  <div class="user-acct-head"><h2>আমাদের তিনজনের হিসাব</h2><small>মোট পাওনা ${bn(total)}</small></div>
+  <p style="color:var(--muted);margin:-4px 2px 12px">Login user দের আলাদা পাওনা account, গ্রাহকের বাকির সাথে মিশবে না। যে টাকা নিবে পাওনা তার নামেই উঠবে।</p>
   <div class="user-acct-grid">${accounts.map(a=>`<article class="user-acct-card">
-   <div class="uname">${esc(a.name)}</div>
+   <div class="uname">${a.customerId?`<button class="link" style="font-size:inherit;font-weight:800" onclick="openCustomerPage('${a.customerId}')" title="খাতা খোলো">${esc(a.name)} ›</button>`:esc(a.name)}</div>
+   <div class="usub"><span class="badge partial">Login user account</span></div>
    <div class="ulbl">ব্যবসার কাছে পাওনা</div>
    <div class="ubal${a.dueAmount>0?'':' zero'}">${bn(a.dueAmount||0)}</div>
    <div class="usub">মোট নিয়েছে ${bn(a.personWithdrawn||0)} • ফেরত দিয়েছে ${bn(a.personRepaid||0)}</div>
@@ -1712,11 +1717,6 @@ async function vDash(){
   <div class="dash-mini cash"><div class="lbl">ক্যাশে এখন আছে</div><div class="val${x.cashInHand<0?' red':''}">${bn(x.cashInHand)}</div><div class="sub">খরচ বাদ দিয়ে</div></div>
   ${x.totalDue>0?`<div class="dash-mini due"><div class="lbl">মোট পাওনা</div><div class="val">${bn(x.totalDue)}</div><div class="sub">${num(x.dueCount)} জনের কাছে${x.withdrawalOutstanding>0?' • নেওয়া টাকা '+bn(x.withdrawalOutstanding):''}</div></div>`:''}
  </div>
- ${isAdminUser()?`<div class="owner-actions">
-  <button type="button" class="btn" onclick="openPersonMoney('withdraw')">💸 টাকা নিলাম</button>
-  <button type="button" class="btn gray" onclick="openPersonMoney('repay')">↩ ফেরত জমা</button>
- </div>`:''}
- ${userAccountsHtml(x.userAccounts||[])}
  <section class="dash-total">
   <div class="dash-total-head"><h2>দিনের হিসাব</h2><button type="button" class="dash-all-btn" onclick="openAllHisab()">সব হিসাব <span aria-hidden="true">›</span></button></div>
   <div class="day-scroll" id="dayScroll" onscroll="dashDaySync()">${days.map(day=>daySlideHtml(day,x.totalDue)).join('')}</div>
@@ -1860,7 +1860,7 @@ function updateDuePreview(){syncBakiBox();
         :`গ্রাহক বেছে নাও, তার নামে বাকি উঠবে <b>${bn(diff)}</b>`)}
 async function vAdd(){
  prices=await api('/api/prices');
- const custs=await api('/api/customers').catch(()=>[]);window._entryCusts=custs;
+ const custs=(await api('/api/customers').catch(()=>[])).filter(c=>!c.isWithdrawalKhata);window._entryCusts=custs;
  $('view').innerHTML=`
  <section><h2 id="formTitle">+ নতুন আয় / খরচ</h2>
  <form class="grid" id="entryForm">
@@ -2045,17 +2045,45 @@ function openNewMember(){
 }
 async function vCustomers(dueOnly=false){
  window._custPageId=null;window._custDueOnly=dueOnly;window._custArea='';
+ if(dueOnly&&!['all','team'].includes(window._bakiTab))window._bakiTab='all';
+ const team=dueOnly&&window._bakiTab==='team';
  const addSection=`
- <section><h2>নতুন মেম্বার যোগ</h2>
+ <section id="newMemberSection" class="${team?'hidden':''}"><h2>নতুন মেম্বার যোগ</h2>
  <p style="color:var(--muted)">${dueOnly?'নতুন গ্রাহক যোগ করার জায়গা আলাদা রাখা হয়েছে। শূন্য বাকি মেম্বারও বাকির হিসাব পেজের নিচে দেখাবে।':'নাম, মোবাইল, ঠিকানা আর শুরুর বাকিসহ নতুন মেম্বার যোগ করো।'}</p>
  <button class="btn" onclick="openNewMember()">+ নতুন মেম্বার যোগ করো</button></section>`;
- $('view').innerHTML=addSection+`
- <section><h2>${dueOnly?'বাকির হিসাব':'সব কাস্টমার খাতা'}</h2>
+ const tabs=dueOnly?`<div class="baki-tabs" role="tablist" aria-label="বাকির হিসাব ভাগ">
+  <button type="button" id="bakiTabAll" class="${team?'':'sel'}" onclick="setBakiTab('all')">সবার বাকি</button>
+  <button type="button" id="bakiTabTeam" class="${team?'sel':''}" onclick="setBakiTab('team')">আমাদের তিনজন</button>
+ </div>`:'';
+ $('view').innerHTML=addSection+tabs+`
+ <section id="bakiAllSection" class="${team?'hidden':''}"><h2>${dueOnly?'সবার বাকি':'সব কাস্টমার খাতা'}</h2>
  <p style="color:var(--muted)">${dueOnly?'বাকি আছে এমন গ্রাহক উপরে, শূন্য বাকি মেম্বার নিচে আলাদা করে থাকবে।':'বাকি শূন্য হলেও খাতা এখানে থাকবে, ওই খাতায় নতুন বাকি যোগ করা যাবে।'} গ্রাহকের নামে click করলে তার নিজের খাতা খুলবে।</p>
  <div><input id="cq" type="search" placeholder="নাম অথবা মোবাইল নম্বর দিয়ে খুঁজো..." oninput="debounceLoadCustomers(${dueOnly})"></div>
  <div id="areaChips" class="methodchips" style="margin-top:10px"></div>
- <div id="custBox" style="margin-top:10px"></div></section>`;
- loadCustomers(dueOnly);
+ <div id="custBox" style="margin-top:10px"></div></section>
+ ${dueOnly?`<section id="bakiTeamSection" class="${team?'':'hidden'}"><div id="teamBox"><div class="empty">লোড হচ্ছে...</div></div></section>`:''}`;
+ if(team)loadTeamAccounts();else loadCustomers(dueOnly);
+}
+function setBakiTab(tab){
+ window._bakiTab=tab==='team'?'team':'all';
+ const team=window._bakiTab==='team';
+ const allBtn=$('bakiTabAll'),teamBtn=$('bakiTabTeam');
+ if(allBtn)allBtn.classList.toggle('sel',!team);
+ if(teamBtn)teamBtn.classList.toggle('sel',team);
+ const add=$('newMemberSection'),all=$('bakiAllSection'),teamSec=$('bakiTeamSection');
+ if(add)add.classList.toggle('hidden',team);
+ if(all)all.classList.toggle('hidden',team);
+ if(teamSec)teamSec.classList.toggle('hidden',!team);
+ if(team)loadTeamAccounts();else loadCustomers(true);
+}
+async function loadTeamAccounts(){
+ const box=$('teamBox');if(!box)return;
+ try{
+  const accounts=(await api('/api/withdrawals/people')).userAccounts||[];
+  if(!$('teamBox'))return;
+  $('teamBox').innerHTML=accounts.length?userAccountsHtml(accounts)
+   :'<div class="empty">কোনো login user নাই। অ্যাডমিন প্যানেল থেকে user যোগ করলে এখানে তার আলাদা পাওনা account নিজে নিজে আসবে।</div>';
+ }catch(e){if($('teamBox'))$('teamBox').innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
 }
 function setCustArea(a){window._custArea=a||'';loadCustomers(!!window._custDueOnly);}
 function renderAreaChips(areas){
@@ -2076,7 +2104,7 @@ async function loadCustomers(dueOnly){
  const [listRaw,areas]=await Promise.all([
   api('/api/customers?q='+encodeURIComponent(q)+(area?'&area='+encodeURIComponent(area):'')),
   api('/api/customers/areas').catch(()=>[])]);
- let list=listRaw.sort((a,b)=>(b.dueAmount||0)-(a.dueAmount||0)||String(a.name||'').localeCompare(String(b.name||'')));
+ let list=listRaw.filter(c=>!c.isWithdrawalKhata).sort((a,b)=>(b.dueAmount||0)-(a.dueAmount||0)||String(a.name||'').localeCompare(String(b.name||'')));
  if(seq!==window._custSeq||!$('custBox'))return; // newer keystroke already loading
  renderAreaChips(areas);
  window._custList=list;
@@ -2199,10 +2227,12 @@ async function delCust(){
 
 async function openCustomerPage(id){
  if(window._custPageId!==id&&['due','customers','dash'].includes(currentTab))window._custReturnTab=currentTab;
+ if(currentTab==='due'&&window._bakiTab==='team')window._custReturnTab='due';
  if(window._custMenuTimer){clearInterval(window._custMenuTimer);window._custMenuTimer=null;}
  window._custPageId=id;
  const d=await api(`/api/customers/${id}/ledger`),c=d.customer;
  window._custPageId=c.id;window._custPage=c; // merged khata id
+ if(c.isWithdrawalKhata){window._bakiTab='team';window._custReturnTab='due';}
  $('pageTitle').textContent=c.name;$('pageSub').textContent=c.isWithdrawalKhata?'Login user এর টাকা নেওয়ার পাওনা account':'গ্রাহকের নিজের বাকির খাতা';
  $('view').innerHTML=`
  <section><div class="custhead"><div>
@@ -2609,11 +2639,6 @@ async function vCash(){
  $('view').innerHTML=`
  <div class="cards">${d.byMethod.map(m=>statCard(m.method+' নিট',bn(m.net),m.net>=0?'green':'red')).join('')}
  ${statCard('ক্যাশ অ্যাডজাস্টমেন্ট',bn(d.adjustmentTotal),'amber')}</div>
- ${isAdminUser()?`<div class="owner-actions">
-  <button type="button" class="btn" onclick="openPersonMoney('withdraw')">💸 টাকা নিলাম</button>
-  <button type="button" class="btn gray" onclick="openPersonMoney('repay')">↩ ফেরত জমা</button>
- </div>`:''}
- ${userAccountsHtml(d.userAccounts||[])}
  ${d.personEntries&&d.personEntries.length?`<section><h2>টাকা নেওয়া / ফেরতের হিসাব</h2>${entryTable(d.personEntries,false)}</section>`:''}
  <section><h2>মাধ্যম অনুযায়ী সংগ্রহ</h2>
  <div class="tblwrap"><table><thead><tr><th>মাধ্যম</th><th>জমা পাওয়া</th><th>খরচ দেওয়া</th><th>নিট</th></tr></thead>
@@ -2687,7 +2712,7 @@ async function loadAdmin(date){
  let d;try{d=await adminApi('/api/admin/overview?date='+date)}
  catch(e){$('view').innerHTML=`<section><div class="empty">${esc(e.message)}</div></section>`;return}
  const c=d.controls;
- const custs=await api('/api/customers?due=1').catch(()=>[]);
+ const custs=(await api('/api/customers?due=1').catch(()=>[])).filter(c=>!c.isWithdrawalKhata);
  const userList=await adminApi('/api/admin/users').catch(()=>[]);
  const snapData=await adminApi('/api/admin/snapshots').catch(()=>({snapshots:[],status:{}}));
  const drive=await adminApi('/api/admin/drive/status').catch(()=>null);

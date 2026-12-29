@@ -1430,7 +1430,7 @@ async function customerView(c,list){
 }
 const areaOf=c=>String((c&&c.address)||'').split(',')[0].trim();
 app.get('/api/customers/areas',async(req,res)=>{
- let views=await syncedCustomers();
+ let views=(await syncedCustomers()).filter(c=>!c.isWithdrawalKhata);
  if(req.query.due==='1')views=views.filter(c=>(c.dueAmount||0)>0);
  const map=new Map();
  views.forEach(c=>{const a=areaOf(c);if(!a)return;
