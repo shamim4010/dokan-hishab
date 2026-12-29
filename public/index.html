@@ -919,6 +919,40 @@ body.dark .dash-mini.due .val{color:#FBBF24}
 .dash-all-btn span{font-size:18px;line-height:1}
 .dash-all-btn:active{transform:scale(.98)}
 @media(max-width:640px){.dash-total-head h2{font-size:21px}.dash-all-btn{min-height:37px;padding:8px 13px;font-size:14px}}
+
+/* ===== v39: ব্যবসা থেকে টাকা নেওয়া, login user অনুযায়ী আলাদা পাওনা account ===== */
+.owner-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.owner-actions .btn{min-height:52px;font-size:16.5px;font-weight:800;border-radius:14px}
+.user-acct{margin-top:16px}
+.user-acct-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 2px 10px}
+.user-acct-head h2{margin:0;font-size:21px}
+.user-acct-head small{color:var(--muted);font-weight:700}
+.user-acct-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.user-acct-card{border:1.5px solid var(--border);border-top:4px solid #7C3AED;border-radius:16px;padding:15px 16px;background:var(--surface);box-shadow:var(--shadow);min-width:0}
+.user-acct-card .uname{font-size:18px;font-weight:800;overflow-wrap:anywhere}
+.user-acct-card .ulbl{font-size:13.5px;font-weight:700;color:var(--muted);margin-top:6px}
+.user-acct-card .ubal{font-size:27px;font-weight:800;line-height:1.3;color:#B45309;overflow-wrap:anywhere}
+.user-acct-card .ubal.zero{color:var(--success)}
+.user-acct-card .usub{font-size:13px;color:var(--muted);line-height:1.5}
+.user-acct-btns{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:11px}
+.user-acct-btns .btn{min-height:42px;padding:8px 6px;font-size:14.5px;font-weight:800}
+.txncard.owner::before{background:#7C3AED}
+.txncard.owner .typepill{background:rgba(124,58,237,.12);color:#7C3AED}
+.txncard.owner .txn-amt b{color:#7C3AED}
+.txncard.ownerin::before{background:#0891B2}
+.txncard.ownerin .typepill{background:rgba(8,145,178,.12);color:#0891B2}
+.txncard.ownerin .txn-amt b{color:#0891B2}
+.recentgroup.owner>h3 .dot{background:#7C3AED}
+.report-card.owner{border-top-color:#7C3AED}.report-card.ownerin{border-top-color:#0891B2}
+.allhisab-item.owner{border-top-color:#7C3AED}
+.dash-item.owner{border-top-color:#7C3AED}.dash-item.ownerin{border-top-color:#0891B2}
+@media(max-width:640px){
+ .user-acct-grid{grid-template-columns:1fr;gap:9px}
+ .user-acct-card{padding:14px}
+ .user-acct-card .ubal{font-size:25px}
+ .owner-actions{gap:9px}
+ .owner-actions .btn{font-size:15.5px;padding:10px 6px}
+}
 </style></head><body>
 <div id="offlineBar">ইন্টারনেট নাই, হিসাব সেভ হবে না। সংযোগ ফিরলে আবার চেষ্টা করো।</div>
 <div id="loginScreen"><div class="loginbox">
@@ -1136,29 +1170,34 @@ function render(){
 }
 const statCard=(lbl,val,cls='navy')=>`<div class="card"><div class="lbl">${lbl}</div><div class="val ${cls}">${val}</div></div>`;
 const statusBadge=e=>{const s=e.paymentStatus||'paid';
+ if(e.isOwnerWithdrawal)return '<span class="badge partial">পাওনা</span>';
+ if(e.isOwnerRepayment)return '<span class="badge paid">ফেরত জমা</span>';
  return `<span class="badge ${s}">${e.fullyReceived?'সম্পূর্ণ রিসিভ':s==='paid'?'জমা হয়েছে':s==='partial'?'আংশিক':'বাকি'}</span>`};
 const detailLine=e=>{
- const reason=e.isCustomerPayment?'বাকি জমা':e.type==='expense'?'খরচের কারণ':'সার্ভিস / আয়ের কারণ';
+ const reason=e.isOwnerWithdrawal?'ব্যবসা থেকে নেওয়া':e.isOwnerRepayment?'ফেরত জমা':e.isCustomerPayment?'বাকি জমা':e.type==='expense'?'খরচের কারণ':'সার্ভিস / আয়ের কারণ';
  return `<span class="detail"><span class="muted">${reason}:</span> <b>${esc(e.category||'—')}</b>${e.note?`<br><span class="muted">বিবরণ:</span> <b>${esc(e.note)}</b>`:''}${e.customerName?`<br><span class="muted">গ্রাহক:</span> ${esc(e.customerName)}${e.customerPhone?' • '+esc(maskPhone(e.customerPhone)):''}`:''}</span>`};
 const _entryReg={};
-const entryTypeLabel=e=>e.isCustomerPayment?'বাকি জমা':e.type==='income'?'আয়':'খরচ';
-const entryKind=e=>e.isCustomerPayment?'payment':e.type==='income'?'income':'expense';
+const entryTypeLabel=e=>e.isOwnerWithdrawal?'টাকা নেওয়া':e.isOwnerRepayment?'ফেরত জমা':e.isCustomerPayment?'বাকি জমা':e.type==='income'?'আয়':'খরচ';
+const entryKind=e=>e.isOwnerWithdrawal?'owner':e.isOwnerRepayment?'ownerin':e.isCustomerPayment?'payment':e.type==='income'?'income':'expense';
+const entrySign=e=>e.isOwnerWithdrawal?'−':e.type==='income'?'+':'−';
 function entryCard(e,actions=true){
  _entryReg[e.id]={e,actions};
  const paid=e.paidAmount!==undefined?e.paidAmount:e.amount;
  const due=e.dueAmount!==undefined?e.dueAmount:Math.max(0,e.amount-paid);
- const sub=e.waivedAmount?`হিসাব ${bn(e.grossAmount??e.amount)} • ছাড় ${bn(e.waivedAmount)}`
+ const sub=e.isOwnerWithdrawal?`<span class="due">পাওনা ${bn(e.amount)}</span>${e.customerName?' • '+esc(e.customerName)+' এর নামে':''}`
+   :e.isOwnerRepayment?`পাওনা কমলো ${bn(e.amount)}${e.customerName?' • '+esc(e.customerName):''}`
+   :e.waivedAmount?`হিসাব ${bn(e.grossAmount??e.amount)} • ছাড় ${bn(e.waivedAmount)}`
    :due>0?`জমা ${bn(paid)} • <span class="due">বাকি ${bn(due)}</span>`
    :e.quantity?`${num(e.quantity)} × ${bn(e.rate)}`:'';
  return `<article class="txncard ${entryKind(e)}" role="button" tabindex="0" aria-label="বিস্তারিত দেখো"
    onclick="openEntryDetail('${e.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openEntryDetail('${e.id}')}">
-  <div class="txn-top"><span class="typepill">${e.type==='income'?'↓':'↑'} ${entryTypeLabel(e)}</span>${statusBadge(e)}${e.isTotalEntry?'<span class="badge partial">মোট বিক্রি</span>':''}
+  <div class="txn-top"><span class="typepill">${e.isOwnerWithdrawal?'↑':e.type==='income'?'↓':'↑'} ${entryTypeLabel(e)}</span>${statusBadge(e)}${e.isTotalEntry?'<span class="badge partial">মোট বিক্রি</span>':''}
    <span class="txn-date">${esc(entryRange(e))}</span></div>
   <div class="txn-main">
    <div><div class="txn-service">${esc(e.category||'—')}</div>
     ${e.note?`<div class="txn-note">বিবরণ: ${esc(e.note)}</div>`:''}
     ${e.customerName?`<div class="txn-cust">${esc(e.customerName)}${e.customerPhone?' • '+esc(maskPhone(e.customerPhone)):''}</div>`:''}</div>
-   <div class="txn-amt"><b>${e.type==='income'?'+':'−'} ${bn(e.amount)}</b>${sub?`<small>${sub}</small>`:''}</div>
+   <div class="txn-amt"><b>${entrySign(e)} ${bn(e.amount)}</b>${sub?`<small>${sub}</small>`:''}</div>
   </div>
   <div class="txn-foot">
    ${fmtSaved(e)?`<span>সেভ: ${fmtSaved(e)}</span>`:''}
@@ -1179,12 +1218,12 @@ function openEntryDetail(id){
  const e=reg.e,actions=reg.actions;
  const paid=e.paidAmount!==undefined?e.paidAmount:e.amount;
  const due=e.dueAmount!==undefined?e.dueAmount:Math.max(0,e.amount-paid);
- const reason=e.isCustomerPayment?'বাকি জমা':e.type==='expense'?'খরচের কারণ':'সার্ভিস / আয়ের কারণ';
+ const reason=e.isOwnerWithdrawal?'ব্যবসা থেকে নেওয়া':e.isOwnerRepayment?'ফেরত জমা':e.isCustomerPayment?'বাকি জমা':e.type==='expense'?'খরচের কারণ':'সার্ভিস / আয়ের কারণ';
  const item=(label,val,wide=false)=>val===null||val===undefined||val===''?'':`<div class="ditem${wide?' wide':''}"><span>${label}</span><b>${val}</b></div>`;
  openModal(`
   <div class="txndetail-head ${entryKind(e)}">
-   <div class="txn-top"><span class="typepill">${e.type==='income'?'↓':'↑'} ${entryTypeLabel(e)}</span>${statusBadge(e)}${e.isTotalEntry?'<span class="badge">মোট বিক্রি (একসাথে)</span>':''}</div>
-   <div class="big">${e.type==='income'?'+':'−'} ${bn(e.amount)}</div>
+   <div class="txn-top"><span class="typepill">${e.isOwnerWithdrawal?'↑':e.type==='income'?'↓':'↑'} ${entryTypeLabel(e)}</span>${statusBadge(e)}${e.isTotalEntry?'<span class="badge">মোট বিক্রি (একসাথে)</span>':''}</div>
+   <div class="big">${entrySign(e)} ${bn(e.amount)}</div>
    <div class="svc">${esc(e.category||'—')}</div>
    ${e.note?`<div class="note">বিবরণ: ${esc(e.note)}</div>`:''}
   </div>
@@ -1194,13 +1233,13 @@ function openEntryDetail(id){
    ${item('পরিমাণ × রেট',e.quantity?num(e.quantity)+' × '+bn(e.rate):null)}
    ${item('হিসাবের মোট',e.grossAmount!==undefined&&e.grossAmount!==e.amount?bn(e.grossAmount):null)}
    ${item('মোট টাকা',bn(e.amount))}
-   ${item('জমা পাওয়া',bn(paid))}
+   ${item(e.isOwnerWithdrawal?'ক্যাশ থেকে গেছে':e.isOwnerRepayment?'ফেরত জমা':'জমা পাওয়া',bn(paid))}
    ${item('ছাড়',e.waivedAmount?bn(e.waivedAmount):null)}
-   ${item('বাকি',due>0?`<span class="due">${bn(due)}</span>`:'বাকি নাই')}
-   ${item('গ্রাহক',e.customerName?esc(e.customerName):null)}
+   ${item(e.isOwnerWithdrawal?'পাওনা':'বাকি',e.isOwnerRepayment?'পাওনা কমলো '+bn(e.amount):due>0?`<span class="due">${bn(due)}</span>`:'বাকি নাই')}
+   ${item(e.isOwnerWithdrawal||e.isOwnerRepayment?'কার নামে':'গ্রাহক',e.customerName?esc(e.customerName):null)}
    ${item('মোবাইল',e.customerPhone?'📞 '+esc(maskPhone(e.customerPhone))+' <small>(পুরা নম্বর গ্রাহকের খাতায়)</small>':null)}
    ${item('পেমেন্ট মাধ্যম',esc(e.paymentMethod||'নগদ'))}
-   ${item('অবস্থা',e.fullyReceived?'সম্পূর্ণ রিসিভ':(e.paymentStatus==='partial'?'আংশিক জমা':e.paymentStatus==='due'?'পুরো বাকি':'জমা হয়েছে'))}
+   ${item('অবস্থা',e.isOwnerWithdrawal?'ক্যাশ কমেছে, পাওনা বেড়েছে':e.isOwnerRepayment?'ক্যাশ বেড়েছে, পাওনা কমেছে':e.fullyReceived?'সম্পূর্ণ রিসিভ':(e.paymentStatus==='partial'?'আংশিক জমা':e.paymentStatus==='due'?'পুরো বাকি':'জমা হয়েছে'))}
    ${item('তারিখ',esc(entryRange(e)))}
    ${item('সেভের সময়',fmtSaved(e)||null)}
    ${item('হিসাব তুলেছে',e.operator?esc(e.operator):null)}
@@ -1236,7 +1275,7 @@ async function delEntry(id){
  try{await api('/api/entries/'+id,{method:'DELETE',
   body:JSON.stringify({note})});toast('মুছে গেছে');render()}
  catch(e){alert(e.message)}}
-function editEntry(e){if(!canEditEntry(e))return alert('🔒 ১ মিনিট পার হয়ে গেছে, এখন আর এডিট করা যাবে না। অ্যাডমিন প্যানেল থেকে ঠিক করো');editId=e.id;go('add');let tries=0;const wait=setInterval(()=>{if(++tries>80){clearInterval(wait);return}
+function editEntry(e){if(!canEditEntry(e))return alert('🔒 ১ মিনিট পার হয়ে গেছে, এখন আর এডিট করা যাবে না। অ্যাডমিন প্যানেল থেকে ঠিক করো');if(e.isOwnerWithdrawal||e.isOwnerRepayment)return openPersonEntryEdit(e);editId=e.id;go('add');let tries=0;const wait=setInterval(()=>{if(++tries>80){clearInterval(wait);return}
  if(!$('fCat')||!window._entryCusts)return;clearInterval(wait);
  $('fType').value=e.type;fillCats(e.category);$('fCat').value=e.category;syncSvcChips();
  $('fQty').value=e.quantity||'';$('fRate').value=e.rate||'';$('fAmt').value=e.grossAmount??e.amount;
@@ -1258,11 +1297,103 @@ function editEntry(e){if(!canEditEntry(e))return alert('🔒 ১ মিনিট
 </script>
 <script>
 
-const RECENT_TABS=[['all','সব'],['income','আয়'],['expense','খরচ'],['payment','বাকি জমা']];
+// ===== ব্যবসা থেকে টাকা নেওয়া: প্রতিটা login user এর আলাদা পাওনা account =====
+function userAccountsHtml(accounts){
+ if(!accounts||!accounts.length)return '';
+ const total=accounts.reduce((t,a)=>t+(Number(a.dueAmount)||0),0);
+ return `<section class="user-acct">
+  <div class="user-acct-head"><h2>টাকা নেওয়ার হিসাব</h2><small>মোট পাওনা ${bn(total)}</small></div>
+  <div class="user-acct-grid">${accounts.map(a=>`<article class="user-acct-card">
+   <div class="uname">${esc(a.name)}</div>
+   <div class="ulbl">ব্যবসার কাছে পাওনা</div>
+   <div class="ubal${a.dueAmount>0?'':' zero'}">${bn(a.dueAmount||0)}</div>
+   <div class="usub">মোট নিয়েছে ${bn(a.personWithdrawn||0)} • ফেরত দিয়েছে ${bn(a.personRepaid||0)}</div>
+   ${isAdminUser()?`<div class="user-acct-btns">
+    <button type="button" class="btn" onclick="openPersonMoney('withdraw','${esc(a.username)}')">টাকা নিলাম</button>
+    <button type="button" class="btn gray" ${a.dueAmount>0?'':'disabled'} onclick="openPersonMoney('repay','${esc(a.username)}')">ফেরত জমা</button>
+   </div>`:''}
+  </article>`).join('')}</div>
+ </section>`;
+}
+async function openPersonMoney(mode,username){
+ let people=[];
+ try{people=(await api('/api/withdrawals/people')).userAccounts||[]}
+ catch(e){return alert(e.message)}
+ if(!people.length)return alert('কোনো login user পাওয়া যায় নাই');
+ const isW=mode==='withdraw';
+ const cur=(currentUser&&currentUser.username||'').toLowerCase();
+ const def=people.find(a=>a.username===username)||people.find(a=>a.username===cur)||people[0];
+ openModal(`<h2>${isW?'ব্যবসা থেকে টাকা নিলাম':'ব্যবসায় ফেরত জমা'}</h2>
+ <p style="color:var(--muted)">${isW
+   ?'কে টাকা নিলো তার নাম বেছে নাও। ক্যাশ থেকে টাকা কমবে, পাওনা ওই নামেই উঠবে। বিক্রি/খরচ হবে না।'
+   :'কে ফেরত দিলো তার নাম বেছে নাও। ক্যাশে টাকা বাড়বে, ওই নামের পাওনা কমবে।'}</p>
+ <form class="grid" id="personMoneyForm">
+  <div><label>${isW?'কে টাকা নিলো *':'কে ফেরত দিলো *'}</label>
+   <select id="pmUser">${people.map(a=>`<option value="${esc(a.username)}" data-hint="পাওনা ${bn(a.dueAmount||0)}" ${a.username===def.username?'selected':''}>${esc(a.name)}</option>`).join('')}</select>
+   <small id="pmDue" style="color:var(--muted)"></small></div>
+  <div><label>${isW?'কয় টাকা নিলো (৳) *':'কয় টাকা ফেরত দিলো (৳) *'}</label>
+   <input id="pmAmt" type="number" min="0.01" step="any" required inputmode="decimal"></div>
+  <div><label>মাধ্যম</label><select id="pmMethod">${meta.paymentMethods.map(m=>`<option>${esc(m)}</option>`).join('')}</select></div>
+  <div><label>তারিখ</label><input id="pmDate" type="date" value="${today()}"></div>
+  <div class="full-field"><label>বিবরণ / নোট</label>
+   <textarea id="pmNote" class="desc-big" rows="3" placeholder="${isW?'কিসের জন্য নিলো, বিবরণ লিখো':'ফেরতের বিবরণ লিখো'}"></textarea></div>
+  <div class="due-preview is-baki" id="pmPreview"></div>
+  <div style="align-self:end"><button class="btn" id="pmSave">${isW?'নেওয়া সেভ করো':'ফেরত সেভ করো'}</button>
+  <button class="btn gray" type="button" onclick="closeModal()">বাতিল</button></div>
+ </form>`);
+ const upd=()=>{
+  const a=people.find(x=>x.username===$('pmUser').value)||def;
+  const amt=Number($('pmAmt').value)||0;
+  $('pmDue').textContent=a.name+' এর বর্তমান পাওনা '+bn(a.dueAmount||0);
+  $('pmPreview').innerHTML=amt>0?(isW
+   ?`<b>Preview:</b> ক্যাশ কমবে <b>${bn(amt)}</b>, <b>${esc(a.name)}</b> এর নামে পাওনা বাড়বে <b>${bn(amt)}</b>।<br>সব মিলিয়ে মোট টাকা একই থাকবে।`
+   :(amt>(a.dueAmount||0)
+     ?`<b>Preview:</b> ${esc(a.name)} এর পাওনা মাত্র <b>${bn(a.dueAmount||0)}</b>, এর বেশি ফেরত দেওয়া যাবে না।`
+     :`<b>Preview:</b> ক্যাশ বাড়বে <b>${bn(amt)}</b>, <b>${esc(a.name)}</b> এর পাওনা কমে হবে <b>${bn((a.dueAmount||0)-amt)}</b>।`))
+   :(isW?'পরিমাণ দিলে preview দেখা যাবে, কার নামে কত পাওনা উঠবে।':'পরিমাণ দিলে preview দেখা যাবে, কার পাওনা কত কমবে।');
+ };
+ $('pmUser').onchange=upd;$('pmAmt').oninput=upd;upd();
+ setTimeout(()=>$('pmAmt')&&$('pmAmt').focus(),60);
+ $('personMoneyForm').onsubmit=async e=>{e.preventDefault();
+  const a=people.find(x=>x.username===$('pmUser').value)||def;
+  const amt=Number($('pmAmt').value)||0;
+  if(!(amt>0))return alert('পরিমাণ দাও');
+  if(!isW&&amt>(a.dueAmount||0))return alert(a.name+' এর পাওনার চেয়ে বেশি ফেরত দেওয়া যাবে না');
+  $('pmSave').disabled=true;
+  try{
+   const r=await api('/api/withdrawals/'+(isW?'withdraw':'repay'),{method:'POST',body:JSON.stringify({
+    username:a.username,amount:amt,paymentMethod:$('pmMethod').value,
+    date:$('pmDate').value,note:$('pmNote').value})});
+   closeModal();
+   toast(isW?`${a.name} এর নামে পাওনা উঠলো ${bn(amt)}, ক্যাশ কমলো`
+            :`${a.name} ফেরত দিলো ${bn(amt)}, পাওনা এখন ${bn(r.customer.dueAmount)}`);
+   if(window._custPageId&&r.customer&&window._custPageId===r.customer.id)openCustomerPage(r.customer.id);
+   else render();
+  }catch(err){alert(err.message);$('pmSave').disabled=false}};
+}
+function openPersonEntryEdit(e){
+ const isW=!!e.isOwnerWithdrawal;
+ openModal(`<h2>${isW?'টাকা নেওয়া ঠিক করো':'ফেরত জমা ঠিক করো'} — ${esc(e.personName||e.customerName||'')}</h2>
+ <form class="grid" id="personEditForm">
+  <div><label>পরিমাণ (৳) *</label><input id="peAmt" type="number" min="0.01" step="any" required value="${e.amount}"></div>
+  <div><label>মাধ্যম</label><select id="peMethod">${meta.paymentMethods.map(m=>`<option ${m===(e.paymentMethod||'নগদ')?'selected':''}>${esc(m)}</option>`).join('')}</select></div>
+  <div><label>তারিখ</label><input id="peDate" type="date" value="${esc(e.date)}"></div>
+  <div class="full-field"><label>বিবরণ / নোট</label><textarea id="peNote" class="desc-big" rows="3">${esc(e.note||'')}</textarea></div>
+  <div style="align-self:end"><button class="btn">আপডেট করো</button>
+  <button class="btn gray" type="button" onclick="closeModal()">বাতিল</button></div>
+ </form>
+ <p style="color:var(--muted)">পরিমাণ বদলালে ক্যাশ আর ${esc(e.personName||e.customerName||'')} এর পাওনা দুইটাই নিজে ঠিক হয়ে যাবে।</p>`);
+ $('personEditForm').onsubmit=async ev=>{ev.preventDefault();
+  try{await api('/api/entries/'+e.id,{method:'PUT',body:JSON.stringify({
+   amount:$('peAmt').value,paymentMethod:$('peMethod').value,date:$('peDate').value,note:$('peNote').value})});
+   closeModal();toast('ঠিক হয়েছে');render()}catch(err){alert(err.message)}};
+}
+
+const RECENT_TABS=[['all','সব'],['income','আয়'],['expense','খরচ'],['payment','বাকি জমা'],['owner','নেওয়া/ফেরত']];
 function recentGroup(kind,label,list){
  if(!list.length)return '';
  const sum=list.reduce((t,e)=>t+(Number(e.amount)||0),0);
- return `<div class="recentgroup ${kind}"><h3><span class="dot"></span>${label}<span class="gsum">${num(list.length)}টা • ${kind==='expense'?'−':'+'} ${bn(sum)}</span></h3>${entryTable(list,false)}</div>`;
+ return `<div class="recentgroup ${kind}"><h3><span class="dot"></span>${label}<span class="gsum">${num(list.length)}টা${kind==='owner'?'':' • '+(kind==='expense'?'−':'+')+' '+bn(sum)}</span></h3>${entryTable(list,false)}</div>`;
 }
 function renderRecentTab(tab){
  window._recentTab=tab;
@@ -1274,6 +1405,7 @@ function renderRecentTab(tab){
   body.innerHTML=recentGroup('income','আয়',by.income||[])
    +recentGroup('expense','খরচ',by.expense||[])
    +recentGroup('payment','বাকি জমা',by.payment||[])
+   +recentGroup('owner','টাকা নেওয়া / ফেরত',by.owner||[])
    ||'<div class="empty">কোনো লেনদেন নাই</div>';
  }else{
   const label=RECENT_TABS.find(t=>t[0]===tab)[1];
@@ -1288,7 +1420,8 @@ function openAllHisab(){
  <div class="allhisab-grid">
   ${item('total','সব মিলিয়ে মোট টাকা',x.grandTotal,x.totalDue>0?`ক্যাশ ${bn(x.cashInHand)} + পাওনা ${bn(x.totalDue)}`:'শুধু ক্যাশ, কারো বাকি নাই')}
   ${item('cash','ক্যাশে এখন আছে',x.cashInHand,'খরচ বাদ দিয়ে',x.cashInHand<0?'red':'green')}
-  ${x.totalDue>0?item('due','গ্রাহকের কাছে পাওনা',x.totalDue,num(x.dueCount)+' জন গ্রাহকের বাকি','amber'):''}
+  ${x.totalDue>0?item('due','মোট পাওনা',x.totalDue,num(x.dueCount)+' জনের কাছে পাওনা','amber'):''}
+  ${x.withdrawalOutstanding>0?item('owner','নেওয়া টাকার পাওনা',x.withdrawalOutstanding,'login user দের নামে','amber'):''}
   ${item('sales','মোট বিক্রি হয়েছে',x.totalSales,'')}
   ${item('received','হাতে পেয়েছি',x.cashReceived,'বাকি আদায়সহ','green')}
   ${item('expense','মোট খরচ',x.totalExpense,'সব খরচ মিলিয়ে','red')}
@@ -1315,6 +1448,8 @@ function daySlideHtml(day,totalDue){
    <div class="dash-item received"><div class="lbl">হাতে পেয়েছি</div><div class="val green">${bn(day.collected)}</div><div class="sub">বাকি আদায়সহ</div></div>
    ${bakiOutstanding>0?`<div class="dash-item baki"><div class="lbl">এখনো বাকি আছে</div><div class="val amber">${bn(bakiOutstanding)}</div><div class="sub">ওই দিনের বাকি থেকে এখনো পাওনা</div></div>`:''}
    <div class="dash-item expense"><div class="lbl">মোট খরচ</div><div class="val red">${bn(day.expense)}</div><div class="sub">ওই দিনের সব খরচ</div></div>
+   ${day.personWithdrawn>0?`<div class="dash-item owner"><div class="lbl">ব্যবসা থেকে নেওয়া</div><div class="val">${bn(day.personWithdrawn)}</div><div class="sub">ক্যাশ কমেছে, পাওনা বেড়েছে</div></div>`:''}
+   ${day.personRepaid>0?`<div class="dash-item ownerin"><div class="lbl">ফেরত জমা</div><div class="val green">${bn(day.personRepaid)}</div><div class="sub">ক্যাশ বেড়েছে, পাওনা কমেছে</div></div>`:''}
    <div class="dash-item profit"><div class="lbl">${profit<0?'ক্ষতি':'লাভ'}</div><div class="val ${profit<0?'red':'green'}">${bn(Math.abs(profit))}</div><div class="sub">বিক্রি থেকে খরচ বাদে</div></div>
   </div>
  </div>`;
@@ -1365,13 +1500,19 @@ async function vDash(){
   expense:todayExpense,profit:todayProfit}];
  // সব হিসাব (all-time) popup এর জন্য রেখে দেওয়া।
  window._dashAll={grandTotal,cashInHand:x.cashInHand,totalDue:x.totalDue,dueCount:x.dueCount,
+  withdrawalOutstanding:x.withdrawalOutstanding||0,
   totalSales:x.totalSales,cashReceived:x.cashReceived,bakiGeche:x.bakiGeche,totalExpense,totalProfit};
  $('view').innerHTML=`
  <div class="dash-hero"><div class="lbl">সব মিলিয়ে মোট টাকা</div><div class="val">${bn(grandTotal)}</div><div class="sub">${x.totalDue>0?`ক্যাশ ${bn(x.cashInHand)} + পাওনা ${bn(x.totalDue)}`:'শুধু ক্যাশ, কারো বাকি নাই'}</div></div>
  <div class="dash-top${x.totalDue>0?'':' single'}">
   <div class="dash-mini cash"><div class="lbl">ক্যাশে এখন আছে</div><div class="val${x.cashInHand<0?' red':''}">${bn(x.cashInHand)}</div><div class="sub">খরচ বাদ দিয়ে</div></div>
-  ${x.totalDue>0?`<div class="dash-mini due"><div class="lbl">গ্রাহকের কাছে পাওনা</div><div class="val">${bn(x.totalDue)}</div><div class="sub">${num(x.dueCount)} জন গ্রাহকের বাকি</div></div>`:''}
+  ${x.totalDue>0?`<div class="dash-mini due"><div class="lbl">মোট পাওনা</div><div class="val">${bn(x.totalDue)}</div><div class="sub">${num(x.dueCount)} জনের কাছে${x.withdrawalOutstanding>0?' • নেওয়া টাকা '+bn(x.withdrawalOutstanding):''}</div></div>`:''}
  </div>
+ ${isAdminUser()?`<div class="owner-actions">
+  <button type="button" class="btn" onclick="openPersonMoney('withdraw')">💸 টাকা নিলাম</button>
+  <button type="button" class="btn gray" onclick="openPersonMoney('repay')">↩ ফেরত জমা</button>
+ </div>`:''}
+ ${userAccountsHtml(x.userAccounts||[])}
  <section class="dash-total">
   <div class="dash-total-head"><h2>দিনের হিসাব</h2><button type="button" class="dash-all-btn" onclick="openAllHisab()">সব হিসাব <span aria-hidden="true">›</span></button></div>
   <div class="day-scroll" id="dayScroll" onscroll="dashDaySync()">${days.map(day=>daySlideHtml(day,x.totalDue)).join('')}</div>
@@ -1384,8 +1525,9 @@ async function vDash(){
  <section><div class="recent-head"><h2>সাম্প্রতিক লেনদেন</h2><div class="recenttabs" id="recentTabs"></div></div><div id="recentBody"></div></section>`;
  window._recentByType=d.recentByType||{all:d.recent||[],
   income:(d.recent||[]).filter(e=>e.type==='income'&&!e.isCustomerPayment),
-  expense:(d.recent||[]).filter(e=>e.type==='expense'),
-  payment:(d.recent||[]).filter(e=>e.isCustomerPayment)};
+  expense:(d.recent||[]).filter(e=>e.type==='expense'&&!e.isOwnerWithdrawal),
+  payment:(d.recent||[]).filter(e=>e.isCustomerPayment&&!e.isOwnerRepayment),
+  owner:(d.recent||[]).filter(e=>e.isOwnerWithdrawal||e.isOwnerRepayment)};
  renderRecentTab(window._recentTab||'all');
  dashDaySync();
 }
@@ -1632,8 +1774,8 @@ async function loadList(type){
  const p=new URLSearchParams({type,q:$('q').value,from:$('from').value,to:$('to').value,
   category:$('catF').value,status:$('statusF').value,method:$('methodF').value});
  const list=await api('/api/entries?'+p);
- const total=list.filter(e=>!e.isCustomerPayment).reduce((s,e)=>s+e.amount,0);
- const collected=list.reduce((s,e)=>s+(e.paidAmount!==undefined?e.paidAmount:e.amount),0);
+ const total=list.filter(e=>!e.isCustomerPayment&&!e.isOwnerWithdrawal).reduce((s,e)=>s+e.amount,0);
+ const collected=list.filter(e=>!e.isOwnerWithdrawal&&!e.isOwnerRepayment).reduce((s,e)=>s+(e.paidAmount!==undefined?e.paidAmount:e.amount),0);
  $('listBox').innerHTML=`<p><b>মোট ${type==='income'?'বিক্রি':'খরচ'}: ${bn(total)}</b> • জমা: ${bn(collected)} • ${num(list.length)}টা এন্ট্রি</p>`+entryTable(list);
 }
 async function loadHistory(){
@@ -1723,15 +1865,16 @@ async function loadCustomers(dueOnly){
  const aging={};dueList.forEach(c=>Object.entries(c.aging||{}).forEach(([k,v])=>aging[k]=(aging[k]||0)+v));
  const card=c=>`<article class="duecard">
   <div class="top"><div><div class="name"><button class="link" style="font-size:inherit;font-weight:800" onclick="openCustomerPage(\'${c.id}\')" title="খাতা খোলো">${esc(c.name)} ›</button></div>
-   <div class="sub">${c.phone?'📞 '+esc(maskPhone(c.phone)):'মোবাইল নাই'}${c.address?' • '+esc(c.address):''}</div>
+   <div class="sub">${c.isWithdrawalKhata?'<span class="badge partial">Login user এর পাওনা account</span>':(c.phone?'📞 '+esc(maskPhone(c.phone)):'মোবাইল নাই')}${c.address?' • '+esc(c.address):''}</div>
    </div>
-  <div class="dueamt"><span>${c.dueAmount>0?'মোট বাকি':'শূন্য বাকি'}</span><b${c.dueAmount>0?'':' style="color:var(--success)"'}>${bn(Math.max(c.dueAmount||0,0))}</b></div></div>
-  <div class="duemeta"><div><span>মোট কেনাকাটা</span><b>${bn(c.totalPurchases)}</b></div>
-   <div><span>কেনার সময় জমা</span><b class="green">${bn(c.paidAtSale)}</b></div>
-   <div><span>পরে বাকি জমা</span><b class="green">${bn(c.collectedDue)}</b></div></div>
+  <div class="dueamt"><span>${c.isWithdrawalKhata?(c.dueAmount>0?'মোট পাওনা':'শূন্য পাওনা'):(c.dueAmount>0?'মোট বাকি':'শূন্য বাকি')}</span><b${c.dueAmount>0?'':' style="color:var(--success)"'}>${bn(Math.max(c.dueAmount||0,0))}</b></div></div>
+  <div class="duemeta"><div><span>${c.isWithdrawalKhata?'মোট নিয়েছে':'মোট কেনাকাটা'}</span><b>${bn(c.isWithdrawalKhata?(c.personWithdrawn||0):c.totalPurchases)}</b></div>
+   <div><span>${c.isWithdrawalKhata?'ফেরত দিয়েছে':'কেনার সময় জমা'}</span><b class="green">${bn(c.isWithdrawalKhata?(c.personRepaid||0):c.paidAtSale)}</b></div>
+   <div><span>${c.isWithdrawalKhata?'এখন পাওনা':'পরে বাকি জমা'}</span><b class="green">${bn(c.isWithdrawalKhata?c.dueAmount:c.collectedDue)}</b></div></div>
   <div class="dueactions">
-   ${c.dueAmount>0?`<button class="btn small greenb" onclick="payDue('${c.id}')">জমা নাও</button>`:''}
-   <button class="btn small gray" onclick="addDue('${c.id}')">+ বাকি</button>
+   ${c.dueAmount>0?`<button class="btn small greenb" onclick="payDue('${c.id}')">${c.isWithdrawalKhata?'ফেরত জমা':'জমা নাও'}</button>`:''}
+   ${c.isWithdrawalKhata&&isAdminUser()?`<button class="btn small gray" onclick="openPersonMoney('withdraw','${esc(c.withdrawalUsername||'')}')">টাকা নিলাম</button>`
+     :`<button class="btn small gray" onclick="addDue('${c.id}')">+ বাকি</button>`}
    <button class="btn small ghost" onclick="openCustomerPage('${c.id}')">খাতা খোলো</button>
   </div></article>`;
  const grid=arr=>`<div class="duegrid">${arr.map(card).join('')}</div>`;
@@ -1751,15 +1894,15 @@ async function loadCustomers(dueOnly){
  ${totalDue>0?`<div class="agingrow">${Object.entries(aging).filter(([,v])=>v>0).map(([k,v])=>`<span class="badge ${k==='৯০+ দিন'||k==='৩১-৯০ দিন'?'due':k==='৮-৩০ দিন'?'partial':'paid'}">${k}: ${bn(v)}</span>`).join('')}</div>`:''}`+body;
 }
 const custById=id=>(window._custPage&&window._custPage.id===id?window._custPage:(window._custList||[]).find(c=>c.id===id))||{};
-function payDue(id){const _c=custById(id),name=_c.name||'',due=_c.dueAmount||0;
- openModal(`<h2>বাকি জমা — ${esc(name)}</h2><p>বর্তমান বাকি: <b class="red">${bn(due)}</b></p>
+function payDue(id){const _c=custById(id),name=_c.name||'',due=_c.dueAmount||0,isW=!!_c.isWithdrawalKhata;
+ openModal(`<h2>${isW?'ফেরত জমা':'বাকি জমা'} — ${esc(name)}</h2><p>বর্তমান ${isW?'পাওনা':'বাকি'}: <b class="red">${bn(due)}</b></p>
  <form class="grid" id="payForm">
   <div><label>জমার পরিমাণ (৳) *</label><input id="payAmt" type="number" min="0.01" max="${due}" step="any" required>
    <small id="payRemain" style="color:var(--muted)"></small></div>
   <div><label>মাধ্যম</label><select id="payMethod">${meta.paymentMethods.map(m=>`<option>${m}</option>`).join('')}</select></div>
   <div><label>তারিখ</label><input id="payDate" type="date" value="${today()}"></div>
   <div class="full-field"><label>বিবরণ / নোট</label><textarea id="payNote" class="desc-big" rows="3" placeholder="বিবরণ লিখো"></textarea></div>
-  <div style="align-self:end"><button class="btn gray" type="button" id="payFull">পুরো বাকি শোধ</button>
+  <div style="align-self:end"><button class="btn gray" type="button" id="payFull">${isW?'পুরো পাওনা শোধ':'পুরো বাকি শোধ'}</button>
   <button class="btn greenb">জমা করো</button>
   <button class="btn gray" type="button" onclick="closeModal()">বাতিল</button></div></form>
  <p style="color:var(--muted)">এই জমা নতুন বিক্রি হিসেবে গোনা হবে না, শুধু বাকি কমবে আর হাতে টাকা বাড়বে। বাকির বেশি জমা দেওয়া যাবে না।</p>`);
@@ -1839,7 +1982,7 @@ async function openCustomerPage(id){
  window._custPageId=id;
  const d=await api(`/api/customers/${id}/ledger`),c=d.customer;
  window._custPageId=c.id;window._custPage=c; // merged khata id
- $('pageTitle').textContent=c.name;$('pageSub').textContent='গ্রাহকের নিজের বাকির খাতা';
+ $('pageTitle').textContent=c.name;$('pageSub').textContent=c.isWithdrawalKhata?'Login user এর টাকা নেওয়ার পাওনা account':'গ্রাহকের নিজের বাকির খাতা';
  $('view').innerHTML=`
  <section><div class="custhead"><div>
  <button class="btn small gray" onclick="window._custPage=null;window._custPageId=null;go(window._custReturnTab==='customers'?'customers':'due')">‹ ফিরে যাও</button>
@@ -1855,27 +1998,28 @@ async function openCustomerPage(id){
    <small id="custDeleteState"></small>
   </div>
  </div></div>
- <div class="duemeta khata-meta"><div class="hero-stat"><span>মোট বাকি</span><b class="red">${bn(c.dueAmount)}</b></div>
-  <div><span>মোট কেনাকাটা</span><b>${bn(c.totalPurchases)}</b></div>
-  <div><span>মোট জমা</span><b class="green">${bn(c.totalPaid)}</b></div></div>
+ <div class="duemeta khata-meta"><div class="hero-stat"><span>${c.isWithdrawalKhata?'মোট পাওনা':'মোট বাকি'}</span><b class="red">${bn(c.dueAmount)}</b></div>
+  <div><span>${c.isWithdrawalKhata?'মোট নিয়েছে':'মোট কেনাকাটা'}</span><b>${bn(c.isWithdrawalKhata?(c.personWithdrawn||0):c.totalPurchases)}</b></div>
+  <div><span>${c.isWithdrawalKhata?'ফেরত দিয়েছে':'মোট জমা'}</span><b class="green">${bn(c.isWithdrawalKhata?(c.personRepaid||0):c.totalPaid)}</b></div></div>
  ${c.dueAmount<=0?'<p><span class="badge paid">বাকি শূন্য</span> এই খাতাতেই নতুন বাকি যোগ করা যাবে, লেনদেন চলতে থাকবে।</p>':''}
  ${c.openingDue?`<p style="color:var(--muted)">শুরুর বাকি: ${bn(c.openingDue)}${c.writeOffTotal?' • মাফ: '+bn(c.writeOffTotal):''}</p>`:''}
  <div class="dueactions">
-  ${c.dueAmount>0?`<button class="btn small greenb" onclick="payDue('${c.id}')">জমা নাও</button>`:''}
-  <button class="btn small gray" onclick="addDue('${c.id}')">+ নতুন বাকি</button>
+  ${c.dueAmount>0?`<button class="btn small greenb" onclick="payDue('${c.id}')">${c.isWithdrawalKhata?'ফেরত জমা':'জমা নাও'}</button>`:''}
+  ${c.isWithdrawalKhata&&isAdminUser()?`<button class="btn small gray" onclick="openPersonMoney('withdraw','${esc(c.withdrawalUsername||'')}')">টাকা নিলাম</button>`
+    :`<button class="btn small gray" onclick="addDue('${c.id}')">+ নতুন বাকি</button>`}
  </div></section>
- <section><h2>কোন দিনের, কিসের বাকি</h2>
+ <section><h2>${c.isWithdrawalKhata?'কোন দিন কত টাকা নিলো':'কোন দিনের, কিসের বাকি'}</h2>
  ${d.dueEntries.length?`<div class="khatalist">${d.dueEntries.map(e=>`<article class="khatacard">
    <div class="khata-main"><div class="khata-title">${esc(e.category)}</div>
    ${e.note?`<div class="khata-note">বিবরণ: ${esc(e.note)}</div>`:''}
    <div class="khata-nums"><span>মোট <b>${bn(e.amount)}</b></span><span>জমা <b class="green">${bn(e.paidAmount)}</b></span>${e.allocated?`<span>পরে জমা/মাফ <b class="green">${bn(e.allocated)}</b></span>`:''}</div></div>
-   <div class="khata-side"><span>এখন বাকি</span><b class="${e.remaining>0?'red':'green'}">${bn(e.remaining)}</b><small>${e.remaining>0?num(e.ageDays)+' দিন':'শোধ'}</small></div>
+   <div class="khata-side"><span>${e.isOwnerWithdrawal?'এখন পাওনা':'এখন বাকি'}</span><b class="${e.remaining>0?'red':'green'}">${bn(e.remaining)}</b><small>${e.remaining>0?num(e.ageDays)+' দিন':'শোধ'}</small></div>
    <div class="khata-foot"><span>${esc(e.date)}${e.savedAt?' • সেভ: '+fmtSaved(e):''}</span>${e.operator?`<span>তুলেছে: ${esc(e.operator)}</span>`:''}</div>
   </article>`).join('')}</div>`
  :'<div class="empty">বাকি এন্ট্রি নাই</div>'}</section>
- <section><h2>কয় টাকা, কিভাবে আদায় হইলো</h2>
+ <section><h2>${c.isWithdrawalKhata?'কয় টাকা ফেরত দিলো':'কয় টাকা, কিভাবে আদায় হইলো'}</h2>
  ${d.payments.length?`<div class="khatalist">${d.payments.map(pay=>`<article class="khatacard">
-   <div class="khata-main"><div class="khata-title">বাকি জমা</div>
+   <div class="khata-main"><div class="khata-title">${pay.isOwnerRepayment?'ফেরত জমা':'বাকি জমা'}</div>
    ${pay.note?`<div class="khata-note">বিবরণ: ${esc(pay.note)}</div>`:''}
    <div class="khata-nums"><span>মাধ্যম <b>${esc(pay.paymentMethod)}</b></span>${pay.operator?`<span>কে নিলো <b>${esc(pay.operator)}</b></span>`:''}</div></div>
    <div class="khata-side"><span>জমা</span><b class="green">${bn(pay.amount)}</b></div>
@@ -1885,7 +2029,7 @@ async function openCustomerPage(id){
  ${d.writeOffs&&d.writeOffs.length?`<h3>মাফ (write-off)</h3>${d.writeOffs.map(w=>`<p>${esc(w.date)} • ${bn(w.amount)} • ${esc(w.note||'')}</p>`).join('')}`:''}</section>
  <section><h2>সব লেনদেন</h2>
  ${d.rows.length?`<div class="khatalist">${d.rows.map(e=>`<article class="khatacard">
-   <div class="khata-main"><div class="khata-title">${e.isCustomerPayment?'বাকি জমা':esc(e.category)}</div>
+   <div class="khata-main"><div class="khata-title">${e.isOwnerWithdrawal||e.isOwnerRepayment?esc(e.category):e.isCustomerPayment?'বাকি জমা':esc(e.category)}</div>
    ${e.note?`<div class="khata-note">বিবরণ: ${esc(e.note)}</div>`:''}
    <div class="khata-nums"><span>মোট <b>${bn(e.amount)}</b></span><span>জমা <b class="green">${bn(e.paidAmount!==undefined?e.paidAmount:e.amount)}</b></span><span>মাধ্যম <b>${esc(e.paymentMethod||'নগদ')}</b></span></div></div>
    <div class="khata-side"><span>বাকি ব্যালেন্স</span><b class="${e.balanceAfter>0?'red':'green'}">${bn(e.balanceAfter)}</b></div>
@@ -1921,7 +2065,7 @@ async function showLedger(id){
  ${d.writeOffs&&d.writeOffs.length?`<h3>মাফ (write-off)</h3>${d.writeOffs.map(w=>`<p>${esc(w.date)} • ${bn(w.amount)} • ${esc(w.note||'')}</p>`).join('')}`:''}
  <h3>সব লেনদেন</h3>
  ${d.rows.length?`<div class="tblwrap"><table><thead><tr><th>তারিখ</th><th>বিবরণ</th><th>মোট</th><th>জমা</th><th>বাকি ব্যালেন্স</th></tr></thead>
- <tbody>${d.rows.map(e=>`<tr><td>${e.date}</td><td>${e.isCustomerPayment?'বাকি জমা':esc(e.category)} ${esc(e.note||'')}</td>
+ <tbody>${d.rows.map(e=>`<tr><td>${e.date}</td><td>${e.isOwnerWithdrawal||e.isOwnerRepayment?esc(e.category):e.isCustomerPayment?'বাকি জমা':esc(e.category)} ${esc(e.note||'')}</td>
  <td>${bn(e.amount)}</td><td>${bn(e.paidAmount!==undefined?e.paidAmount:e.amount)}</td>
  <td><b>${bn(e.balanceAfter)}</b></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">লেনদেন নাই</div>'}
  <div class="row" style="margin-top:12px"><div><button class="btn" onclick="printStatement('${id}')">Statement প্রিন্ট</button></div>
@@ -2100,13 +2244,16 @@ async function loadReport(mode){
   ${reportCard('bakijoma','বাকি আদায়',bn(s.bakiCollected||0),'পুরনো বাকি থেকে জমা','green')}
   ${reportCard('expense',oneDay?'ওই দিনের খরচ':'মোট খরচ',bn(s.expense),'','red')}
   ${reportCard('profit',s.profit<0?'ক্ষতি':'লাভ',bn(Math.abs(s.profit)),'বিক্রি থেকে খরচ বাদে',s.profit<0?'red':'green')}
+  ${s.personWithdrawn>0?reportCard('owner','ব্যবসা থেকে নেওয়া',bn(s.personWithdrawn),'ক্যাশ কমেছে, পাওনা বেড়েছে'):''}
+  ${s.personRepaid>0?reportCard('ownerin','ফেরত জমা',bn(s.personRepaid),'ক্যাশ বেড়েছে, পাওনা কমেছে','green'):''}
   ${reportCard('cash','নগদ লাভ',bn(s.cashProfit),'হাতে পাওয়া থেকে খরচ দেওয়া বাদে',s.cashProfit<0?'red':'')}
   ${reportCard('stock','স্টকের মূল্য',bn(d.inventoryValue),'এখনকার স্টক','amber')}
  </div>
  <h3>দিন অনুযায়ী</h3>
- ${d.byDay.length?`<div class="tblwrap"><table><thead><tr><th>তারিখ</th><th>বিক্রি</th><th>হাতে পাওয়া</th><th>বাকিতে গেছে</th><th>বাকি আদায়</th><th>খরচ</th><th>লাভ</th></tr></thead>
+ ${d.byDay.length?`<div class="tblwrap"><table><thead><tr><th>তারিখ</th><th>বিক্রি</th><th>হাতে পাওয়া</th><th>বাকিতে গেছে</th><th>বাকি আদায়</th><th>নেওয়া</th><th>ফেরত</th><th>খরচ</th><th>লাভ</th></tr></thead>
  <tbody>${d.byDay.map(x=>`<tr data-day="${x.date}" title="ওই দিনের রিপোর্ট দেখো" onclick="if(document.getElementById('rOne')){document.getElementById('rOne').value='${x.date}';loadReport('single')}"><td><b>${bnDigits(x.date)}</b></td><td class="green">${bn(x.income)}</td><td>${bn(x.collected)}</td>
  <td class="amber">${bn(x.bakiGeche||0)}</td><td>${bn(x.bakiCollected||0)}</td>
+ <td>${x.personWithdrawn?bn(x.personWithdrawn):'—'}</td><td>${x.personRepaid?bn(x.personRepaid):'—'}</td>
  <td class="red">${bn(x.expense)}</td><td><b class="${(x.profit!==undefined?x.profit:x.income-x.expense)<0?'red':'green'}">${bn(x.profit!==undefined?x.profit:x.income-x.expense)}</b></td></tr>`).join('')}</tbody></table></div>`
  :'<div class="empty">এই সময়ে কোনো এন্ট্রি নাই</div>'}
  <div class="grid2">
@@ -2135,6 +2282,7 @@ function printReport(){if(!lastReport)return;const d=lastReport,s=d.summary;
  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="7">
  <tr><th>মোট বিক্রি</th><th>হাতে পাওয়া</th><th>বাকিতে গেছে</th><th>বাকি আদায়</th><th>মোট খরচ</th><th>লাভ</th></tr>
  <tr><td>${bn(s.sales)}</td><td>${bn(s.collected)}</td><td>${bn(s.bakiGeche||0)}</td><td>${bn(s.bakiCollected||0)}</td><td>${bn(s.expense)}</td><td><b>${bn(s.profit)}</b></td></tr></table>
+ ${s.personWithdrawn||s.personRepaid?`<p>ব্যবসা থেকে নেওয়া ${bn(s.personWithdrawn||0)} • ফেরত জমা ${bn(s.personRepaid||0)} (বিক্রি/খরচ নয়, ক্যাশ আর পাওনার মধ্যে গেছে)</p>`:''}
  <h3>দিন অনুযায়ী</h3>
  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="6">
  <tr><th>তারিখ</th><th>বিক্রি</th><th>হাতে পাওয়া</th><th>বাকিতে গেছে</th><th>খরচ</th><th>লাভ</th></tr>
@@ -2143,7 +2291,7 @@ function printReport(){if(!lastReport)return;const d=lastReport,s=d.summary;
  <h3>সব হিসাবের বিবরণ</h3>
  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="6">
  <tr><th>তারিখ</th><th>ধরন</th><th>কিসের জন্য / বিবরণ</th><th>টাকা</th><th>জমা</th></tr>
- ${(d.entries||[]).map(e=>`<tr><td>${esc(e.date)}</td><td>${e.type==='income'?'আয়':'খরচ'}</td>
+ ${(d.entries||[]).map(e=>`<tr><td>${esc(e.date)}</td> <td>${entryTypeLabel(e)}</td>
  <td><b>${esc(e.category)}</b>${e.note?' — '+esc(e.note):''}${e.customerName?' ('+esc(e.customerName)+')':''}</td>
  <td>${bn(e.amount)}</td><td>${bn(e.paidAmount!==undefined?e.paidAmount:e.amount)}</td></tr>`).join('')}
  </table></div>`)}
@@ -2153,6 +2301,12 @@ async function vCash(){
  $('view').innerHTML=`
  <div class="cards">${d.byMethod.map(m=>statCard(m.method+' নিট',bn(m.net),m.net>=0?'green':'red')).join('')}
  ${statCard('ক্যাশ অ্যাডজাস্টমেন্ট',bn(d.adjustmentTotal),'amber')}</div>
+ ${isAdminUser()?`<div class="owner-actions">
+  <button type="button" class="btn" onclick="openPersonMoney('withdraw')">💸 টাকা নিলাম</button>
+  <button type="button" class="btn gray" onclick="openPersonMoney('repay')">↩ ফেরত জমা</button>
+ </div>`:''}
+ ${userAccountsHtml(d.userAccounts||[])}
+ ${d.personEntries&&d.personEntries.length?`<section><h2>টাকা নেওয়া / ফেরতের হিসাব</h2>${entryTable(d.personEntries,false)}</section>`:''}
  <section><h2>মাধ্যম অনুযায়ী সংগ্রহ</h2>
  <div class="tblwrap"><table><thead><tr><th>মাধ্যম</th><th>জমা পাওয়া</th><th>খরচ দেওয়া</th><th>নিট</th></tr></thead>
  <tbody>${d.byMethod.map(m=>`<tr><td><b>${esc(m.method)}</b></td><td class="green">${bn(m.income)}</td>
