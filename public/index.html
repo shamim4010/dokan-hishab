@@ -618,6 +618,19 @@ const num=n=>Number(n||0).toLocaleString('bn-BD');
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const TOTAL_CAT='মোট বিক্রি (একসাথে)';
 const fmtSaved=e=>{const t=e&&(e.savedAt||e.createdAt);return t?new Date(t).toLocaleString('bn-BD',{timeZone:'Asia/Dhaka',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'}):''};
+const isAdminUser=()=>!!(currentUser&&currentUser.role==='admin');
+const entrySavedMs=e=>Date.parse((e&&(e.savedAt||e.createdAt))||'')||0;
+const entryEditLeft=e=>Math.max(0,60-Math.floor((Date.now()-entrySavedMs(e))/1000));
+const canEditEntry=e=>isAdminUser()||(entrySavedMs(e)&&Date.now()-entrySavedMs(e)<=60000);
+const editWindowHtml=e=>isAdminUser()?'<span class="badge partial">অ্যাডমিন: যেকোনো সময় এডিট/ডিলিট</span>'
+ :canEditEntry(e)?`<span class="badge paid" data-edit-window="${entrySavedMs(e)+60000}">এডিট/ডিলিট আর ${num(entryEditLeft(e))} সেকেন্ড</span>`
+ :'<span class="badge due">🔒 ১ মিনিট পার, এডিট/ডিলিট লক</span>';
+setInterval(()=>{document.querySelectorAll('[data-edit-window]').forEach(el=>{
+ const left=Math.max(0,Math.ceil((Number(el.dataset.editWindow)-Date.now())/1000));
+ if(left>0){el.textContent='এডিট/ডিলিট আর '+num(left)+' সেকেন্ড';return}
+ el.textContent='🔒 ১ মিনিট পার, এডিট/ডিলিট লক';el.className='badge due';delete el.dataset.editWindow;
+ const card=el.closest('.txncard,.txndetail-head,.modal .box')||document;
+ card.querySelectorAll('.entry-edit-btn,.entry-del-btn').forEach(b=>{b.disabled=true;b.title='১ মিনিট পার হয়ে গেছে, অ্যাডমিন প্যানেল থেকে ঠিক করো'});});},1000);
 const entryRange=e=>e.isTotalEntry?`${e.dateFrom||e.date} থেকে ${e.dateTo||e.date}`:e.date;
 let meta={incomeCats:[],expenseCats:[],paymentMethods:['নগদ','bKash','Nagad','ব্যাংক','অন্যান্য']};
 let settings={},prices=[],charts={},editId=null,currentTab='dash';
@@ -807,9 +820,9 @@ function entryCard(e,actions=true){
    ${e.operator?`<span class="who">${esc(e.operator)}</span>`:''}
    ${actions?`<span class="txn-actions" onclick="event.stopPropagation()">
     <button class="btn small ghost" onclick="printReceipt(_entryReg['${e.id}'].e)" title="রসিদ" aria-label="রসিদ"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg></button>
-    <button class="btn small ghost" onclick="editEntry(_entryReg['${e.id}'].e)" aria-label="এডিট"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button>
-    <button class="btn small red" onclick="delEntry('${e.id}')" aria-label="মুছো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></span>`:''}
-   <span class="more">বিস্তারিত ›</span>
+    <button class="btn small ghost entry-edit-btn" ${canEditEntry(e)?'':'disabled title="১ মিনিট পার হয়ে গেছে, অ্যাডমিন প্যানেল থেকে ঠিক করো"'} onclick="editEntry(_entryReg['${e.id}'].e)" aria-label="এডিট"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button>
+    <button class="btn small red entry-del-btn" ${canEditEntry(e)?'':'disabled title="১ মিনিট পার হয়ে গেছে, অ্যাডমিন প্যানেল থেকে ঠিক করো"'} onclick="delEntry('${e.id}')" aria-label="মুছো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></span>`:''}
+   ${editWindowHtml(e)}<span class="more">বিস্তারিত ›</span>
   </div></article>`;
 }
 const entryTable=(list,actions=true)=>list.length?
@@ -847,11 +860,11 @@ function openEntryDetail(id){
    ${item('হিসাব তুলেছে',e.operator?esc(e.operator):null)}
    ${item('বদলানো হয়েছে',e.editedCount?num(e.editedCount)+' বার':null)}
    ${item('লেনদেন নম্বর',e.txnId?esc(e.txnId):null,true)}
-  </div>
+  </div><p>${editWindowHtml(e)}</p>
   <div class="txndetail-actions">
    <button class="btn gray" onclick="printReceipt(_entryReg['${e.id}'].e)">রসিদ প্রিন্ট</button>
-   ${actions?`<button class="btn" onclick="closeModal();editEntry(_entryReg['${e.id}'].e)">এডিট করো</button>
-   <button class="btn red" onclick="closeModal();delEntry('${e.id}')">মুছে ফেলো</button>`:''}
+   ${actions?`<button class="btn entry-edit-btn" ${canEditEntry(e)?'':'disabled title="১ মিনিট পার হয়ে গেছে"'} onclick="closeModal();editEntry(_entryReg['${e.id}'].e)">এডিট করো</button>
+   <button class="btn red entry-del-btn" ${canEditEntry(e)?'':'disabled title="১ মিনিট পার হয়ে গেছে"'} onclick="closeModal();delEntry('${e.id}')">মুছে ফেলো</button>`:''}
    <button class="btn ghost" onclick="closeModal()">বন্ধ করো</button>
   </div>`);
 }
@@ -869,6 +882,7 @@ function printReceipt(e){
   <p>ধন্যবাদ! আবার আসবেন </p></div>`);
 }
 async function delEntry(id){
+ const reg=_entryReg[id];if(reg&&!canEditEntry(reg.e))return alert('🔒 ১ মিনিট পার হয়ে গেছে, এখন আর ডিলিট করা যাবে না। অ্যাডমিন প্যানেল থেকে ঠিক করো');
  let note='';
  if(meta.requireDeleteNote){note=prompt('মোছার কারণ লিখো (অ্যাডমিন নিয়ম):')||'';
   if(!note)return alert('কারণ ছাড়া মোছা যাবে না')}
@@ -876,7 +890,7 @@ async function delEntry(id){
  try{await api('/api/entries/'+id,{method:'DELETE',
   body:JSON.stringify({note})});toast('মুছে গেছে');render()}
  catch(e){alert(e.message)}}
-function editEntry(e){editId=e.id;go('add');let tries=0;const wait=setInterval(()=>{if(++tries>80){clearInterval(wait);return}
+function editEntry(e){if(!canEditEntry(e))return alert('🔒 ১ মিনিট পার হয়ে গেছে, এখন আর এডিট করা যাবে না। অ্যাডমিন প্যানেল থেকে ঠিক করো');editId=e.id;go('add');let tries=0;const wait=setInterval(()=>{if(++tries>80){clearInterval(wait);return}
  if(!$('fCat')||!window._entryCusts)return;clearInterval(wait);
  $('fType').value=e.type;fillCats(e.category);$('fCat').value=e.category;syncSvcChips();
  $('fQty').value=e.quantity||'';$('fRate').value=e.rate||'';$('fAmt').value=e.grossAmount??e.amount;
@@ -915,7 +929,7 @@ async function vDash(){
  <div class="dash">
   <div class="dash-main">
    <section><div class="sec-head"><h2>বাকি আদায়</h2><button class="link" onclick="go('due')">সব দেখো</button></div>
-    ${d.dueReminders.slice(0,5).map(c=>`<div class="order"><div><b>${esc(c.name)}</b><small>${esc(c.phone||'')} ${c.lastDueDate||''}</small></div><b class="red">বাকি ${bn(c.dueAmount)}</b><button class="btn small" onclick="payDue('${c.id}','${esc(c.name).replace(/'/g,"\\'")}',${c.dueAmount})">জমা নাও</button></div>`).join('')||'<div class="empty">কারো বাকি নাই</div>'}</section>
+    ${d.dueReminders.slice(0,5).map(c=>`<div class="order"><div><b><button class="link" onclick="openCustomerPage('${c.id}')">${esc(c.name)} ›</button></b><small>${esc(c.phone||'')} ${c.lastDueDate||''}</small></div><b class="red">বাকি ${bn(c.dueAmount)}</b><button class="btn small" onclick="payDue('${c.id}','${esc(c.name).replace(/'/g,"\\'")}',${c.dueAmount})">জমা নাও</button></div>`).join('')||'<div class="empty">কারো বাকি নাই</div>'}</section>
    <section><h2>বিক্রি: শেষ ৭ দিন</h2><div class="bars">${week.map(x=>`<div class="bar" title="${x.date}: ${bn(x.income)}"><span>${x.income?bn(x.income):''}</span><div><i style="height:${Math.max(0,x.income/max*100)}%"></i></div><small>${x.date.slice(8)}/${x.date.slice(5,7)}</small></div>`).join('')}</div></section>
    <section><h2>সাম্প্রতিক লেনদেন</h2>${entryTable(d.recent,false)}</section>
   </div>
@@ -1157,32 +1171,37 @@ function exportCsv(){const f=$('from')?$('from').value:'',t=$('to')?$('to').valu
 
 async function vDue(){return vCustomers(true)}
 async function vCustomers(dueOnly=false){
- $('view').innerHTML=`<section><h2>${dueOnly?'বাকির খাতা':'কাস্টমার'}</h2>
+ $('view').innerHTML=`
+ <section><h2>নতুন গ্রাহক যোগ</h2>
+ <p style="color:var(--muted)">একই নাম আর একই মোবাইল নম্বর আগেই থাকলে নতুন খাতা খুলবে না, বাকি আগের খাতাতেই যোগ হবে।</p>
  <form class="grid" id="custForm">
   <div><label>নাম *</label><input id="cName" required></div>
   <div><label>মোবাইল</label><input id="cPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX"></div>
   <div><label>ঠিকানা</label><input id="cAddr"></div>
   <div><label>শুরুর বাকি (৳)</label><input id="cDue" type="number" min="0" step="any" value="0"></div>
   <div><label>নোট</label><input id="cNote"></div>
-  <div style="align-self:end"><button class="btn">+ যোগ করো</button></div>
- </form>
- <div style="margin-top:12px"><input id="cq" placeholder="গ্রাহক খুঁজো..." oninput="loadCustomers(${dueOnly})"></div>
+  <div style="align-self:end"><button class="btn">+ গ্রাহক যোগ করো</button></div>
+ </form></section>
+ <section><h2>${dueOnly?'বাকির হিসাব':'কাস্টমার খাতা'}</h2>
+ <p style="color:var(--muted)">গ্রাহকের নামে click করলে তার নিজের খাতা খুলবে। বাকি শূন্য হলেও ওই খাতায় নতুন বাকি যোগ করা যাবে।</p>
+ <div><input id="cq" placeholder="গ্রাহক খুঁজো..." oninput="loadCustomers(${dueOnly})"></div>
  <div id="custBox" style="margin-top:10px"></div></section>`;
  $('custForm').onsubmit=async e=>{e.preventDefault();
   const ph=normBdPhoneClient($('cPhone').value);if(ph===null)return alert('মোবাইল নম্বর ঠিক নাই, 01 দিয়ে ১১ ডিজিটের নম্বর দাও');
-  await api('/api/customers',{method:'POST',body:JSON.stringify({name:$('cName').value,phone:ph,
+  try{const u=await api('/api/customers',{method:'POST',body:JSON.stringify({name:$('cName').value,phone:ph,
    address:$('cAddr').value,dueAmount:$('cDue').value,note:$('cNote').value})});
-  toast('গ্রাহক যোগ হয়েছে');render()};
+   toast(u.merged?'আগের খাতাতেই বাকি যোগ হয়েছে, মোট বাকি '+bn(u.dueAmount):'গ্রাহক যোগ হয়েছে');render()}
+  catch(err){alert(err.message)}};
  loadCustomers(dueOnly);
 }
 async function loadCustomers(dueOnly){
- const list=await api('/api/customers?q='+encodeURIComponent($('cq').value)+(dueOnly?'&due=1':''));
+ const list=(await api('/api/customers?q='+encodeURIComponent($('cq').value))).sort((a,b)=>(b.dueAmount||0)-(a.dueAmount||0));
  const totalDue=list.reduce((s,c)=>s+(c.dueAmount||0),0);
  const aging={};list.forEach(c=>Object.entries(c.aging||{}).forEach(([k,v])=>aging[k]=(aging[k]||0)+v));
- $('custBox').innerHTML=`<p><b>মোট বাকি পাওনা: <span class="red">${bn(totalDue)}</span></b> • ${num(list.length)} জন দেনাদার</p>
+ $('custBox').innerHTML=`<p><b>মোট বাকি পাওনা: <span class="red">${bn(totalDue)}</span></b> • ${num(list.filter(c=>c.dueAmount>0).length)} জন দেনাদার • ${num(list.length)}টা খাতা</p>
  ${totalDue>0?`<div class="agingrow">${Object.entries(aging).filter(([,v])=>v>0).map(([k,v])=>`<span class="badge ${k==='৯০+ দিন'||k==='৩১-৯০ দিন'?'due':k==='৮-৩০ দিন'?'partial':'paid'}">${k}: ${bn(v)}</span>`).join('')}</div>`:''}`+
  (list.length?`<div class="duegrid">${list.map(c=>`<article class="duecard">
-  <div class="top"><div><div class="name">${esc(c.name)}</div>
+  <div class="top"><div><div class="name"><button class="link" style="font-size:inherit;font-weight:800" onclick="openCustomerPage(\'${c.id}\')" title="খাতা খোলো">${esc(c.name)} ›</button></div>
    <div class="sub">${c.phone?`<a class="callbtn" href="tel:${esc(c.phone)}">📞 ${esc(c.phone)}</a>`:'মোবাইল নাই'}${c.address?' • '+esc(c.address):''}</div>
    ${c.dueAmount>0?`<span class="badge ${c.ageDays>30?'due':c.ageDays>7?'partial':'paid'}">সবচেয়ে পুরনো বাকি ${esc(c.ageBucket)}${c.oldestDueDate?' • '+esc(c.oldestDueDate):''}</span>`:'<span class="badge paid">বাকি নাই</span>'}
    ${c.advance>0?`<span class="badge paid">অগ্রিম জমা ${bn(c.advance)}</span>`:''}</div>
@@ -1198,10 +1217,10 @@ async function loadCustomers(dueOnly){
   <div class="dueactions">
    ${c.dueAmount>0?`<button class="btn small greenb" onclick="payDue('${c.id}','${esc(c.name).replace(/'/g,"\'")}',${c.dueAmount})">জমা নাও</button>`:''}
    <button class="btn small gray" onclick="addDue('${c.id}','${esc(c.name).replace(/'/g,"\'")}')">+ বাকি</button>
-   <button class="btn small ghost" onclick="showLedger('${c.id}')">লেজার</button>
+   <button class="btn small ghost" onclick="openCustomerPage('${c.id}')">খাতা খোলো</button>
    <button class="btn small red" onclick="delCust('${c.id}')" aria-label="মুছো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
   </div></article>`).join('')}</div>`
- :'<div class="empty">কোনো দেনাদার নাই, সবার বাকি শোধ 🎉</div>');
+ :'<div class="empty">কোনো গ্রাহকের খাতা নাই, উপরে নতুন গ্রাহক যোগ করো</div>');
 }
 function payDue(id,name,due){
  openModal(`<h2>বাকি জমা — ${esc(name)}</h2><p>বর্তমান বাকি: <b class="red">${bn(due)}</b></p>
@@ -1222,7 +1241,7 @@ function payDue(id,name,due){
   if(Number($('payAmt').value)>due)return alert('বাকির চেয়ে বেশি জমা দেওয়া যাবে না');
   try{const u=await api(`/api/customers/${id}/pay`,{method:'POST',body:JSON.stringify({
    amount:$('payAmt').value,paymentMethod:$('payMethod').value,date:$('payDate').value,note:$('payNote').value})});
-   closeModal();toast(u.dueAmount>0?'জমা হয়েছে, বাকি আছে '+bn(u.dueAmount):'পুরো বাকি শোধ হয়ে গেছে 🎉');render()}catch(err){alert(err.message)}};
+   closeModal();toast(u.dueAmount>0?'জমা হয়েছে, বাকি আছে '+bn(u.dueAmount):'পুরো বাকি শোধ হয়ে গেছে 🎉');if(window._custPageId===id)openCustomerPage(id);else render()}catch(err){alert(err.message)}};
 }
 function addDue(id,name){
  openModal(`<h2>বাকিতে কাজ — ${esc(name||'')}</h2>
@@ -1241,10 +1260,53 @@ function addDue(id,name){
   try{await api(`/api/customers/${id}/add-due`,{method:'POST',body:JSON.stringify({
    category:$('adCat').value,amount:$('adAmt').value,paidAmount:$('adPaid').value,
    date:$('adDate').value,note:$('adNote').value})});
-   closeModal();toast('বাকি যোগ হয়েছে');render()}catch(err){alert(err.message)}};
+   closeModal();toast('বাকি যোগ হয়েছে');if(window._custPageId===id)openCustomerPage(id);else render()}catch(err){alert(err.message)}};
 }
 async function delCust(id){if(!confirm('গ্রাহক মুছে ফেলবা? তার বাকি এন্ট্রিগুলো হিসাবে থেকে যাবে।'))return;
  await api('/api/customers/'+id,{method:'DELETE'});render()}
+
+async function openCustomerPage(id){
+ window._custPageId=id;
+ const d=await api(`/api/customers/${id}/ledger`),c=d.customer;
+ window._custPageId=c.id; // merged khata id
+ $('pageTitle').textContent=c.name;$('pageSub').textContent='গ্রাহকের নিজের বাকির খাতা';
+ $('view').innerHTML=`
+ <section><button class="btn small gray" onclick="window._custPageId=null;go('due')">‹ বাকির হিসাব</button>
+ <h2 style="margin-top:10px">${esc(c.name)}</h2>
+ <p>${c.phone?`<a class="callbtn" href="tel:${esc(c.phone)}">📞 ${esc(c.phone)}</a> `:''}${c.address?esc(c.address):''}</p>
+ <div class="duemeta"><div><span>মোট বাকি</span><b class="red">${bn(c.dueAmount)}</b></div>
+  <div><span>মোট কেনাকাটা</span><b>${bn(c.totalPurchases)}</b></div>
+  <div><span>মোট জমা</span><b class="green">${bn(c.totalPaid)}</b></div></div>
+ ${c.dueAmount<=0?'<p><span class="badge paid">বাকি শূন্য</span> এই খাতাতেই নতুন বাকি যোগ করা যাবে, লেনদেন চলতে থাকবে।</p>':''}
+ ${c.openingDue?`<p style="color:var(--muted)">শুরুর বাকি: ${bn(c.openingDue)}${c.writeOffTotal?' • মাফ: '+bn(c.writeOffTotal):''}</p>`:''}
+ <div class="dueactions">
+  ${c.dueAmount>0?`<button class="btn small greenb" onclick="payDue('${c.id}','${esc(c.name).replace(/'/g,"\\'")}',${c.dueAmount})">জমা নাও</button>`:''}
+  <button class="btn small gray" onclick="addDue('${c.id}','${esc(c.name).replace(/'/g,"\\'")}')">+ নতুন বাকি</button>
+  <button class="btn small ghost" onclick="printStatement('${c.id}')">Statement প্রিন্ট</button>
+ </div></section>
+ <section><h2>কোন দিনের, কিসের বাকি</h2>
+ ${d.dueEntries.length?`<div class="tblwrap"><table><thead><tr><th>তারিখ/সময়</th><th>সার্ভিস / কারণ</th><th>মোট</th><th>কেনার সময় জমা</th><th>পরে জমা/মাফ</th><th>এখন বাকি</th></tr></thead>
+ <tbody>${d.dueEntries.map(e=>`<tr><td>${esc(e.date)}${e.savedAt?'<br><small>সেভ: '+fmtSaved(e)+'</small>':''}</td>
+  <td><b>${esc(e.category)}</b>${e.note?'<br><small>বিবরণ: '+esc(e.note)+'</small>':''}${e.operator?'<br><small>তুলেছে: '+esc(e.operator)+'</small>':''}</td>
+  <td>${bn(e.amount)}</td><td>${bn(e.paidAmount)}</td><td>${bn(e.allocated||0)}</td>
+  <td class="${e.remaining>0?'red':'green'}"><b>${bn(e.remaining)}</b>${e.remaining>0?'<br><small>'+num(e.ageDays)+' দিন</small>':'<br><small>শোধ</small>'}</td></tr>`).join('')}</tbody></table></div>`
+ :'<div class="empty">বাকি এন্ট্রি নাই</div>'}</section>
+ <section><h2>কয় টাকা, কিভাবে আদায় হইলো</h2>
+ ${d.payments.length?`<div class="tblwrap"><table><thead><tr><th>তারিখ/সময়</th><th>জমা</th><th>মাধ্যম</th><th>কে নিলো</th><th>নোট</th></tr></thead>
+ <tbody>${d.payments.map(pay=>`<tr><td>${esc(pay.date)}${pay.savedAt?'<br><small>সেভ: '+fmtSaved(pay)+'</small>':''}</td>
+  <td class="green"><b>${bn(pay.amount)}</b></td><td>${esc(pay.paymentMethod)}</td><td>${esc(pay.operator||'')}</td><td>${esc(pay.note||'')}</td></tr>`).join('')}</tbody></table></div>`
+ :'<div class="empty">বাকি জমা হয় নাই এখনো</div>'}
+ ${d.writeOffs&&d.writeOffs.length?`<h3>মাফ (write-off)</h3>${d.writeOffs.map(w=>`<p>${esc(w.date)} • ${bn(w.amount)} • ${esc(w.note||'')}</p>`).join('')}`:''}</section>
+ <section><h2>সব লেনদেন</h2>
+ ${d.rows.length?`<div class="tblwrap"><table><thead><tr><th>তারিখ/সময়</th><th>বিবরণ</th><th>মোট</th><th>জমা</th><th>মাধ্যম</th><th>কে তুলেছে</th><th>বাকি ব্যালেন্স</th></tr></thead>
+ <tbody>${d.rows.map(e=>`<tr><td>${esc(e.date)}${e.savedAt||e.createdAt?'<br><small>'+fmtSaved(e)+'</small>':''}</td>
+ <td><b>${e.isCustomerPayment?'বাকি জমা':esc(e.category)}</b>${e.note?'<br><small>'+esc(e.note)+'</small>':''}</td>
+ <td>${bn(e.amount)}</td><td>${bn(e.paidAmount!==undefined?e.paidAmount:e.amount)}</td>
+ <td>${esc(e.paymentMethod||'নগদ')}</td><td>${esc(e.operator||'')}</td>
+ <td><b>${bn(e.balanceAfter)}</b></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">লেনদেন নাই</div>'}</section>`;
+ window.scrollTo(0,0);
+}
+
 async function showLedger(id){
  const d=await api(`/api/customers/${id}/ledger`),c=d.customer;
  openModal(`<h2>লেজার — ${esc(c.name)}</h2>
