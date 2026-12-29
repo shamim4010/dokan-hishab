@@ -657,6 +657,62 @@ details.more>section{margin-top:12px}
  .baki-cust-box{padding:14px}
  .txn-main{gap:10px}
 }
+
+/* ===== v24: hierarchy everywhere - important big top, minor small side/bottom ===== */
+body{font-size:17px}
+label{font-size:15.5px;font-weight:700;color:var(--text)}
+input,textarea,.csel-btn{font-size:17.5px}
+textarea.desc-big,textarea.note-big{min-height:118px;padding:15px 16px;font-size:18px;line-height:1.6}
+.tickrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:stretch}
+.tickrow .checkline{margin-top:0;min-height:72px;font-size:17px}
+.tickrow .checkline small{font-size:14px;line-height:1.45}
+.tickrow #duePreview{grid-column:1/-1;font-size:16px}
+.save-row{display:flex;gap:10px}.save-row .btn{flex:1;min-height:58px;font-size:18px;font-weight:800}
+.methodchips .chip{flex:1 1 30%}
+.dueactions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dueactions .btn{min-height:56px;font-size:17px;font-weight:800}
+.dueactions .btn:only-child{grid-column:1/-1}
+.duemeta{gap:10px}.duemeta div{padding:13px 12px}
+.duemeta span{font-size:13.5px;font-weight:600}.duemeta b{font-size:19px}
+.duemeta .hero-stat{background:rgba(220,38,38,.07);border:1.5px solid rgba(220,38,38,.18)}
+.duemeta .hero-stat b{font-size:27px}
+.custhead h2{font-size:27px;margin-bottom:4px}
+.custhead p{font-size:17px}
+.duecard .name{font-size:21px}.duecard .sub{font-size:15.5px}
+.duecard .dueamt b{font-size:29px}.duecard .dueamt span{font-size:13.5px}
+.dueentry{font-size:16px;padding:12px 0}.dueentry b{font-size:17px}
+.dueentry small{font-size:14px;margin-top:2px}.dueentry .rem b{font-size:20px}
+.khatalist{display:grid;gap:11px}
+.khatacard{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;border:1.5px solid var(--border);border-radius:16px;padding:16px;background:var(--surface)}
+.khata-title{font-size:20px;font-weight:800;line-height:1.35;overflow-wrap:anywhere}
+.khata-note{font-size:16.5px;line-height:1.55;margin-top:3px;overflow-wrap:anywhere}
+.khata-nums{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:9px;font-size:15.5px;color:var(--muted)}
+.khata-nums b{color:var(--text);font-size:16.5px}
+.khata-side{text-align:right;white-space:nowrap}
+.khata-side span{display:block;color:var(--muted);font-size:13px;font-weight:600}
+.khata-side b{font-size:26px;line-height:1.25}
+.khata-side small{display:block;color:var(--muted);font-size:13px}
+.khata-foot{grid-column:1/-1;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px dashed var(--border);padding-top:8px;color:var(--muted);font-size:13px}
+.txn-service{font-size:21px}.txn-note{font-size:16.5px;color:var(--text)}
+.txn-cust{font-size:15.5px}.txn-amt b{font-size:29px}
+.txn-date,.txn-foot{font-size:13px}
+.card .lbl{font-size:15px}.card .val{font-size:31px}.card .sub2{font-size:13px}
+.detail{font-size:16.5px}
+table{font-size:16px}th{font-size:13.5px}
+.badge{font-size:13px;padding:4px 11px}
+.empty{font-size:16px}
+@media(max-width:640px){
+ body{font-size:16.5px}
+ form.grid{grid-template-columns:1fr 1fr}
+ form.grid>.full-field,form.grid>.baki-cust-box{grid-column:1/-1}
+ textarea.desc-big,textarea.note-big{min-height:112px;font-size:17.5px}
+ .tickrow{grid-template-columns:1fr 1fr;gap:8px}
+ .tickrow .checkline{padding:11px 10px;font-size:16px;align-items:flex-start}
+ .tickrow .checkline input{width:24px;height:24px;margin-top:2px}
+ .duemeta b{font-size:17px}.duemeta .hero-stat b{font-size:24px}
+ .khata-title{font-size:19px}.khata-side b{font-size:23px}
+ .txn-service{font-size:19px}.txn-amt b{font-size:25px}
+}
 </style></head><body>
 <div id="offlineBar">ইন্টারনেট নাই, হিসাব সেভ হবে না। সংযোগ ফিরলে আবার চেষ্টা করো।</div>
 <div id="loginScreen"><div class="loginbox">
@@ -1085,6 +1141,7 @@ function toggleTotalFields(){syncSvcChips();
  if($('formTitle')&&!editId)$('formTitle').textContent=isExpense?'+ নতুন খরচ':'+ নতুন আয় / খরচ';
  const showFull=$('fType')&&$('fType').value==='income'&&!isTotal;
  if($('fullBox'))$('fullBox').classList.toggle('hidden',!showFull);
+ if($('tickRow'))$('tickRow').classList.toggle('hidden',!showFull);
  if(!showFull&&$('fFull'))$('fFull').checked=false;
  if(isTotal){const a=$('fAmt').value;if(a)$('fPaid').value=a;}
  updateDuePreview();
@@ -1108,7 +1165,7 @@ async function vAdd(){
  <form class="grid" id="entryForm">
   <div style="grid-column:1/-1"><label>ধরন</label><select id="fType"><option value="income">আয়</option><option value="expense">খরচ</option></select></div>
   <div class="full-field"><label id="noteLabel">বিবরণ (কিসের জন্য আয়)</label>
-   <textarea id="fNote" class="note-big" rows="3" placeholder="যেমন: NID ফটোকপি ৪০ পৃষ্ঠা"></textarea></div>
+   <textarea id="fNote" class="note-big desc-big" rows="4" placeholder="যেমন: NID ফটোকপি ৪০ পৃষ্ঠা"></textarea></div>
   <div class="full-field"><label id="svcLabel">সার্ভিস বেছে নাও</label><input type="hidden" id="fCat">
    <div class="svcchips" id="svcChips"></div></div>
   <div class="itemOnly"><label>পরিমাণ (কয়টা/পৃষ্ঠা)</label><input id="fQty" type="number" min="0" step="any" placeholder="যেমন ২০"></div>
@@ -1116,13 +1173,14 @@ async function vAdd(){
   <div class="totalOnly hidden"><label>কোন তারিখ থেকে *</label><input id="fFrom" type="date" value="${today()}"></div>
   <div class="totalOnly hidden"><label>কোন তারিখ পর্যন্ত *</label><input id="fTo" type="date" value="${today()}"></div>
   <div><label id="amtLabel">মোট পরিমাণ (৳) *</label><input id="fAmt" type="number" min="0.01" step="any" required></div>
-  <div id="paidBox"><label>জমা পাওয়া (৳)</label><input id="fPaid" type="number" min="0" step="any">
+  <div id="paidBox"><label>জমা পাওয়া (৳)</label><input id="fPaid" type="number" min="0" step="any"></div>
+  <div class="full-field tickrow" id="tickRow">
    <label class="checkline baki-check" id="bakiBox"><input type="checkbox" id="fBaki">
     <span>বাকি থাকবে<small>টিক দিলে গ্রাহকের নাম/মোবাইল দেওয়ার ঘর আসবে</small></span></label>
    <label class="checkline" id="fullBox"><input type="checkbox" id="fFull">
     <span>সম্পূর্ণ টাকা রিসিভ<small>কম টাকাটা ছাড়, বাকির খাতায় উঠবে না</small></span></label>
    <small id="duePreview" class="red"></small></div>
-  <div><label id="methodLabel">পেমেন্ট মাধ্যম</label><input type="hidden" id="fMethod" value="${esc(meta.paymentMethods[0]||'নগদ')}">
+  <div class="full-field"><label id="methodLabel">পেমেন্ট মাধ্যম</label><input type="hidden" id="fMethod" value="${esc(meta.paymentMethods[0]||'নগদ')}">
    <div class="methodchips" id="methodChips"></div></div>
   <div class="notTotal"><label>তারিখ</label><input id="fDate" type="date" required value="${today()}"><small class="expenseOnly hidden" style="color:var(--muted)">সময় সেভ করার সময় automatic উঠে যাবে</small></div>
   <div class="baki-cust-box hidden" id="bakiCustBox"><label>বাকির গ্রাহক</label><select id="fCustSel">
@@ -1137,7 +1195,7 @@ async function vAdd(){
   <div><label>হিসাব উঠবে যার নামে</label>
    <input value="${esc(currentUser?currentUser.name:'')}" readonly tabindex="-1"
     style="background:var(--primary-soft);font-weight:600"></div>
-  <div style="align-self:end"><button class="btn" id="saveBtn">সেভ করো</button>
+  <div class="full-field save-row"><button class="btn" id="saveBtn">সেভ করো</button>
    <button class="btn gray hidden" type="button" id="cancelEdit" onclick="editId=null;if(window._editReturn==='admin'){window._editReturn='';window._adminTab='entries';go('admin')}else render()">বাতিল</button></div>
  </form></section>
  <details class="more"><summary>নিয়মিত খরচ</summary><section><div id="recurringBox">লোড হচ্ছে...</div></section></details>`;
@@ -1189,7 +1247,7 @@ async function loadRecurring(){
   box.innerHTML=`<p style="color:var(--muted)">প্রতি মাসের নির্দিষ্ট খরচ (ভাড়া, ইন্টারনেট ইত্যাদি) এখানে রাখো, এক ক্লিকে এই মাসের খরচ তৈরি হবে।</p>
   <form class="grid" id="recForm">
    <div><label>কি জন্য খরচ *</label><input id="rCat" required placeholder="যেমন: দোকান ভাড়া"></div>
-   <div><label>বিবরণ</label><input id="rDesc" placeholder="যেমন: জানুয়ারি মাসের ভাড়া"></div>
+   <div class="full-field"><label>বিবরণ</label><textarea id="rDesc" class="desc-big" rows="3" placeholder="যেমন: জানুয়ারি মাসের ভাড়া"></textarea></div>
    <div><label>কয় টাকা (৳) *</label><input id="rAmt" type="number" min="0.01" step="any" required></div>
    <div><label>মাসের কত তারিখে</label><input id="rDay" type="number" min="1" max="28" value="1"></div>
    <div><label>মাধ্যম</label><select id="rMethod">${meta.paymentMethods.map(m=>`<option>${esc(m)}</option>`).join('')}</select></div>
@@ -1256,7 +1314,7 @@ function openNewMember(){
   <div><label>মোবাইল</label><input id="cPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX"></div>
   <div><label>ঠিকানা</label><input id="cAddr" autocomplete="street-address" placeholder="ঠিকানা"></div>
   <div><label>শুরুর বাকি (৳)</label><input id="cDue" type="number" min="0" step="any" value="0"></div>
-  <div><label>নোট</label><input id="cNote" placeholder="বিবরণ"></div>
+  <div class="full-field"><label>বিবরণ / নোট</label><textarea id="cNote" class="desc-big" rows="3" placeholder="বিবরণ লিখো"></textarea></div>
   <p id="cErr" class="red" style="display:none;margin:0"></p>
   <div style="align-self:end;display:flex;gap:8px;flex-wrap:wrap">
    <button class="btn" id="cSave">+ মেম্বার যোগ করো</button>
@@ -1352,7 +1410,7 @@ function payDue(id){const _c=custById(id),name=_c.name||'',due=_c.dueAmount||0;
    <small id="payRemain" style="color:var(--muted)"></small></div>
   <div><label>মাধ্যম</label><select id="payMethod">${meta.paymentMethods.map(m=>`<option>${m}</option>`).join('')}</select></div>
   <div><label>তারিখ</label><input id="payDate" type="date" value="${today()}"></div>
-  <div><label>নোট</label><input id="payNote"></div>
+  <div class="full-field"><label>বিবরণ / নোট</label><textarea id="payNote" class="desc-big" rows="3" placeholder="বিবরণ লিখো"></textarea></div>
   <div style="align-self:end"><button class="btn gray" type="button" id="payFull">পুরো বাকি শোধ</button>
   <button class="btn greenb">জমা করো</button>
   <button class="btn gray" type="button" onclick="closeModal()">বাতিল</button></div></form>
@@ -1373,7 +1431,7 @@ function addDue(id){const name=custById(id).name||'';
   <div><label>মোট টাকা (৳) *</label><input id="adAmt" type="number" min="0.01" step="any" required></div>
   <div><label>এখন জমা (৳)</label><input id="adPaid" type="number" min="0" step="any" value="0"><small id="adRemain" style="color:var(--muted)"></small></div>
   <div><label>তারিখ</label><input id="adDate" type="date" value="${today()}"></div>
-  <div><label>নোট</label><input id="adNote" placeholder="বিবরণ"></div>
+  <div class="full-field"><label>বিবরণ / নোট</label><textarea id="adNote" class="desc-big" rows="3" placeholder="কিসের জন্য বাকি, বিবরণ লিখো"></textarea></div>
   <div style="align-self:end"><button class="btn">বাকি যোগ করো</button>
   <button class="btn gray" type="button" onclick="closeModal()">বাতিল</button></div></form>`);
  const upd=()=>{const a=Number($('adAmt').value)||0,p=Number($('adPaid').value)||0;
@@ -1402,7 +1460,7 @@ function editCustProfile(){
   <div><label>নাম *</label><input id="ceName" required value="${esc(c.name)}"></div>
   <div><label>মোবাইল</label><input id="cePhone" type="tel" inputmode="tel" value="${esc(c.phone||'')}" placeholder="01XXXXXXXXX"></div>
   <div><label>ঠিকানা</label><input id="ceAddr" value="${esc(c.address||'')}"></div>
-  <div><label>নোট</label><input id="ceNote" value="${esc(c.note||'')}"></div>
+  <div class="full-field"><label>বিবরণ / নোট</label><textarea id="ceNote" class="desc-big" rows="3" placeholder="বিবরণ লিখো">${esc(c.note||'')}</textarea></div>
   <div style="align-self:end"><button class="btn">সেভ করো</button>
   <button class="btn gray" type="button" onclick="closeModal()">বাতিল</button></div></form>
  <p style="color:var(--muted)">একই নাম + একই মোবাইলের আরেকটা খাতা থাকলে দুইটা এক হয়ে যাবে। বাকির পরিমাণ হাতে বদলানো শুধু অ্যাডমিন পারবে।</p>`);
@@ -1449,7 +1507,7 @@ async function openCustomerPage(id){
    <small id="custDeleteState"></small>
   </div>
  </div></div>
- <div class="duemeta"><div><span>মোট বাকি</span><b class="red">${bn(c.dueAmount)}</b></div>
+ <div class="duemeta khata-meta"><div class="hero-stat"><span>মোট বাকি</span><b class="red">${bn(c.dueAmount)}</b></div>
   <div><span>মোট কেনাকাটা</span><b>${bn(c.totalPurchases)}</b></div>
   <div><span>মোট জমা</span><b class="green">${bn(c.totalPaid)}</b></div></div>
  ${c.dueAmount<=0?'<p><span class="badge paid">বাকি শূন্য</span> এই খাতাতেই নতুন বাকি যোগ করা যাবে, লেনদেন চলতে থাকবে।</p>':''}
@@ -1459,25 +1517,32 @@ async function openCustomerPage(id){
   <button class="btn small gray" onclick="addDue('${c.id}')">+ নতুন বাকি</button>
  </div></section>
  <section><h2>কোন দিনের, কিসের বাকি</h2>
- ${d.dueEntries.length?`<div class="tblwrap"><table><thead><tr><th>তারিখ/সময়</th><th>সার্ভিস / কারণ</th><th>মোট</th><th>কেনার সময় জমা</th><th>পরে জমা/মাফ</th><th>এখন বাকি</th></tr></thead>
- <tbody>${d.dueEntries.map(e=>`<tr><td>${esc(e.date)}${e.savedAt?'<br><small>সেভ: '+fmtSaved(e)+'</small>':''}</td>
-  <td><b>${esc(e.category)}</b>${e.note?'<br><small>বিবরণ: '+esc(e.note)+'</small>':''}${e.operator?'<br><small>তুলেছে: '+esc(e.operator)+'</small>':''}</td>
-  <td>${bn(e.amount)}</td><td>${bn(e.paidAmount)}</td><td>${bn(e.allocated||0)}</td>
-  <td class="${e.remaining>0?'red':'green'}"><b>${bn(e.remaining)}</b>${e.remaining>0?'<br><small>'+num(e.ageDays)+' দিন</small>':'<br><small>শোধ</small>'}</td></tr>`).join('')}</tbody></table></div>`
+ ${d.dueEntries.length?`<div class="khatalist">${d.dueEntries.map(e=>`<article class="khatacard">
+   <div class="khata-main"><div class="khata-title">${esc(e.category)}</div>
+   ${e.note?`<div class="khata-note">বিবরণ: ${esc(e.note)}</div>`:''}
+   <div class="khata-nums"><span>মোট <b>${bn(e.amount)}</b></span><span>জমা <b class="green">${bn(e.paidAmount)}</b></span>${e.allocated?`<span>পরে জমা/মাফ <b class="green">${bn(e.allocated)}</b></span>`:''}</div></div>
+   <div class="khata-side"><span>এখন বাকি</span><b class="${e.remaining>0?'red':'green'}">${bn(e.remaining)}</b><small>${e.remaining>0?num(e.ageDays)+' দিন':'শোধ'}</small></div>
+   <div class="khata-foot"><span>${esc(e.date)}${e.savedAt?' • সেভ: '+fmtSaved(e):''}</span>${e.operator?`<span>তুলেছে: ${esc(e.operator)}</span>`:''}</div>
+  </article>`).join('')}</div>`
  :'<div class="empty">বাকি এন্ট্রি নাই</div>'}</section>
  <section><h2>কয় টাকা, কিভাবে আদায় হইলো</h2>
- ${d.payments.length?`<div class="tblwrap"><table><thead><tr><th>তারিখ/সময়</th><th>জমা</th><th>মাধ্যম</th><th>কে নিলো</th><th>নোট</th></tr></thead>
- <tbody>${d.payments.map(pay=>`<tr><td>${esc(pay.date)}${pay.savedAt?'<br><small>সেভ: '+fmtSaved(pay)+'</small>':''}</td>
-  <td class="green"><b>${bn(pay.amount)}</b></td><td>${esc(pay.paymentMethod)}</td><td>${esc(pay.operator||'')}</td><td>${esc(pay.note||'')}</td></tr>`).join('')}</tbody></table></div>`
+ ${d.payments.length?`<div class="khatalist">${d.payments.map(pay=>`<article class="khatacard">
+   <div class="khata-main"><div class="khata-title">বাকি জমা</div>
+   ${pay.note?`<div class="khata-note">বিবরণ: ${esc(pay.note)}</div>`:''}
+   <div class="khata-nums"><span>মাধ্যম <b>${esc(pay.paymentMethod)}</b></span>${pay.operator?`<span>কে নিলো <b>${esc(pay.operator)}</b></span>`:''}</div></div>
+   <div class="khata-side"><span>জমা</span><b class="green">${bn(pay.amount)}</b></div>
+   <div class="khata-foot"><span>${esc(pay.date)}${pay.savedAt?' • সেভ: '+fmtSaved(pay):''}</span></div>
+  </article>`).join('')}</div>`
  :'<div class="empty">বাকি জমা হয় নাই এখনো</div>'}
  ${d.writeOffs&&d.writeOffs.length?`<h3>মাফ (write-off)</h3>${d.writeOffs.map(w=>`<p>${esc(w.date)} • ${bn(w.amount)} • ${esc(w.note||'')}</p>`).join('')}`:''}</section>
  <section><h2>সব লেনদেন</h2>
- ${d.rows.length?`<div class="tblwrap"><table><thead><tr><th>তারিখ/সময়</th><th>বিবরণ</th><th>মোট</th><th>জমা</th><th>মাধ্যম</th><th>কে তুলেছে</th><th>বাকি ব্যালেন্স</th></tr></thead>
- <tbody>${d.rows.map(e=>`<tr><td>${esc(e.date)}${e.savedAt||e.createdAt?'<br><small>'+fmtSaved(e)+'</small>':''}</td>
- <td><b>${e.isCustomerPayment?'বাকি জমা':esc(e.category)}</b>${e.note?'<br><small>'+esc(e.note)+'</small>':''}</td>
- <td>${bn(e.amount)}</td><td>${bn(e.paidAmount!==undefined?e.paidAmount:e.amount)}</td>
- <td>${esc(e.paymentMethod||'নগদ')}</td><td>${esc(e.operator||'')}</td>
- <td><b>${bn(e.balanceAfter)}</b></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">লেনদেন নাই</div>'}</section>`;
+ ${d.rows.length?`<div class="khatalist">${d.rows.map(e=>`<article class="khatacard">
+   <div class="khata-main"><div class="khata-title">${e.isCustomerPayment?'বাকি জমা':esc(e.category)}</div>
+   ${e.note?`<div class="khata-note">বিবরণ: ${esc(e.note)}</div>`:''}
+   <div class="khata-nums"><span>মোট <b>${bn(e.amount)}</b></span><span>জমা <b class="green">${bn(e.paidAmount!==undefined?e.paidAmount:e.amount)}</b></span><span>মাধ্যম <b>${esc(e.paymentMethod||'নগদ')}</b></span></div></div>
+   <div class="khata-side"><span>বাকি ব্যালেন্স</span><b class="${e.balanceAfter>0?'red':'green'}">${bn(e.balanceAfter)}</b></div>
+   <div class="khata-foot"><span>${esc(e.date)}${e.savedAt||e.createdAt?' • '+fmtSaved(e):''}</span>${e.operator?`<span>তুলেছে: ${esc(e.operator)}</span>`:''}</div>
+  </article>`).join('')}</div>`:'<div class="empty">লেনদেন নাই</div>'}</section>`;
  const updDel=()=>{const b=$('custDeleteBtn'),t=$('custDeleteState');
   if(!b||!t){if(window._custMenuTimer)clearInterval(window._custMenuTimer);window._custMenuTimer=null;return;}
   const st=custDeleteState(c);b.disabled=!st.allowed;t.textContent=st.label;};
@@ -1713,7 +1778,7 @@ async function vCash(){
   <div><label>তারিখ</label><input id="clDate" type="date" required value="${today()}"></div>
   <div><label>শুরুর ক্যাশ (৳)</label><input id="clOpen" type="number" step="any" value="0"></div>
   <div><label>গুনে পাওয়া ক্যাশ (৳)</label><input id="clClose" type="number" step="any" required></div>
-  <div><label>নোট</label><input id="clNote"></div>
+  <div class="full-field"><label>বিবরণ / নোট</label><textarea id="clNote" class="desc-big" rows="3" placeholder="বিবরণ লিখো"></textarea></div>
   <div style="align-self:end"><button class="btn">ক্লোজিং করো</button></div>
  </form>
  <div class="tblwrap" style="margin-top:10px"><table><thead><tr><th>তারিখ</th><th>থাকার কথা</th><th>গুনে পাওয়া</th><th>পার্থক্য</th><th></th></tr></thead>
@@ -1725,7 +1790,7 @@ async function vCash(){
  <form class="grid" id="adjForm">
   <div><label>তারিখ</label><input id="adjDate" type="date" value="${today()}"></div>
   <div><label>পরিমাণ (৳) (+/-)</label><input id="adjAmt" type="number" step="any" required></div>
-  <div><label>কারণ</label><input id="adjNote" placeholder="যেমন মালিকের জমা/তোলা"></div>
+  <div class="full-field"><label>কারণ / বিবরণ</label><textarea id="adjNote" class="desc-big" rows="3" placeholder="যেমন মালিকের জমা/তোলা"></textarea></div>
   <div style="align-self:end"><button class="btn">+ যোগ</button></div>
  </form>
  <p style="color:var(--muted)">মালিকের জমা, তোলা বা ঋণের টাকা আয়/খরচে গোনা হয় না, এখানে আলাদা থাকে।</p>
@@ -1962,7 +2027,7 @@ async function loadAdmin(date){
    <div><label>গ্রাহক</label><select id="woCust">
     ${custs.map(x=>`<option value="${x.id}">${esc(x.name)} — বাকি ${bn(x.dueAmount)}</option>`).join('')}</select></div>
    <div><label>মাফের পরিমাণ (৳)</label><input id="woAmt" type="number" min="0.01" step="any" required></div>
-   <div><label>কারণ *</label><input id="woNote" required placeholder="যেমন ভুলে বেশি বাকি উঠেছিল"></div>
+   <div class="full-field"><label>কারণ / বিবরণ *</label><textarea id="woNote" class="desc-big" rows="3" required placeholder="যেমন ভুলে বেশি বাকি উঠেছিল"></textarea></div>
    <div style="align-self:end"><button class="btn red">বাকি মাফ করো</button></div></form>`
   :'<div class="empty">কারো বাকি নাই</div>'}
  </section>
