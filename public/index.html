@@ -889,24 +889,23 @@ body.dark .dash-mini.due .val{color:#FBBF24}
  .report-wrap table{font-size:15.5px}
 }
 
-/* ===== v35: দিন অনুযায়ী scroll card (আজ, গতকাল, আগের দিন...) ===== */
-.day-controls{display:flex;align-items:center;gap:10px;margin:2px 0 10px}
+/* ===== v36: দিনের card hide, একটা visible, swipe + নিচে button/dot ===== */
+.day-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 2px}
 .day-nav{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:22px;font-weight:800;line-height:1;cursor:pointer;box-shadow:var(--shadow)}
 .day-nav:disabled{opacity:.35;cursor:default;box-shadow:none}
-.day-hint{flex:1;text-align:center;color:var(--muted);font-size:14px;font-weight:700;line-height:1.45}
-.day-dots{display:flex;justify-content:center;gap:7px;margin-top:12px}
+.day-hint{text-align:center;margin:0 0 8px;color:var(--muted);font-size:14px;font-weight:700;line-height:1.45}
+.day-dots{display:flex;justify-content:center;align-items:center;gap:7px;flex:1}
 .day-dot{width:9px;height:9px;border-radius:99px;border:0;padding:0;background:var(--border);cursor:pointer;transition:all .2s}
 .day-dot.sel{width:26px;background:var(--primary,#0F766E)}
-.day-scroll{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;padding:2px 2px 6px}
+.day-scroll{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;padding:2px 0 6px;touch-action:pan-x pan-y}
 .day-scroll::-webkit-scrollbar{display:none}
-.day-slide{flex:0 0 calc(100% - 20px);scroll-snap-align:start;scroll-snap-stop:always;margin-right:12px;min-width:0}
-.day-slide:last-child{margin-right:2px}
+.day-slide{flex:0 0 100%;width:100%;scroll-snap-align:start;scroll-snap-stop:always;margin-right:0;min-width:0;overflow:hidden}
+.day-slide:last-child{margin-right:0}
 .day-slide-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 2px 10px}
 .day-badge{background:linear-gradient(135deg,#172554,#0F766E);color:#fff;font-size:16px;font-weight:800;padding:7px 16px;border-radius:99px}
 .day-slide-head .day-date{font-size:16.5px;font-weight:800}
 .day-slide-head .day-ago{color:var(--muted);font-size:14px;font-weight:700}
 @media(max-width:640px){
- .day-slide{flex-basis:calc(100% - 16px)}
  .day-hint{font-size:13.5px}
  .day-nav{width:42px;height:42px}
 }
@@ -1311,7 +1310,7 @@ function daySlideHtml(day,totalDue){
 }
 function dayScrollStep(){
  const box=$('dayScroll');if(!box||!box.firstElementChild)return 0;
- return box.firstElementChild.getBoundingClientRect().width+12;
+ return box.clientWidth;
 }
 function dashDayGo(i){
  const box=$('dayScroll');if(!box)return;
@@ -1330,7 +1329,7 @@ function dashDaySync(){
  if(prev)prev.disabled=i<=0;
  if(next)next.disabled=i>=box.children.length-1;
  const hint=$('dayHint');
- if(hint)hint.textContent=i===0?'পাশে স্ক্রল করলে গতকালের হিসাব আসবে':i>=box.children.length-1?'শেষ দিন, আগের দিকে স্ক্রল করলে পরের দিন আসবে':'আরো পাশে স্ক্রল করলে তার আগের দিনের হিসাব আসবে';
+ if(hint)hint.textContent=i===0?'হাত দিয়ে পাশে সরালে গতকালের হিসাব আসবে':i>=box.children.length-1?'শেষ দিন, উল্টো দিকে সরালে পরের দিন আসবে':'আরো পাশে সরালে তার আগের দিনের হিসাব আসবে';
 }
 async function vDash(){
  const d=await api('/api/dashboard');
@@ -1366,13 +1365,13 @@ async function vDash(){
  </div>
  <section class="dash-total">
   <div class="dash-total-head"><div class="head-l"><h2>দিনের হিসাব</h2><small>আজ থেকে আগের ৭ দিন</small></div><button type="button" class="btn gray dash-all-btn" onclick="openAllHisab()">সব হিসাব দেখো ›</button></div>
+  <div class="day-hint" id="dayHint">হাত দিয়ে পাশে সরালে গতকালের হিসাব আসবে</div>
+  <div class="day-scroll" id="dayScroll" onscroll="dashDaySync()">${days.map(day=>daySlideHtml(day,x.totalDue)).join('')}</div>
   <div class="day-controls">
    <button type="button" class="day-nav" id="dayPrev" onclick="dashDayMove(-1)" aria-label="পরের দিনের হিসাব" title="পরের দিন">‹</button>
-   <div class="day-hint" id="dayHint">পাশে স্ক্রল করলে গতকালের হিসাব আসবে</div>
+   <div class="day-dots">${days.map((day,i)=>`<button type="button" class="day-dot${i===0?' sel':''}" onclick="dashDayGo(${i})" aria-label="${day.daysAgo===0?'আজকের':day.daysAgo===1?'গতকালের':bnNumText(day.daysAgo)+' দিন আগের'} হিসাব"></button>`).join('')}</div>
    <button type="button" class="day-nav" id="dayNext" onclick="dashDayMove(1)" aria-label="আগের দিনের হিসাব" title="আগের দিন">›</button>
   </div>
-  <div class="day-scroll" id="dayScroll" onscroll="dashDaySync()">${days.map(day=>daySlideHtml(day,x.totalDue)).join('')}</div>
-  <div class="day-dots">${days.map((day,i)=>`<button type="button" class="day-dot${i===0?' sel':''}" onclick="dashDayGo(${i})" aria-label="${day.daysAgo===0?'আজকের':day.daysAgo===1?'গতকালের':bnNumText(day.daysAgo)+' দিন আগের'} হিসাব"></button>`).join('')}</div>
  </section>
  <section><div class="recent-head"><h2>সাম্প্রতিক লেনদেন</h2><div class="recenttabs" id="recentTabs"></div></div><div id="recentBody"></div></section>`;
  window._recentByType=d.recentByType||{all:d.recent||[],
