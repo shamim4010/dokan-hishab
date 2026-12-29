@@ -920,71 +920,31 @@ function editEntry(e){if(!canEditEntry(e))return alert('🔒 ১ মিনিট
 </script>
 <script>
 async function vDash(){
- const[d,ins,daySum]=await Promise.all([api('/api/dashboard'),api('/api/insights'),api('/api/daily-summary').catch(()=>null)]);
- window._dailySummary=daySum?daySum.text:'';
+ const d=await api('/api/dashboard');
  $('storage').textContent='ডেটা: '+d.storage;
  const prevDay=d.last30[d.last30.length-2]||{};
  const pct=(now,old)=>{if(!old||old<0)return '';const p=Math.round((now-old)/old*100);return `<span class="delta ${p<0?'down':'up'}">${p>0?'+':''}${p}%</span>`};
  const stat=(icon,label,val,badge)=>`<div class="card stat"><div class="stat-top"><span class="stat-ic">${TABS.find(t=>t[0]===icon)[1]}</span>${badge||''}</div><div class="lbl">${label}</div><div class="val">${bn(val)}</div></div>`;
  const week=d.last30.slice(-7),max=Math.max(1,...week.map(x=>x.income));
- const low=d.lowStock.map(s=>esc(s.name)+' ('+num(s.quantity)+' '+esc(s.unit||'')+')').join(', ');
- const remind=currentUser&&currentUser.role==='admin'&&d.backup&&d.backup.reminder;
  $('view').innerHTML=`
  <div class="cards">
   ${stat('income','আজকের বিক্রি',d.today.sales,pct(d.today.sales,prevDay.income))}
+  ${stat('cash','আজ হাতে পাওয়া',d.today.collected)}
+  ${stat('expense','আজকের খরচ',d.today.expense)}
   ${stat('report','আজকের লাভ',d.today.profit,pct(d.today.profit,prevDay.profit))}
-  ${stat('cash','এই মাসের বিক্রি',d.month.sales,pct(d.month.sales,d.prevMonth&&d.prevMonth.sales))}
   ${stat('due','মোট বাকি পাওনা',d.totalDue)}
  </div>
- <div class="dash">
-  <div class="dash-main">
-   <section><div class="sec-head"><h2>বাকি আদায়</h2><button class="link" onclick="go('due')">সব দেখো</button></div>
-    ${d.dueReminders.slice(0,5).map(c=>`<div class="order"><div><b><button class="link" onclick="openCustomerPage('${c.id}')">${esc(c.name)} ›</button></b><small>${esc(c.phone||'')} ${c.lastDueDate||''}</small></div><b class="red">বাকি ${bn(c.dueAmount)}</b><button class="btn small" onclick="payDue('${c.id}')">জমা নাও</button></div>`).join('')||'<div class="empty">কারো বাকি নাই</div>'}</section>
-   <section><h2>বিক্রি: শেষ ৭ দিন</h2><div class="bars">${week.map(x=>`<div class="bar" title="${x.date}: ${bn(x.income)}"><span>${x.income?bn(x.income):''}</span><div><i style="height:${Math.max(0,x.income/max*100)}%"></i></div><small>${x.date.slice(8)}/${x.date.slice(5,7)}</small></div>`).join('')}</div></section>
-   <section><h2>সাম্প্রতিক লেনদেন</h2>${entryTable(d.recent,false)}</section>
-  </div>
-  <div class="dash-side">
-   <section class="dark-card"><h2>আজকের সারসংক্ষেপ</h2><div class="summary-text">${esc(window._dailySummary||'')}</div>
-    <div class="quick"><button class="btn ghosty" onclick="shareDailySummary()">Share করো</button><button class="btn ghosty" onclick="copyDailySummary()">Copy করো</button></div></section>
-   <section><h2>অ্যাকাউন্টের অবস্থা</h2>
-    <div class="status"><b>ডেটা স্টোরেজ</b><small>${esc(d.storage)}</small></div>
-    <div class="status ${d.lowStock.length?'warn':''}"><b>স্টক</b><small>${low?'কম: '+low:'কম স্টকের সতর্কতা নাই'}</small></div>
-    ${currentUser&&currentUser.role==='admin'?`<div class="status ${remind?'warn':''}"><b>Backup</b><small>${remind?'বাইরে backup নেওয়া দরকার':'ঠিক আছে'}</small>${remind?`<button class="btn small gray" onclick="downloadAuthed('/api/backup.json','dokan-hishab-backup.json')">Backup নাও</button>`:''}</div>`:''}</section>
-   <section><h2>এই মাসের টার্গেট</h2><div class="sec-head"><small>${bn(d.month.sales)} / ${bn(d.goal)}</small><b>${d.goalProgress}%</b></div><div class="progress"><div style="width:${Math.min(100,d.goalProgress)}%"></div></div></section>
-   <section><h2>ব্যবসার তথ্য</h2>${ins.items.map(i=>`<div class="insight">${esc(i)}</div>`).join('')}</section>
-  </div>
- </div>
- <details class="more" id="moreCharts"><summary>বিস্তারিত হিসাব ও চার্ট</summary>
-  <section><div class="ministats">
-   ${[['আজ হাতে পাওয়া',d.today.collected],['আজকের খরচ',d.today.expense],['এই মাসের খরচ',d.month.expense],['এই মাসের লাভ',d.month.profit],['বাকি থেকে মোট জমা',d.totalCollection]].map(x=>`<div><div class="l">${x[0]}</div><div class="v">${bn(x[1])}</div></div>`).join('')}
-   ${d.bestService?`<div><div class="l">সেরা সার্ভিস</div><div class="v">${esc(d.bestService.name)} ${bn(d.bestService.amount)}</div></div>`:''}
-  </div></section>
-  <section><h2>মাসিক লাভের ধারা</h2><canvas id="c2" height="120"></canvas></section>
-  <div class="grid2"><section><h2>সার্ভিস অনুযায়ী আয়</h2><canvas id="c3" height="180"></canvas></section><section><h2>খরচের খাত</h2><canvas id="c4" height="180"></canvas></section></div>
- </details>`;
- if(typeof Chart==='undefined'){document.querySelectorAll('canvas').forEach(c=>{const sec=c.closest('section');if(sec)sec.style.display='none'});const mc0=$('moreCharts');if(mc0)mc0.style.display='none';return}
- const dark=document.body.classList.contains('dark');
- Chart.defaults.color=dark?'#94A3B8':'#64748B';Chart.defaults.font.family="'Hind Siliguri',sans-serif";
- const moneyTip={callbacks:{label:c=>' '+c.dataset.label+': '+bn(c.parsed.y??c.parsed)}};
- charts.c2=new Chart($('c2'),{type:'line',data:{labels:d.months.map(x=>x.month),
-  datasets:[{label:'লাভ',data:d.months.map(x=>x.profit),borderColor:'#16845B',backgroundColor:'#16845B1A',fill:true,tension:.3},
-            {label:'বিক্রি',data:d.months.map(x=>x.income),borderColor:(dark?'#7FA7D9':'#2F5D8C'),tension:.3},
-            {label:'খরচ',data:d.months.map(x=>x.expense),borderColor:'#DC2626',tension:.3}]},
-  options:{responsive:true,plugins:{tooltip:moneyTip}}});
- const palette=['#EF4444','#F87171','#FCA5A5','#0F172A','#FECACA','#475569','#64748B','#94A3B8','#CBD5E1','#334155'];
- const pie=(id,obj)=>{const e=Object.entries(obj||{});
-  charts[id]=new Chart($(id),{type:'doughnut',data:{labels:e.map(x=>x[0]),
-   datasets:[{data:e.map(x=>x[1]),backgroundColor:palette}]},
-   options:{responsive:true,plugins:{tooltip:{callbacks:{label:c=>' '+bn(c.parsed)}},legend:{position:'bottom'}}}})};
- pie('c3',d.catIncome);pie('c4',d.catExpense);
- const mc=$('moreCharts');if(mc)mc.addEventListener('toggle',()=>{if(mc.open){charts.c2&&charts.c2.resize();charts.c3&&charts.c3.resize();charts.c4&&charts.c4.resize()}});
+ <section><h2>বিক্রি: শেষ ৭ দিন</h2><div class="bars">${week.map(x=>`<div class="bar" title="${x.date}: ${bn(x.income)}"><span>${x.income?bn(x.income):''}</span><div><i style="height:${Math.max(0,x.income/max*100)}%"></i></div><small>${x.date.slice(8)}/${x.date.slice(5,7)}</small></div>`).join('')}</div></section>
+ <section><h2>সাম্প্রতিক লেনদেন</h2>${entryTable(d.recent,false)}</section>`;
 }
 
+async function ensureDailySummary(){if(!window._dailySummary){const r=await api('/api/daily-summary').catch(()=>null);window._dailySummary=r?r.text:''}return window._dailySummary}
 async function copyDailySummary(){
- try{await navigator.clipboard.writeText(window._dailySummary||'');toast('Copy হয়েছে')}
- catch{prompt('Copy করো:',window._dailySummary||'')}}
+ const text=await ensureDailySummary();
+ try{await navigator.clipboard.writeText(text);toast('Copy হয়েছে')}
+ catch{prompt('Copy করো:',text)}}
 async function shareDailySummary(){
- const text=window._dailySummary||'';
+ const text=await ensureDailySummary();
  if(navigator.share){try{await navigator.share({title:'আজকের হিসাব',text});return}catch{}}
  copyDailySummary();}
 function fillCats(extra){
@@ -1566,6 +1526,8 @@ async function vReport(){
   <div><button class="btn" onclick="loadReport(true)">কাস্টম দেখাও</button></div>
   <div><button class="btn gray" onclick="exportCsvReport()">CSV / Excel</button></div>
   <div><button class="btn gray" onclick="printReport()">প্রিন্ট / PDF</button></div>
+  <div><button class="btn gray" onclick="shareDailySummary()">আজকের সারসংক্ষেপ Share</button></div>
+  <div><button class="btn gray" onclick="copyDailySummary()">সারসংক্ষেপ Copy</button></div>
  </div><div id="reportBox" style="margin-top:14px"></div></section>`;
  loadReport(false);
 }
