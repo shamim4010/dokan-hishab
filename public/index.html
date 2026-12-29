@@ -743,6 +743,23 @@ body.dark .due-preview.is-error{background:#2A1111}
  .txndetail-head .note{font-size:18.5px}
  .due-preview{font-size:16.5px;padding:12px 13px}
 }
+
+/* ===== v27: recent transactions tabs - sob / ay / khoroch / baki joma alada ===== */
+.recent-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.recent-head h2{margin:0}
+.recenttabs{display:flex;gap:8px;flex-wrap:wrap}
+.recenttabs .chip{min-height:44px;padding:8px 16px}
+.recenttabs .chip .cnt{font-size:13px;font-weight:800;background:var(--primary-soft,rgba(11,110,93,.1));border-radius:99px;padding:1px 8px}
+.recenttabs .chip.sel .cnt{background:rgba(255,255,255,.25)}
+.recentgroup{margin-top:18px}
+.recentgroup:first-child{margin-top:2px}
+.recentgroup>h3{display:flex;align-items:center;gap:8px;font-size:18px;margin:0 0 11px}
+.recentgroup>h3 .dot{width:11px;height:11px;border-radius:50%;flex:none}
+.recentgroup.income>h3 .dot{background:#0B8A5F}
+.recentgroup.expense>h3 .dot{background:#DC2626}
+.recentgroup.payment>h3 .dot{background:#2563EB}
+.recentgroup>h3 .gsum{margin-left:auto;font-size:16px;color:var(--muted);font-weight:700;white-space:nowrap}
+@media(max-width:640px){.recenttabs{width:100%}.recenttabs .chip{flex:1 1 21%;padding:8px 6px;font-size:15px}}
 </style></head><body>
 <div id="offlineBar">ইন্টারনেট নাই, হিসাব সেভ হবে না। সংযোগ ফিরলে আবার চেষ্টা করো।</div>
 <div id="loginScreen"><div class="loginbox">
@@ -1080,6 +1097,29 @@ function editEntry(e){if(!canEditEntry(e))return alert('🔒 ১ মিনিট
 },60)}
 </script>
 <script>
+
+const RECENT_TABS=[['all','সব'],['income','আয়'],['expense','খরচ'],['payment','বাকি জমা']];
+function recentGroup(kind,label,list){
+ if(!list.length)return '';
+ const sum=list.reduce((t,e)=>t+(Number(e.amount)||0),0);
+ return `<div class="recentgroup ${kind}"><h3><span class="dot"></span>${label}<span class="gsum">${num(list.length)}টা • ${kind==='expense'?'−':'+'} ${bn(sum)}</span></h3>${entryTable(list,false)}</div>`;
+}
+function renderRecentTab(tab){
+ window._recentTab=tab;
+ const by=window._recentByType||{all:[],income:[],expense:[],payment:[]};
+ const tabs=$('recentTabs'),body=$('recentBody');if(!tabs||!body)return;
+ tabs.innerHTML=RECENT_TABS.map(([k,label])=>`<button type="button" class="chip${k===tab?' sel':''}" onclick="renderRecentTab('${k}')">${label}<span class="cnt">${num((by[k]||[]).length)}</span></button>`).join('');
+ if(tab==='all'){
+  // সব section: সবকিছু, কিন্তু ধরন অনুযায়ী ভাগ ভাগ করে, একসাথে মেশানো না
+  body.innerHTML=recentGroup('income','আয়',by.income||[])
+   +recentGroup('expense','খরচ',by.expense||[])
+   +recentGroup('payment','বাকি জমা',by.payment||[])
+   ||'<div class="empty">কোনো লেনদেন নাই</div>';
+ }else{
+  const label=RECENT_TABS.find(t=>t[0]===tab)[1];
+  body.innerHTML=recentGroup(tab,label,by[tab]||[])||`<div class="empty">সাম্প্রতিক কোনো ${label} নাই</div>`;
+ }
+}
 async function vDash(){
  const d=await api('/api/dashboard');
  $('storage').textContent='ডেটা: '+d.storage;
@@ -1096,7 +1136,12 @@ async function vDash(){
   ${stat('due','মোট বাকি পাওনা',d.totalDue)}
  </div>
  <section><h2>বিক্রি: শেষ ৭ দিন</h2><div class="bars">${week.map(x=>`<div class="bar" title="${x.date}: ${bn(x.income)}"><span>${x.income?bn(x.income):''}</span><div><i style="height:${Math.max(0,x.income/max*100)}%"></i></div><small>${x.date.slice(8)}/${x.date.slice(5,7)}</small></div>`).join('')}</div></section>
- <section><h2>সাম্প্রতিক লেনদেন</h2>${entryTable(d.recent,false)}</section>`;
+ <section><div class="recent-head"><h2>সাম্প্রতিক লেনদেন</h2><div class="recenttabs" id="recentTabs"></div></div><div id="recentBody"></div></section>`;
+ window._recentByType=d.recentByType||{all:d.recent||[],
+  income:(d.recent||[]).filter(e=>e.type==='income'&&!e.isCustomerPayment),
+  expense:(d.recent||[]).filter(e=>e.type==='expense'),
+  payment:(d.recent||[]).filter(e=>e.isCustomerPayment)};
+ renderRecentTab(window._recentTab||'all');
 }
 
 async function ensureDailySummary(){if(!window._dailySummary){const r=await api('/api/daily-summary').catch(()=>null);window._dailySummary=r?r.text:''}return window._dailySummary}
