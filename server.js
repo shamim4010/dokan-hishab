@@ -156,7 +156,7 @@ function guardEntryWindow(req,res,old){ // normal user: edit/delete only within 
  if(isAdminReq(req))return true;
  const saved=Date.parse(old.savedAt||old.createdAt||'');
  if(saved&&Date.now()-saved<=EDIT_WINDOW_MS)return true;
- res.status(403).json({error:'🔒 ১ মিনিট পার হয়ে গেছে, এখন আর এডিট/ডিলিট করা যাবে না। এখন শুধু অ্যাডমিন পারবে'});
+ res.status(403).json({error:'🔒 ১ মিনিট পার হয়ে গেছে, এখন আর এডিট/ডিলিট করা যাবে না। দরকার হলে অ্যাডমিন প্যানেল থেকে ঠিক করো'});
  return false;}
 
 // Accounting definitions:
@@ -170,20 +170,15 @@ async function allEntries(){const l=await entries.list({date:-1,createdAt:-1});
 async function liveEntries(){return(await allEntries()).filter(e=>!e.deletedAt);}
 function summarize(list){
  const rev=list.filter(isRevenue),exp=list.filter(isExpense);
- const pays=list.filter(e=>e.isCustomerPayment&&!e.deletedAt);
- const sales=money(rev.reduce((s,e)=>s+money(e.amount),0)); // income (baki aday is NOT income)
- const saleCollected=money(rev.reduce((s,e)=>s+paidOf(e),0)); // cash from sales
- const bakiCollection=money(pays.reduce((s,e)=>s+paidOf(e),0)); // old baki collected
- const collected=money(saleCollected+bakiCollection); // total cash in hand
- const newDue=money(rev.reduce((s,e)=>s+entryDueOf(e),0)); // baki that went out in this period
+ const sales=money(rev.reduce((s,e)=>s+money(e.amount),0));
+ const collected=money(list.filter(e=>e.type==='income'&&!e.deletedAt).reduce((s,e)=>s+paidOf(e),0));
  const expense=money(exp.reduce((s,e)=>s+money(e.amount),0));
  const expensePaid=money(exp.reduce((s,e)=>s+paidOf(e),0));
  const byCat={},expByCat={};
  rev.forEach(e=>byCat[e.category]=money((byCat[e.category]||0)+money(e.amount)));
  exp.forEach(e=>expByCat[e.category]=money((expByCat[e.category]||0)+money(e.amount)));
- return{income:sales,sales,collected,saleCollected,bakiCollection,newDue,expense,expensePaid,
-  profit:money(sales-expense),cashProfit:money(collected-expensePaid),
-  netCash:money(collected-expensePaid),count:rev.length+exp.length,paymentCount:pays.length,byCat,expByCat};
+ return{income:sales,sales,collected,expense,expensePaid,profit:money(sales-expense),
+  cashProfit:money(collected-expensePaid),count:rev.length+exp.length,byCat,expByCat};
 }
 const inRange=(e,from,to)=>(!from||e.date>=from)&&(!to||e.date<=to);
 
@@ -212,12 +207,9 @@ function customerDueCalc(c,list,allIds){
  const items=[];
  if(openingDue>0)items.push({id:'opening',date:(c.openingDueDate||c.lastDueDate||String(c.createdAt||'').slice(0,10)||todayStr()),
   category:'শুরুর বাকি',amount:openingDue,paidAmount:0,dueAmount:openingDue,note:'আগের হিসাব থেকে',isOpening:true});
- dueEntries.forEach(e=>items.push({id:e.id,txnId:e.txnId||'',type:'income',date:e.date,savedAt:e.savedAt||e.createdAt||null,
+ dueEntries.forEach(e=>items.push({id:e.id,txnId:e.txnId||'',date:e.date,savedAt:e.savedAt||e.createdAt||null,
   category:e.category,amount:money(e.grossAmount??e.amount),salesAmount:money(e.amount),paidAmount:paidOf(e),
-  dueAmount:entryDueOf(e),waivedAmount:money(e.waivedAmount||0),grossAmount:money(e.grossAmount??e.amount),
-  fullyReceived:!!e.fullyReceived,paymentStatus:e.paymentStatus||'partial',
-  customerId:e.customerId||c.id,customerName:e.customerName||c.name,customerPhone:e.customerPhone||c.phone||'',
-  note:e.note||'',operator:e.operator||'',editedCount:e.editedCount||0,
+  dueAmount:entryDueOf(e),waivedAmount:money(e.waivedAmount||0),note:e.note||'',operator:e.operator||'',
   quantity:e.quantity||null,rate:e.rate||null,paymentMethod:e.paymentMethod||'নগদ'}));
  items.forEach(it=>{const used=Math.min(credit,it.dueAmount);it.allocated=money(used);
   it.remaining=money(it.dueAmount-used);credit=money(credit-used);
@@ -529,15 +521,6 @@ app.get('/api/dashboard',async(req,res)=>{
   months.push({month:m,income:s.sales,expense:s.expense,profit:s.profit,collected:s.collected});
  }
  const monthList=list.filter(e=>e.date.startsWith(month)),monthSum=summarize(monthList);
- const todayList=list.filter(e=>e.date===today),todaySum=summarize(todayList);
- const selectedDate=validDate(req.query.date)?req.query.date:today;
- const dateSummary=summarize(list.filter(e=>e.date===selectedDate));
- const todayByMethod=METHODS.map(method=>{
-  const rows=todayList.filter(e=>(METHODS.includes(e.paymentMethod)?e.paymentMethod:'নগদ')===method);
-  const collected=money(rows.filter(e=>e.type==='income').reduce((t,e)=>t+paidOf(e),0));
-  const expense=money(rows.filter(isExpense).reduce((t,e)=>t+paidOf(e),0));
-  return{method,collected,expense,net:money(collected-expense)};}).filter(x=>x.collected||x.expense);
- const todayBest=Object.entries(todaySum.byCat).sort((a,b)=>b[1]-a[1])[0]||null;
  const best=Object.entries(monthSum.byCat).sort((a,b)=>b[1]-a[1])[0]||null;
  const custs=await syncedCustomers();
  const dueList=custs.filter(c=>(c.dueAmount||0)>0).sort((a,b)=>(b.dueAmount||0)-(a.dueAmount||0));
@@ -545,14 +528,7 @@ app.get('/api/dashboard',async(req,res)=>{
  const goal=await getSetting('monthlyGoal',30000);
  const prevD=new Date();prevD.setDate(1);prevD.setMonth(prevD.getMonth()-1);
  const prevMonth=summarize(list.filter(e=>e.date.startsWith(prevD.toISOString().slice(0,7))));
- const allSum=summarize(list);
- res.json({today:todaySum,selectedDate,dateSummary,todayByMethod,todayTopService:todayBest?{name:todayBest[0],amount:todayBest[1]}:null,dueCount:dueList.length,month:monthSum,prevMonth,all:allSum,
-  totals:{totalMoney:allSum.sales,totalCollected:allSum.collected,totalExpense:allSum.expense,totalProfit:allSum.profit,
-   totalDue:money(custs.reduce((s,c)=>s+(c.dueAmount||0),0)),dueCount:dueList.length,
-   totalBakiCollection:allSum.bakiCollection},
-  todayTotals:{income:todaySum.sales,saleCollected:todaySum.saleCollected,
-   bakiCollection:todaySum.bakiCollection,newDue:todaySum.newDue,collected:todaySum.collected,
-   expense:todaySum.expense,profit:todaySum.profit,netCash:todaySum.netCash},
+ res.json({today:summarize(list.filter(e=>e.date===today)),month:monthSum,prevMonth,all:summarize(list),
   last30,months,catIncome:monthSum.byCat,catExpense:monthSum.expByCat,
   bestService:best?{name:best[0],amount:best[1]}:null,
   totalDue:money(custs.reduce((s,c)=>s+(c.dueAmount||0),0)),
@@ -1319,10 +1295,8 @@ app.get('/api/customers/:id/ledger',async(req,res)=>{
   if(e.isCustomerPayment)balance=money(balance-paidOf(e));
   return{...e,dueOfEntry:entryDueOf(e),balanceAfter:Math.max(0,balance),advanceAfter:Math.max(0,money(-balance))};
  });
- const payments=calc.pays.slice().reverse().map(e=>({id:e.id,type:'income',isCustomerPayment:true,category:'বাকি জমা',
-  amount:paidOf(e),paidAmount:paidOf(e),dueAmount:0,paymentStatus:'paid',date:e.date,
-  customerId:e.customerId||c.id,customerName:e.customerName||c.name,customerPhone:e.customerPhone||c.phone||'',
-  savedAt:e.savedAt||e.createdAt||null,note:e.note||'',paymentMethod:e.paymentMethod||'নগদ',operator:e.operator||'',txnId:e.txnId||'',editedCount:e.editedCount||0}));
+ const payments=calc.pays.slice().reverse().map(e=>({id:e.id,amount:paidOf(e),date:e.date,
+  savedAt:e.savedAt||e.createdAt||null,note:e.note||'',paymentMethod:e.paymentMethod||'নগদ',operator:e.operator||'',txnId:e.txnId||''}));
  res.json({customer:view,rows,payments,dueEntries:calc.dueEntries,
   remainingDueEntries:calc.remainingItems,aging:calc.aging,
   writeOffs:(view.writeOffs||[]).slice().reverse()});

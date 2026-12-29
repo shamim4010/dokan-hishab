@@ -760,36 +760,6 @@ body.dark .due-preview.is-error{background:#2A1111}
 .recentgroup.payment>h3 .dot{background:#2563EB}
 .recentgroup>h3 .gsum{margin-left:auto;font-size:16px;color:var(--muted);font-weight:700;white-space:nowrap}
 @media(max-width:640px){.recenttabs{width:100%}.recenttabs .chip{flex:1 1 21%;padding:8px 6px;font-size:15px}}
-
-/* ===== v28: masked mobile, total + date-wise dashboard boxes, small widgets ===== */
-.quickactions{display:flex;gap:9px;flex-wrap:wrap;margin:0 0 14px}
-.quickactions .btn{min-height:46px;padding:10px 16px}
-.dashbox{margin-top:14px}
-.dashbox-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
-.dashbox-head h2{margin:0}
-.dashbox-head input[type=date]{width:auto;min-height:46px;font-weight:700}
-.minigrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.ministat{background:var(--surface-muted,#F1F5F9);border:1px solid var(--border);border-radius:14px;padding:13px 14px;min-width:0}
-body.dark .ministat{background:rgba(255,255,255,.04)}
-.ministat span{display:block;color:var(--muted);font-size:14px;font-weight:700}
-.ministat b{display:block;font-size:clamp(19px,4.8vw,25px);margin-top:3px;overflow-wrap:anywhere}
-.widgetgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.widget{background:var(--surface-muted,#F1F5F9);border:1px solid var(--border);border-radius:14px;padding:14px;min-width:0}
-body.dark .widget{background:rgba(255,255,255,.04)}
-.widget h3{margin:0 0 9px;font-size:16px;color:var(--muted)}
-.widget .bigline{font-size:20px;font-weight:800;line-height:1.45;overflow-wrap:anywhere}
-.methodrows{display:grid;gap:6px}
-.methodrows div{display:flex;justify-content:space-between;gap:10px;font-size:16px}
-.methodrows b{white-space:nowrap}
-.card .sub2{color:var(--muted);font-size:14px;font-weight:700;margin-top:5px}
-@media(max-width:640px){
- .dashcards>.card:first-child{grid-column:1/-1;min-height:128px}
- .dashcards>.card:first-child .val{font-size:36px}
- .minigrid{grid-template-columns:1fr 1fr}
- .widgetgrid{grid-template-columns:1fr}
- .quickactions .btn{flex:1 1 30%;padding:10px 8px}
- .dashbox-head input[type=date]{flex:1}
-}
 </style></head><body>
 <div id="offlineBar">ইন্টারনেট নাই, হিসাব সেভ হবে না। সংযোগ ফিরলে আবার চেষ্টা করো।</div>
 <div id="loginScreen"><div class="loginbox">
@@ -830,44 +800,24 @@ body.dark .widget{background:rgba(255,255,255,.04)}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const bn=n=>'৳'+Number(n||0).toLocaleString('bn-BD',{maximumFractionDigits:2});
+const maskPhone=v=>{let x=String(v||'').replace(/[^0-9]/g,'');if(x.startsWith('880'))x='0'+x.slice(3);return x.length>=7?x.slice(0,3)+'****'+x.slice(-3):(x?'****':'')}; // list/recent এ নম্বর hide, পুরা নম্বর শুধু খাতায়
 const num=n=>Number(n||0).toLocaleString('bn-BD');
-const maskPhone=v=>{let x=String(v||'').replace(/[^0-9]/g,'');if(x.startsWith('880'))x='0'+x.slice(3);return x.length>=7?x.slice(0,3)+'****'+x.slice(-3):(x?'****':'')};
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const TOTAL_CAT='মোট বিক্রি (একসাথে)';
 const fmtSaved=e=>{const t=e&&(e.savedAt||e.createdAt);return t?new Date(t).toLocaleString('bn-BD',{timeZone:'Asia/Dhaka',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'}):''};
 const isAdminUser=()=>!!(currentUser&&currentUser.role==='admin');
-const _entryReg={};
 const entrySavedMs=e=>Date.parse((e&&(e.savedAt||e.createdAt))||'')||0;
 const entryEditLeft=e=>Math.max(0,60-Math.floor((Date.now()-entrySavedMs(e))/1000));
-const canEditEntry=(e,kind='edit')=>{
- if(!e||e.deletedAt||e.isOpening||e.id==='opening')return false;
- if(isAdminUser())return true; // admin: anytime, directly from card/popup/list, no admin panel needed
- if(kind==='edit'&&meta.lockEdit)return false;
- if(kind==='delete'&&meta.lockDelete)return false;
- return !!(entrySavedMs(e)&&Date.now()-entrySavedMs(e)<=60000);}; // staff: only within 1 minute of save
-const entryLockTitle=(e,kind)=>isAdminUser()?'':(kind==='edit'&&meta.lockEdit)?'অ্যাডমিন এডিট লক করে রেখেছে'
- :(kind==='delete'&&meta.lockDelete)?'অ্যাডমিন ডিলিট লক করে রেখেছে'
- :'১ মিনিট পার হয়ে গেছে, এখন শুধু অ্যাডমিন এডিট/ডিলিট করতে পারবে';
-const editWindowHtml=e=>{
- if(!e||e.isOpening||e.id==='opening')return '';
- if(e.deletedAt)return '<span class="badge due">মোছা এন্ট্রি</span>';
- if(isAdminUser())return '<span class="badge partial">অ্যাডমিন: যেকোনো সময় এডিট/ডিলিট</span>';
- if(meta.lockEdit&&meta.lockDelete)return '<span class="badge due">🔒 অ্যাডমিন এডিট/ডিলিট লক করেছে</span>';
- if(canEditEntry(e)||canEditEntry(e,'delete'))return `<span class="badge paid" data-edit-window="${entrySavedMs(e)+60000}">এডিট/ডিলিট আর ${num(entryEditLeft(e))} সেকেন্ড</span>`;
- return '<span class="badge due">🔒 ১ মিনিট পার, এডিট/ডিলিট লক</span>';};
-const registerEntry=e=>{if(e&&e.id&&e.id!=='opening')_entryReg[e.id]={e,actions:true};return e};
-const entryActionButtons=(e,small=true)=>{
- if(!e||e.deletedAt||e.isOpening||e.id==='opening')return '';
- registerEntry(e);
- const cls=small?'btn small':'btn';
- return `<button type="button" class="${cls} ghost entry-edit-btn" ${canEditEntry(e,'edit')?'':`disabled title="${entryLockTitle(e,'edit')}"`} onclick="event.stopPropagation();editEntry(_entryReg['${e.id}'].e)">✏️ এডিট</button>
- <button type="button" class="${cls} red entry-del-btn" ${canEditEntry(e,'delete')?'':`disabled title="${entryLockTitle(e,'delete')}"`} onclick="event.stopPropagation();delEntry('${e.id}')">🗑 ডিলিট</button>`;};
+const canEditEntry=e=>isAdminUser()||(entrySavedMs(e)&&Date.now()-entrySavedMs(e)<=60000);
+const editWindowHtml=e=>isAdminUser()?'<span class="badge partial">অ্যাডমিন: যেকোনো সময় এডিট/ডিলিট</span>'
+ :canEditEntry(e)?`<span class="badge paid" data-edit-window="${entrySavedMs(e)+60000}">এডিট/ডিলিট আর ${num(entryEditLeft(e))} সেকেন্ড</span>`
+ :'<span class="badge due">🔒 ১ মিনিট পার, এডিট/ডিলিট লক</span>';
 setInterval(()=>{document.querySelectorAll('[data-edit-window]').forEach(el=>{
  const left=Math.max(0,Math.ceil((Number(el.dataset.editWindow)-Date.now())/1000));
  if(left>0){el.textContent='এডিট/ডিলিট আর '+num(left)+' সেকেন্ড';return}
  el.textContent='🔒 ১ মিনিট পার, এডিট/ডিলিট লক';el.className='badge due';delete el.dataset.editWindow;
- const card=el.closest('.txncard,.khatacard,.txndetail-head,.modal .box,tr')||document;
- card.querySelectorAll('.entry-edit-btn,.entry-del-btn').forEach(b=>{if(!isAdminUser()){b.disabled=true;b.title='১ মিনিট পার হয়ে গেছে, এখন শুধু অ্যাডমিন এডিট/ডিলিট করতে পারবে'}});});},1000);
+ const card=el.closest('.txncard,.txndetail-head,.modal .box')||document;
+ card.querySelectorAll('.entry-edit-btn,.entry-del-btn').forEach(b=>{b.disabled=true;b.title='১ মিনিট পার হয়ে গেছে, অ্যাডমিন প্যানেল থেকে ঠিক করো'});});},1000);
 const entryRange=e=>e.isTotalEntry?`${e.dateFrom||e.date} থেকে ${e.dateTo||e.date}`:e.date;
 let meta={incomeCats:[],expenseCats:[],paymentMethods:['নগদ','bKash','Nagad','ব্যাংক','অন্যান্য']};
 let settings={},prices=[],charts={},editId=null,currentTab='dash';
@@ -974,7 +924,7 @@ function openSearch(){
       <b class="${c.dueAmount>0?'red':'green'}">বাকি ${bn(c.dueAmount)}</b></div>`).join(''):'')
     +(d.services.length?'<h3>সার্ভিস</h3>'+d.services.map(x=>
      `<div class="snaprow"><span>${esc(x.service)}</span><b>${bn(x.rate)}/${esc(x.unit||'টা')}</b></div>`).join(''):'')
-    +(d.entries.length?'<h3>হিসাব</h3>'+entryTable(d.entries):'')
+    +(d.entries.length?'<h3>হিসাব</h3>'+entryTable(d.entries,false):'')
     +(!d.customers.length&&!d.services.length&&!d.entries.length?'<div class="empty">কিছু পাওয়া যায় নাই</div>':'');
   }catch(e){$('searchBox').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
  },300)};}
@@ -1013,7 +963,7 @@ function openMore(){
   +TABS.map(t=>`<button onclick="closeModal();go('${t[0]}')"><span>${t[1]}</span>${t[2]}</button>`).join('')
   +'</div><div class="sheet-actions"><button class="btn gray" onclick="closeModal();toggleDark()">ডার্ক মোড</button><button class="btn red" onclick="closeModal();logout()">লগআউট</button></div>');
 }
-function go(tab){window._khataOpen=false;window._ledgerCustId=null;currentTab=tab;const t=TABS.find(x=>x[0]===tab);
+function go(tab){currentTab=tab;const t=TABS.find(x=>x[0]===tab);
  $('pageTitle').textContent=t[2];$('pageSub').textContent=t[3];
  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
  window.scrollTo(0,0);render();
@@ -1031,10 +981,11 @@ const statusBadge=e=>{const s=e.paymentStatus||'paid';
 const detailLine=e=>{
  const reason=e.isCustomerPayment?'বাকি জমা':e.type==='expense'?'খরচের কারণ':'সার্ভিস / আয়ের কারণ';
  return `<span class="detail"><span class="muted">${reason}:</span> <b>${esc(e.category||'—')}</b>${e.note?`<br><span class="muted">বিবরণ:</span> <b>${esc(e.note)}</b>`:''}${e.customerName?`<br><span class="muted">গ্রাহক:</span> ${esc(e.customerName)}${e.customerPhone?' • '+esc(maskPhone(e.customerPhone)):''}`:''}</span>`};
+const _entryReg={};
 const entryTypeLabel=e=>e.isCustomerPayment?'বাকি জমা':e.type==='income'?'আয়':'খরচ';
 const entryKind=e=>e.isCustomerPayment?'payment':e.type==='income'?'income':'expense';
 function entryCard(e,actions=true){
- registerEntry(e);
+ _entryReg[e.id]={e,actions};
  const paid=e.paidAmount!==undefined?e.paidAmount:e.amount;
  const due=e.dueAmount!==undefined?e.dueAmount:Math.max(0,e.amount-paid);
  const sub=e.waivedAmount?`হিসাব ${bn(e.grossAmount??e.amount)} • ছাড় ${bn(e.waivedAmount)}`
@@ -1054,9 +1005,10 @@ function entryCard(e,actions=true){
    ${fmtSaved(e)?`<span>সেভ: ${fmtSaved(e)}</span>`:''}
    <span>${esc(e.paymentMethod||'নগদ')}</span>
    ${e.operator?`<span class="who">${esc(e.operator)}</span>`:''}
-   ${!e.deletedAt?`<span class="txn-actions" onclick="event.stopPropagation()">
+   ${actions?`<span class="txn-actions" onclick="event.stopPropagation()">
     <button class="btn small ghost" onclick="printReceipt(_entryReg['${e.id}'].e)" title="রসিদ" aria-label="রসিদ"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg></button>
-    ${entryActionButtons(e)}</span>`:''}
+    <button class="btn small ghost entry-edit-btn" ${canEditEntry(e)?'':'disabled title="১ মিনিট পার হয়ে গেছে, অ্যাডমিন প্যানেল থেকে ঠিক করো"'} onclick="editEntry(_entryReg['${e.id}'].e)" aria-label="এডিট"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button>
+    <button class="btn small red entry-del-btn" ${canEditEntry(e)?'':'disabled title="১ মিনিট পার হয়ে গেছে, অ্যাডমিন প্যানেল থেকে ঠিক করো"'} onclick="delEntry('${e.id}')" aria-label="মুছো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></span>`:''}
    ${editWindowHtml(e)}<span class="more">বিস্তারিত ›</span>
   </div></article>`;
 }
@@ -1065,7 +1017,7 @@ const entryTable=(list,actions=true)=>list.length?
  :'<div class="empty">কোনো এন্ট্রি নাই</div>';
 function openEntryDetail(id){
  const reg=_entryReg[id];if(!reg)return;
- const e=reg.e;
+ const e=reg.e,actions=reg.actions;
  const paid=e.paidAmount!==undefined?e.paidAmount:e.amount;
  const due=e.dueAmount!==undefined?e.dueAmount:Math.max(0,e.amount-paid);
  const reason=e.isCustomerPayment?'বাকি জমা':e.type==='expense'?'খরচের কারণ':'সার্ভিস / আয়ের কারণ';
@@ -1098,9 +1050,8 @@ function openEntryDetail(id){
   </div><p>${editWindowHtml(e)}</p>
   <div class="txndetail-actions">
    <button class="btn gray" onclick="printReceipt(_entryReg['${e.id}'].e)">রসিদ প্রিন্ট</button>
-   ${entryActionButtons(e,false)}
-   ${e.deletedAt&&isAdminUser()?`<button class="btn greenb" onclick="adminRestore('${e.id}')">↩️ ফেরত আনো</button>
-   <button class="btn red" onclick="adminPermanent('${e.id}')">স্থায়ী মোছা</button>`:''}
+   ${actions?`<button class="btn entry-edit-btn" ${canEditEntry(e)?'':'disabled title="১ মিনিট পার হয়ে গেছে"'} onclick="closeModal();editEntry(_entryReg['${e.id}'].e)">এডিট করো</button>
+   <button class="btn red entry-del-btn" ${canEditEntry(e)?'':'disabled title="১ মিনিট পার হয়ে গেছে"'} onclick="closeModal();delEntry('${e.id}')">মুছে ফেলো</button>`:''}
    <button class="btn ghost" onclick="closeModal()">বন্ধ করো</button>
   </div>`);
 }
@@ -1117,60 +1068,16 @@ function printReceipt(e){
   <h3>মোট: ${bn(e.grossAmount??e.amount)} &nbsp; জমা: ${bn(paid)}${e.waivedAmount?' &nbsp; ছাড়: '+bn(e.waivedAmount):''} &nbsp; বাকি: ${bn(e.dueAmount!==undefined?e.dueAmount:e.amount-paid)}</h3>
   <p>ধন্যবাদ! আবার আসবেন </p></div>`);
 }
-function refreshAfterEntry(){
- const q=$('searchQ');
- if(q&&$('modal').classList.contains('open')){q.dispatchEvent(new Event('input'));return}
- closeModal();
- if(window._khataOpen&&window._custPageId){openCustomerPage(window._custPageId);return}
- if(window._ledgerCustId){showLedger(window._ledgerCustId);return}
- if(currentTab==='admin'){loadAdmin();return}
- render();}
-function returnAfterEdit(fallbackType){
- editId=null;
- if(window._editReturn==='admin'){window._editReturn='';window._adminTab='entries';go('admin');return}
- const custId=window._editReturnCustId,tab=window._editReturnTab;
- window._editReturnCustId=null;window._editReturnTab=null;
- if(custId){openCustomerPage(custId);return}
- go(tab&&tab!=='add'?tab:(fallbackType||'dash'));}
-function cancelEditEntry(){returnAfterEdit()}
 async function delEntry(id){
- const reg=_entryReg[id];
- if(reg&&!canEditEntry(reg.e,'delete'))return alert('🔒 '+(entryLockTitle(reg.e,'delete')||'এখন ডিলিট করা যাবে না'));
+ const reg=_entryReg[id];if(reg&&!canEditEntry(reg.e))return alert('🔒 ১ মিনিট পার হয়ে গেছে, এখন আর ডিলিট করা যাবে না। অ্যাডমিন প্যানেল থেকে ঠিক করো');
  let note='';
- if(meta.requireDeleteNote&&!isAdminUser()){note=prompt('মোছার কারণ লিখো (অ্যাডমিন নিয়ম):')||'';
+ if(meta.requireDeleteNote){note=prompt('মোছার কারণ লিখো (অ্যাডমিন নিয়ম):')||'';
   if(!note)return alert('কারণ ছাড়া মোছা যাবে না')}
  else if(!confirm('এন্ট্রি মুছে ফেলবা? (ইতিহাসে থেকে যাবে, অ্যাডমিন ফেরত আনতে পারবে)'))return;
  try{await api('/api/entries/'+id,{method:'DELETE',
-  body:JSON.stringify({note})});toast('মুছে গেছে');refreshAfterEntry()}
+  body:JSON.stringify({note})});toast('মুছে গেছে');render()}
  catch(e){alert(e.message)}}
-function editPaymentEntry(e){
- openModal(`<h2>বাকি জমা ঠিক করো</h2>
-  <p>${editWindowHtml(e)}</p>
-  <div class="grid">
-   <div><label>জমার পরিমাণ (৳) *</label><input id="payEditAmt" type="number" min="0.01" step="any" value="${e.amount}"></div>
-   <div><label>তারিখ</label><input id="payEditDate" type="date" value="${esc(e.date)}"></div>
-   <div><label>মাধ্যম</label><select id="payEditMethod">${meta.paymentMethods.map(m=>`<option ${m===(e.paymentMethod||'নগদ')?'selected':''}>${esc(m)}</option>`).join('')}</select></div>
-   <div class="full-field"><label>বিবরণ</label><textarea id="payEditNote" class="desc-big" rows="3">${esc(e.note||'')}</textarea></div>
-  </div>
-  <div class="txndetail-actions">
-   <button class="btn" onclick="savePaymentEdit('${e.id}')">আপডেট করো</button>
-   <button class="btn red entry-del-btn" ${canEditEntry(e,'delete')?'':`disabled title="${entryLockTitle(e,'delete')}"`} onclick="delEntry('${e.id}')">ডিলিট</button>
-   <button class="btn ghost" onclick="refreshAfterEntry()">বাতিল</button>
-  </div>`);}
-async function savePaymentEdit(id){
- const reg=_entryReg[id];if(reg&&!canEditEntry(reg.e,'edit'))return alert('🔒 '+(entryLockTitle(reg.e,'edit')||'এখন এডিট করা যাবে না'));
- try{await api('/api/entries/'+id,{method:'PUT',body:JSON.stringify({
-   amount:$('payEditAmt').value,date:$('payEditDate').value,
-   paymentMethod:$('payEditMethod').value,note:$('payEditNote').value})});
-  toast('আপডেট হয়েছে');refreshAfterEntry()}
- catch(e){alert(e.message)}}
-function editEntry(e){
- if(!canEditEntry(e,'edit'))return alert('🔒 '+(entryLockTitle(e,'edit')||'এখন এডিট করা যাবে না'));
- if(window._editReturn!=='admin'){
-  window._editReturnTab=currentTab;
-  window._editReturnCustId=window._khataOpen?window._custPageId:null;}
- if(e.isCustomerPayment)return editPaymentEntry(e);
- editId=e.id;const khataId=window._editReturnCustId;go('add');window._editReturnCustId=khataId;let tries=0;const wait=setInterval(()=>{if(++tries>80){clearInterval(wait);return}
+function editEntry(e){if(!canEditEntry(e))return alert('🔒 ১ মিনিট পার হয়ে গেছে, এখন আর এডিট করা যাবে না। অ্যাডমিন প্যানেল থেকে ঠিক করো');editId=e.id;go('add');let tries=0;const wait=setInterval(()=>{if(++tries>80){clearInterval(wait);return}
  if(!$('fCat')||!window._entryCusts)return;clearInterval(wait);
  $('fType').value=e.type;fillCats(e.category);$('fCat').value=e.category;syncSvcChips();
  $('fQty').value=e.quantity||'';$('fRate').value=e.rate||'';$('fAmt').value=e.grossAmount??e.amount;
@@ -1196,7 +1103,7 @@ const RECENT_TABS=[['all','সব'],['income','আয়'],['expense','খরচ
 function recentGroup(kind,label,list){
  if(!list.length)return '';
  const sum=list.reduce((t,e)=>t+(Number(e.amount)||0),0);
- return `<div class="recentgroup ${kind}"><h3><span class="dot"></span>${label}<span class="gsum">${num(list.length)}টা • ${kind==='expense'?'−':'+'} ${bn(sum)}</span></h3>${entryTable(list)}</div>`;
+ return `<div class="recentgroup ${kind}"><h3><span class="dot"></span>${label}<span class="gsum">${num(list.length)}টা • ${kind==='expense'?'−':'+'} ${bn(sum)}</span></h3>${entryTable(list,false)}</div>`;
 }
 function renderRecentTab(tab){
  window._recentTab=tab;
@@ -1214,67 +1121,21 @@ function renderRecentTab(tab){
   body.innerHTML=recentGroup(tab,label,by[tab]||[])||`<div class="empty">সাম্প্রতিক কোনো ${label} নাই</div>`;
  }
 }
-const yesterday=()=>{const d=new Date(today()+'T12:00:00');d.setDate(d.getDate()-1);return d.toISOString().slice(0,10)};
-const miniStats=x=>`
- <div class="ministat"><span>ইনকাম / বিক্রি</span><b>${bn(x.sales)}</b></div>
- <div class="ministat"><span>বিক্রি থেকে জমা</span><b class="green">${bn(x.saleCollected??x.collected)}</b></div>
- <div class="ministat"><span>বাকি আদায়</span><b class="green">${bn(x.bakiCollection||0)}</b></div>
- <div class="ministat"><span>মোট হাতে পাওয়া</span><b class="green">${bn(x.collected)}</b></div>
- <div class="ministat"><span>বাকি গেল</span><b class="red">${bn(x.newDue||0)}</b></div>
- <div class="ministat"><span>খরচ</span><b class="red">${bn(x.expense)}</b></div>
- <div class="ministat"><span>লাভ</span><b>${bn(x.profit)}</b></div>
- <div class="ministat"><span>নেট ক্যাশ (হাতে − খরচ)</span><b>${bn(x.netCash??x.cashProfit??0)}</b></div>`;
-async function loadDashDate(date){
- const box=$('dashDateBox');if(!box||!date)return;
- box.innerHTML='<div class="empty">হিসাব আসতেছে...</div>';
- try{const d=await api('/api/dashboard?date='+encodeURIComponent(date));
-  if($('dashDateBox'))$('dashDateBox').innerHTML=`<div class="minigrid">${miniStats(d.dateSummary)}</div>`;
- }catch(e){if($('dashDateBox'))$('dashDateBox').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
-}
 async function vDash(){
- const selDate=window._dashDate||yesterday();
- const d=await api('/api/dashboard?date='+encodeURIComponent(selDate));
- window._dashDate=d.selectedDate||selDate;
+ const d=await api('/api/dashboard');
  $('storage').textContent='ডেটা: '+d.storage;
  const prevDay=d.last30[d.last30.length-2]||{};
  const pct=(now,old)=>{if(!old||old<0)return '';const p=Math.round((now-old)/old*100);return `<span class="delta ${p<0?'down':'up'}">${p>0?'+':''}${p}%</span>`};
- const stat=(icon,label,val,badge,sub)=>`<div class="card stat"><div class="stat-top"><span class="stat-ic">${TABS.find(t=>t[0]===icon)[1]}</span>${badge||''}</div><div class="lbl">${label}</div><div class="val">${bn(val)}</div>${sub?`<div class="sub2">${sub}</div>`:''}</div>`;
+ const stat=(icon,label,val,badge)=>`<div class="card stat"><div class="stat-top"><span class="stat-ic">${TABS.find(t=>t[0]===icon)[1]}</span>${badge||''}</div><div class="lbl">${label}</div><div class="val">${bn(val)}</div></div>`;
  const week=d.last30.slice(-7),max=Math.max(1,...week.map(x=>x.income));
- const methods=(d.todayByMethod||[]).length
-  ?`<div class="methodrows">${d.todayByMethod.map(x=>`<div><span>${esc(x.method)}</span><b>${bn(x.collected)}${x.expense?' <small class="red">− '+bn(x.expense)+'</small>':''}</b></div>`).join('')}</div>`
-  :'<div class="bigline">আজ এখনো জমা নাই</div>';
  $('view').innerHTML=`
- <div class="quickactions">
-  <button class="btn" onclick="go('add')">+ নতুন হিসাব</button>
-  <button class="btn gray" onclick="go('due')">বাকির খাতা</button>
-  <button class="btn gray" onclick="openNewMember()">+ নতুন মেম্বার</button>
- </div>
- <div class="cards dashcards">
-  ${stat('cash','মোট টাকা (সব সময় ইনকাম)',d.totals?d.totals.totalMoney:d.all.sales,'','মোট হাতে পাওয়া '+bn(d.totals?d.totals.totalCollected:d.all.collected))}
-  ${stat('due','মোট বাকি',d.totalDue,'',num(d.dueCount||0)+' জন দেনাদার')}
-  ${stat('income','আজকের ইনকাম',d.today.sales,pct(d.today.sales,prevDay.income),'বিক্রি থেকে জমা '+bn(d.today.saleCollected??d.today.collected))}
-  ${stat('due','আজকের বাকি আদায়',d.today.bakiCollection||0,'','পুরনো বাকি থেকে জমা')}
-  ${stat('due','আজকে বাকি গেল',d.today.newDue||0,'','আজকের বিক্রি থেকে বাকি')}
-  ${stat('cash','আজ মোট হাতে পাওয়া',d.today.collected,'','ইনকাম জমা + বাকি আদায়')}
+ <div class="cards">
+  ${stat('income','আজকের বিক্রি',d.today.sales,pct(d.today.sales,prevDay.income))}
+  ${stat('cash','আজ হাতে পাওয়া',d.today.collected)}
   ${stat('expense','আজকের খরচ',d.today.expense)}
-  ${stat('report','আজকের লাভ',d.today.profit,pct(d.today.profit,prevDay.profit),'নেট ক্যাশ '+bn(d.today.netCash??d.today.cashProfit??0))}
+  ${stat('report','আজকের লাভ',d.today.profit,pct(d.today.profit,prevDay.profit))}
+  ${stat('due','মোট বাকি পাওনা',d.totalDue)}
  </div>
- <section class="dashbox"><div class="dashbox-head"><h2>মোট টাকার বিস্তারিত <small style="color:var(--muted);font-size:15px">(সব সময়)</small></h2></div>
-  <div class="minigrid">${miniStats(d.all)}
-   <div class="ministat"><span>মোট বাকি পাওনা</span><b class="red">${bn(d.totalDue)}</b></div>
-  </div></section>
- <section class="dashbox"><div class="dashbox-head"><h2>গত হিসাব</h2>
-  <input type="date" id="dashDate" value="${esc(window._dashDate)}" max="${today()}" onchange="window._dashDate=this.value;loadDashDate(this.value)" aria-label="তারিখ বেছে নাও"></div>
-  <div id="dashDateBox"><div class="minigrid">${miniStats(d.dateSummary)}</div></div></section>
- <section class="dashbox"><h2 style="margin-top:0">আজকের ছোট তথ্য</h2><div class="widgetgrid">
-  <div class="widget"><h3>আজকের মাধ্যম</h3>${methods}</div>
-  <div class="widget"><h3>আজকের সেরা সার্ভিস</h3>${d.todayTopService?`<div class="bigline">${esc(d.todayTopService.name)}<br>${bn(d.todayTopService.amount)}</div>`:'<div class="bigline">আজ এখনো বিক্রি নাই</div>'}</div>
-  <div class="widget"><h3>বাকি আছে</h3><div class="bigline">${num(d.dueCount||0)} জন • ${bn(d.totalDue)}</div>
-   <button class="btn small gray" style="margin-top:9px" onclick="go('due')">বাকির খাতা খোলো</button></div>
-  <div class="widget"><h3>আজকের বাকি হিসাব</h3><div class="bigline">আদায় ${bn(d.today.bakiCollection||0)}<br>বাকি গেল ${bn(d.today.newDue||0)}</div></div>
-  <div class="widget"><h3>এই মাসের হিসাব</h3><div class="bigline">ইনকাম ${bn(d.month.sales)}<br>লাভ ${bn(d.month.profit)}</div></div>
-  <div class="widget"><h3>আজকের নেট ক্যাশ</h3><div class="bigline">${bn(d.today.netCash??d.today.cashProfit??0)}<br><small>হাতে ${bn(d.today.collected)} − খরচ ${bn(d.today.expensePaid??d.today.expense)}</small></div></div>
- </div></section>
  <section><h2>বিক্রি: শেষ ৭ দিন</h2><div class="bars">${week.map(x=>`<div class="bar" title="${x.date}: ${bn(x.income)}"><span>${x.income?bn(x.income):''}</span><div><i style="height:${Math.max(0,x.income/max*100)}%"></i></div><small>${x.date.slice(8)}/${x.date.slice(5,7)}</small></div>`).join('')}</div></section>
  <section><div class="recent-head"><h2>সাম্প্রতিক লেনদেন</h2><div class="recenttabs" id="recentTabs"></div></div><div id="recentBody"></div></section>`;
  window._recentByType=d.recentByType||{all:d.recent||[],
@@ -1428,7 +1289,7 @@ async function vAdd(){
   <div class="full-field"><label id="noteLabel">বিবরণ (কিসের জন্য আয়)</label>
    <textarea id="fNote" class="note-big desc-big" rows="4" placeholder="যেমন: NID ফটোকপি ৪০ পৃষ্ঠা"></textarea></div>
   <div class="full-field save-row"><button class="btn" id="saveBtn">সেভ করো</button>
-   <button class="btn gray hidden" type="button" id="cancelEdit" onclick="cancelEditEntry()">বাতিল</button></div>
+   <button class="btn gray hidden" type="button" id="cancelEdit" onclick="editId=null;if(window._editReturn==='admin'){window._editReturn='';window._adminTab='entries';go('admin')}else render()">বাতিল</button></div>
  </form></section>
  <details class="more"><summary>নিয়মিত খরচ</summary><section><div id="recurringBox">লোড হচ্ছে...</div></section></details>`;
  $('fType').onchange=fillCats;
@@ -1469,7 +1330,7 @@ async function vAdd(){
    customerId:known?known.id:'',customerName:(isTotal||isExpense)?'':(known?known.name:newName),customerPhone:(isTotal||isExpense)?'':phone,
    note:$('fNote').value,paymentMethod:$('fMethod').value};
   try{
-   if(editId){await api('/api/entries/'+editId,{method:'PUT',body:JSON.stringify(body)});toast('আপডেট হয়েছে');returnAfterEdit(body.type)}
+   if(editId){await api('/api/entries/'+editId,{method:'PUT',body:JSON.stringify(body)});toast('আপডেট হয়েছে');editId=null;if(window._editReturn==='admin'){window._editReturn='';window._adminTab='entries';go('admin')}else go(body.type)}
    else{const r=await api('/api/entries',{method:'POST',body:JSON.stringify(body)});
     toast('সেভ হয়েছে '+r.txnId+(fmtSaved(r)?' • '+fmtSaved(r):''));render()}
   }catch(err){alert(err.message)}};
@@ -1571,7 +1432,7 @@ function openNewMember(){
    toast(u.merged?'আগের খাতাতেই বাকি যোগ হয়েছে, মোট বাকি '+bn(u.dueAmount):'নতুন মেম্বার যোগ হয়েছে');
    // Dynamic update: no page reload / no full render, just refresh the visible list.
    if($('custBox')&&$('cq')){$('cq').value='';window._custArea='';await loadCustomers(!!window._custDueOnly);}
-   else if(['due','customers','dash'].includes(currentTab))render();
+   else if(currentTab==='due'||currentTab==='customers')render();
   }catch(ex){show(ex.message);btn.disabled=false;btn.textContent='+ মেম্বার যোগ করো'}};
 }
 async function vCustomers(dueOnly=false){
@@ -1730,9 +1591,8 @@ async function delCust(){
 async function openCustomerPage(id){
  if(window._custPageId!==id&&['due','customers','dash'].includes(currentTab))window._custReturnTab=currentTab;
  if(window._custMenuTimer){clearInterval(window._custMenuTimer);window._custMenuTimer=null;}
- window._custPageId=id;window._khataOpen=true;window._ledgerCustId=null;
+ window._custPageId=id;
  const d=await api(`/api/customers/${id}/ledger`),c=d.customer;
- [...d.dueEntries,...d.payments,...d.rows].forEach(registerEntry);
  window._custPageId=c.id;window._custPage=c; // merged khata id
  $('pageTitle').textContent=c.name;$('pageSub').textContent='গ্রাহকের নিজের বাকির খাতা';
  $('view').innerHTML=`
@@ -1765,8 +1625,7 @@ async function openCustomerPage(id){
    ${e.note?`<div class="khata-note">বিবরণ: ${esc(e.note)}</div>`:''}
    <div class="khata-nums"><span>মোট <b>${bn(e.amount)}</b></span><span>জমা <b class="green">${bn(e.paidAmount)}</b></span>${e.allocated?`<span>পরে জমা/মাফ <b class="green">${bn(e.allocated)}</b></span>`:''}</div></div>
    <div class="khata-side"><span>এখন বাকি</span><b class="${e.remaining>0?'red':'green'}">${bn(e.remaining)}</b><small>${e.remaining>0?num(e.ageDays)+' দিন':'শোধ'}</small></div>
-   <div class="khata-foot"><span>${esc(e.date)}${e.savedAt?' • সেভ: '+fmtSaved(e):''}</span>${e.operator?`<span>তুলেছে: ${esc(e.operator)}</span>`:''}
-   ${editWindowHtml(e)}<span class="txn-actions">${entryActionButtons(e)}</span></div>
+   <div class="khata-foot"><span>${esc(e.date)}${e.savedAt?' • সেভ: '+fmtSaved(e):''}</span>${e.operator?`<span>তুলেছে: ${esc(e.operator)}</span>`:''}</div>
   </article>`).join('')}</div>`
  :'<div class="empty">বাকি এন্ট্রি নাই</div>'}</section>
  <section><h2>কয় টাকা, কিভাবে আদায় হইলো</h2>
@@ -1775,8 +1634,7 @@ async function openCustomerPage(id){
    ${pay.note?`<div class="khata-note">বিবরণ: ${esc(pay.note)}</div>`:''}
    <div class="khata-nums"><span>মাধ্যম <b>${esc(pay.paymentMethod)}</b></span>${pay.operator?`<span>কে নিলো <b>${esc(pay.operator)}</b></span>`:''}</div></div>
    <div class="khata-side"><span>জমা</span><b class="green">${bn(pay.amount)}</b></div>
-   <div class="khata-foot"><span>${esc(pay.date)}${pay.savedAt?' • সেভ: '+fmtSaved(pay):''}</span>
-   ${editWindowHtml(pay)}<span class="txn-actions">${entryActionButtons(pay)}</span></div>
+   <div class="khata-foot"><span>${esc(pay.date)}${pay.savedAt?' • সেভ: '+fmtSaved(pay):''}</span></div>
   </article>`).join('')}</div>`
  :'<div class="empty">বাকি জমা হয় নাই এখনো</div>'}
  ${d.writeOffs&&d.writeOffs.length?`<h3>মাফ (write-off)</h3>${d.writeOffs.map(w=>`<p>${esc(w.date)} • ${bn(w.amount)} • ${esc(w.note||'')}</p>`).join('')}`:''}</section>
@@ -1786,8 +1644,7 @@ async function openCustomerPage(id){
    ${e.note?`<div class="khata-note">বিবরণ: ${esc(e.note)}</div>`:''}
    <div class="khata-nums"><span>মোট <b>${bn(e.amount)}</b></span><span>জমা <b class="green">${bn(e.paidAmount!==undefined?e.paidAmount:e.amount)}</b></span><span>মাধ্যম <b>${esc(e.paymentMethod||'নগদ')}</b></span></div></div>
    <div class="khata-side"><span>বাকি ব্যালেন্স</span><b class="${e.balanceAfter>0?'red':'green'}">${bn(e.balanceAfter)}</b></div>
-   <div class="khata-foot"><span>${esc(e.date)}${e.savedAt||e.createdAt?' • '+fmtSaved(e):''}</span>${e.operator?`<span>তুলেছে: ${esc(e.operator)}</span>`:''}
-   ${editWindowHtml(e)}<span class="txn-actions">${entryActionButtons(e)}</span></div>
+   <div class="khata-foot"><span>${esc(e.date)}${e.savedAt||e.createdAt?' • '+fmtSaved(e):''}</span>${e.operator?`<span>তুলেছে: ${esc(e.operator)}</span>`:''}</div>
   </article>`).join('')}</div>`:'<div class="empty">লেনদেন নাই</div>'}</section>`;
  const updDel=()=>{const b=$('custDeleteBtn'),t=$('custDeleteState');
   if(!b||!t){if(window._custMenuTimer)clearInterval(window._custMenuTimer);window._custMenuTimer=null;return;}
@@ -1797,9 +1654,7 @@ async function openCustomerPage(id){
 }
 
 async function showLedger(id){
- window._ledgerCustId=id;
  const d=await api(`/api/customers/${id}/ledger`),c=d.customer;
- [...d.dueEntries,...d.payments,...d.rows].forEach(registerEntry);
  openModal(`<h2>লেজার — ${esc(c.name)}</h2>
  <p>${c.phone?`<a class="callbtn" href="tel:${esc(c.phone)}">📞 ${esc(c.phone)}</a> `:''}${c.address?esc(c.address):''}</p>
  <div class="duemeta"><div><span>মোট কেনাকাটা</span><b>${bn(c.totalPurchases)}</b></div>
@@ -1807,26 +1662,23 @@ async function showLedger(id){
   <div><span>বর্তমান বাকি</span><b class="red">${bn(c.dueAmount)}</b></div></div>
  ${c.openingDue?`<p style="color:var(--muted)">শুরুর বাকি: ${bn(c.openingDue)}${c.writeOffTotal?' • মাফ: '+bn(c.writeOffTotal):''}</p>`:''}
  <h3>বাকি এন্ট্রি (কোনটায় কত বাকি আছে)</h3>
- ${d.dueEntries.length?`<div class="tblwrap"><table><thead><tr><th>তারিখ/সময়</th><th>সার্ভিস</th><th>মোট</th><th>জমা</th><th>বাকি ছিল</th><th>এখন বাকি</th><th>এডিট/ডিলিট</th></tr></thead>
+ ${d.dueEntries.length?`<div class="tblwrap"><table><thead><tr><th>তারিখ/সময়</th><th>সার্ভিস</th><th>মোট</th><th>জমা</th><th>বাকি ছিল</th><th>এখন বাকি</th></tr></thead>
  <tbody>${d.dueEntries.map(e=>`<tr><td>${esc(e.date)}${e.savedAt?'<br><small>'+fmtSaved(e)+'</small>':''}</td>
   <td>${esc(e.category)}${e.note?'<br><small>'+esc(e.note)+'</small>':''}</td><td>${bn(e.amount)}</td>
   <td>${bn(e.paidAmount)}${e.allocated?'<br><small>পরে '+bn(e.allocated)+'</small>':''}</td>
-  <td>${bn(e.dueAmount)}</td><td class="${e.remaining>0?'red':'green'}"><b>${bn(e.remaining)}</b>${e.remaining>0?'<br><small>'+num(e.ageDays)+' দিন</small>':'<br><small>শোধ</small>'}</td>
-  <td>${editWindowHtml(e)}<div class="txn-actions">${entryActionButtons(e)}</div></td></tr>`).join('')}</tbody></table></div>`
+  <td>${bn(e.dueAmount)}</td><td class="${e.remaining>0?'red':'green'}"><b>${bn(e.remaining)}</b>${e.remaining>0?'<br><small>'+num(e.ageDays)+' দিন</small>':'<br><small>শোধ</small>'}</td></tr>`).join('')}</tbody></table></div>`
  :'<div class="empty">বাকি এন্ট্রি নাই</div>'}
  <h3>জমার ইতিহাস</h3>
- ${d.payments.length?`<div class="tblwrap"><table><thead><tr><th>তারিখ/সময়</th><th>জমা</th><th>মাধ্যম</th><th>কে নিলো</th><th>নোট</th><th>এডিট/ডিলিট</th></tr></thead>
+ ${d.payments.length?`<div class="tblwrap"><table><thead><tr><th>তারিখ/সময়</th><th>জমা</th><th>মাধ্যম</th><th>কে নিলো</th><th>নোট</th></tr></thead>
  <tbody>${d.payments.map(p=>`<tr><td>${esc(p.date)}${p.savedAt?'<br><small>'+fmtSaved(p)+'</small>':''}</td>
-  <td class="green"><b>${bn(p.amount)}</b></td><td>${esc(p.paymentMethod)}</td><td>${esc(p.operator||'')}</td><td>${esc(p.note||'')}</td>
-  <td>${editWindowHtml(p)}<div class="txn-actions">${entryActionButtons(p)}</div></td></tr>`).join('')}</tbody></table></div>`
+  <td class="green"><b>${bn(p.amount)}</b></td><td>${esc(p.paymentMethod)}</td><td>${esc(p.operator||'')}</td><td>${esc(p.note||'')}</td></tr>`).join('')}</tbody></table></div>`
  :'<div class="empty">বাকি জমা হয় নাই এখনো</div>'}
  ${d.writeOffs&&d.writeOffs.length?`<h3>মাফ (write-off)</h3>${d.writeOffs.map(w=>`<p>${esc(w.date)} • ${bn(w.amount)} • ${esc(w.note||'')}</p>`).join('')}`:''}
  <h3>সব লেনদেন</h3>
- ${d.rows.length?`<div class="tblwrap"><table><thead><tr><th>তারিখ</th><th>বিবরণ</th><th>মোট</th><th>জমা</th><th>বাকি ব্যালেন্স</th><th>এডিট/ডিলিট</th></tr></thead>
+ ${d.rows.length?`<div class="tblwrap"><table><thead><tr><th>তারিখ</th><th>বিবরণ</th><th>মোট</th><th>জমা</th><th>বাকি ব্যালেন্স</th></tr></thead>
  <tbody>${d.rows.map(e=>`<tr><td>${e.date}</td><td>${e.isCustomerPayment?'বাকি জমা':esc(e.category)} ${esc(e.note||'')}</td>
  <td>${bn(e.amount)}</td><td>${bn(e.paidAmount!==undefined?e.paidAmount:e.amount)}</td>
- <td><b>${bn(e.balanceAfter)}</b></td>
- <td>${editWindowHtml(e)}<div class="txn-actions">${entryActionButtons(e)}</div></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">লেনদেন নাই</div>'}
+ <td><b>${bn(e.balanceAfter)}</b></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">লেনদেন নাই</div>'}
  <div class="row" style="margin-top:12px"><div><button class="btn" onclick="printStatement('${id}')">Statement প্রিন্ট</button></div>
  <div><button class="btn gray" onclick="closeModal()">বন্ধ</button></div></div>`);
 }
@@ -1985,7 +1837,7 @@ async function loadReport(custom){
   <td class="red">${bn(x[1])}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">খরচ নাই</div>'}</div>
  </div>
  <h3>সব হিসাবের বিবরণ (কিসের জন্য আয়/খরচ)</h3>
- ${d.entries&&d.entries.length?entryTable(d.entries):'<div class="empty">এই সময়ে কোনো হিসাব নাই</div>'}
+ ${d.entries&&d.entries.length?entryTable(d.entries,false):'<div class="empty">এই সময়ে কোনো হিসাব নাই</div>'}
  <h3>বাকি রিপোর্ট</h3>
  ${d.dueReport.length?`<div class="tblwrap"><table><thead><tr><th>গ্রাহক</th><th>মোবাইল</th><th>বাকি</th><th>শেষ বাকি</th></tr></thead>
  <tbody>${d.dueReport.map(c=>`<tr><td><b>${esc(c.name)}</b></td><td>${esc(maskPhone(c.phone))}</td>
@@ -2098,7 +1950,7 @@ async function loadAdmin(date){
  const driveFolders=(drive&&drive.connected)?await adminApi('/api/admin/drive/folders').catch(()=>null):null;
  const adminEntries=await adminApi('/api/admin/entries?status=all').catch(()=>[]);
  window._adminEntries=adminEntries;
- adminEntries.forEach(registerEntry);
+ adminEntries.forEach(e=>{_entryReg[e.id]={e,actions:false}});
  $('view').innerHTML=`
  <div class="cards" data-atab="overview">
   ${statCard('গরমিল সন্দেহ',num(d.gormilCount)+'টা',d.gormilCount?'red':'green')}
@@ -2365,7 +2217,7 @@ async function adminRemove(id){
  const note=prompt('রিমুভ করবা? ফেরত আনা যাবে, বাকির হিসাব থেকে সরে যাবে।\nকারণ লিখো (না লিখলেও চলবে):','');
  if(note===null)return;
  try{await adminApi(`/api/admin/entries/${id}/remove`,{method:'POST',body:JSON.stringify({note})});
-  toast('রিমুভ হয়েছে, মোছা এন্ট্রি থেকে ফেরত আনা যাবে');refreshAfterEntry()}catch(err){alert(err.message)}
+  toast('রিমুভ হয়েছে, মোছা এন্ট্রি থেকে ফেরত আনা যাবে');loadAdmin()}catch(err){alert(err.message)}
 }
 function auditTable(list){
  return list.length?`<div class="tblwrap"><table>
@@ -2382,13 +2234,13 @@ async function loadAudit(){
 async function adminRestore(id){
  if(!confirm('এই এন্ট্রি ফেরত আনবা? হিসাব আর বাকিতে আবার যোগ হবে।'))return;
  try{await adminApi(`/api/admin/entries/${id}/restore`,{method:'POST',body:'{}'});
-  toast('এন্ট্রি ফেরত এসেছে');refreshAfterEntry()}catch(e){alert(e.message)}}
+  toast('এন্ট্রি ফেরত এসেছে');loadAdmin()}catch(e){alert(e.message)}}
 async function adminPermanent(id){
  const e=(_entryReg[id]||{}).e||{};
  if(!confirm('স্থায়ীভাবে মুছে ফেলবা?\n'+(e.category||'')+' '+bn(e.amount||0)+(e.note?' — '+e.note:'')+'\nএটা আর কখনো ফেরত আনা যাবে না।'))return;
  if(!confirm('শেষবার জিজ্ঞেস করতেছি: সত্যিই স্থায়ী মোছা?'))return;
  try{await adminApi(`/api/admin/entries/${id}/permanent`,{method:'DELETE'});
-  toast('স্থায়ীভাবে মোছা হয়েছে');refreshAfterEntry()}catch(e){alert(e.message)}}
+  toast('স্থায়ীভাবে মোছা হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
 async function createSnapshot(){
  try{await adminApi('/api/admin/snapshots',{method:'POST',body:'{}'});
   toast('Snapshot তৈরি হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
