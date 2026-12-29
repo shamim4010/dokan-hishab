@@ -963,7 +963,8 @@ body.dark .dash-mini.due .val{color:#FBBF24}
 .recent-month-btn span{font-size:18px;line-height:1}
 .recent-month-btn:active{transform:scale(.98)}
 .recenttabs{margin-bottom:14px}
-.recent-scroll{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;touch-action:pan-x pan-y;transition:height .25s ease}
+/* v43: finger swipe বন্ধ, শুধু উপরের button এ দিন বদলাবে; vertical page scroll চলবে */
+.recent-scroll{display:flex;overflow:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:none;touch-action:pan-y;transition:height .25s ease}
 .recent-scroll::-webkit-scrollbar{display:none}
 .recent-slide{flex:0 0 100%;width:100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;align-self:flex-start}
 .recent-day-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 2px 12px}
@@ -972,11 +973,12 @@ body.dark .dash-mini.due .val{color:#FBBF24}
 .recent-day-head .recent-date{font-size:16.5px;font-weight:800}
 .recent-day-head .recent-ago{color:var(--muted);font-size:14px;font-weight:700}
 .recent-day-head .recent-count{margin-left:auto;color:var(--muted);font-size:14px;font-weight:800;white-space:nowrap}
-.recent-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 2px}
+.recent-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:18px}
 .recent-nav{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:22px;font-weight:800;line-height:1;cursor:pointer;box-shadow:var(--shadow)}
 .recent-nav:disabled{opacity:.35;cursor:default;box-shadow:none}
 .recent-pos{flex:1;min-width:0;text-align:center}
-.recent-pos .recent-pos-label{font-size:14.5px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recent-pos .recent-pos-label{font-size:16px;font-weight:800;line-height:1.4;overflow-wrap:anywhere}
+.recent-pos .recent-pos-sub{font-size:13.5px;font-weight:700;color:var(--muted);line-height:1.4;margin-top:1px;overflow-wrap:anywhere}
 .recent-progress{height:6px;border-radius:99px;background:var(--border);overflow:hidden;margin:7px auto 0;max-width:220px}
 .recent-progress i{display:block;height:100%;border-radius:99px;background:var(--primary,#0F766E);transition:width .25s ease}
 @media(max-width:640px){
@@ -1533,7 +1535,7 @@ function recentViewMeta(view){
   ago:view.daysAgo<=1?weekday:bnNumText(view.daysAgo)+' দিন আগে'};
 }
 function recentSlideHtml(view,tab){
- const by=recentByTypeOf(view.entries||[]),meta=recentViewMeta(view);
+ const by=recentByTypeOf(view.entries||[]);
  let body='';
  if(tab==='all'){
   // সব section: সবকিছু, কিন্তু ধরন অনুযায়ী ভাগ ভাগ করে, একসাথে মেশানো না
@@ -1547,7 +1549,8 @@ function recentSlideHtml(view,tab){
   body=recentGroup(tab,label,by[tab])
    ||`<div class="empty">${view.kind==='month'?'শেষ ১ মাসে':view.daysAgo===0?'আজকে':'ওই দিনে'} কোনো ${label} নাই</div>`;
  }
- return `<div class="recent-day-head"><span class="recent-day-badge${view.kind==='month'?' month':''}">${meta.badge}</span><span class="recent-date">${meta.date}</span><span class="recent-ago">${meta.ago} • ${num((view.entries||[]).length)}টা লেনদেন</span></div>${body}`;
+ // তারিখ/ডেটা এখন উপরের দুই button এর মাঝখানে, slide এ আবার duplicate নাই।
+ return body;
 }
 function recentRenderSlide(i){
  const box=$('recentScroll'),views=window._recentViews||[];
@@ -1569,7 +1572,9 @@ function recentSyncUi(){
  const tabs=$('recentTabs');
  if(tabs)tabs.innerHTML=RECENT_TABS.map(([k,label])=>`<button type="button" class="chip${k===tab?' sel':''}" onclick="renderRecentTab('${k}')">${label}<span class="cnt">${num((by[k]||[]).length)}</span></button>`).join('');
  const meta=recentViewMeta(view),pos=$('recentPosLabel');
- if(pos)pos.textContent=meta.badge+' • '+bnNumText(i+1)+'/'+bnNumText(views.length);
+ if(pos)pos.textContent=meta.badge+' • '+meta.date;
+ const posSub=$('recentPosSub');
+ if(posSub)posSub.textContent=meta.ago+' • '+num((view.entries||[]).length)+'টা লেনদেন • '+bnNumText(i+1)+'/'+bnNumText(views.length);
  const bar=$('recentProgressBar');
  if(bar)bar.style.width=(views.length?((i+1)/views.length*100):100)+'%';
  const prev=$('recentPrev'),next=$('recentNext'),monthBtn=$('recentMonthBtn');
@@ -1728,16 +1733,16 @@ async function vDash(){
  </section>
  <section>
   <div class="recent-head"><h2>সাম্প্রতিক লেনদেন</h2><button type="button" class="recent-month-btn" id="recentMonthBtn" onclick="recentJumpMonthOrToday()">১ মাসের মোট <span aria-hidden="true">›</span></button></div>
-  <div class="recenttabs" id="recentTabs"></div>
-  <div class="recent-scroll" id="recentScroll" onscroll="recentSync()"></div>
   <div class="recent-controls">
    <button type="button" class="recent-nav" id="recentPrev" onclick="recentMove(-1)" aria-label="পরের দিনের লেনদেন" title="পরের দিন">‹</button>
-   <div class="recent-pos"><div class="recent-pos-label" id="recentPosLabel">আজকে</div><div class="recent-progress"><i id="recentProgressBar"></i></div></div>
+   <div class="recent-pos"><div class="recent-pos-label" id="recentPosLabel">আজকে</div><div class="recent-pos-sub" id="recentPosSub"></div><div class="recent-progress"><i id="recentProgressBar"></i></div></div>
    <button type="button" class="recent-nav" id="recentNext" onclick="recentMove(1)" aria-label="আগের দিনের লেনদেন" title="আগের দিন">›</button>
   </div>
+  <div class="recenttabs" id="recentTabs"></div>
+  <div class="recent-scroll" id="recentScroll" onscroll="recentSync()"></div>
  </section>`;
- // সাম্প্রতিক লেনদেন default শুধু আজকে; scroll/swipe বা নিচের button এ
- // গতকাল, তার আগের দিন... শেষ ৩০ দিন, একদম শেষে ১ মাসের মোট।
+ // সাম্প্রতিক লেনদেন default শুধু আজকে; finger swipe বন্ধ, শুধু উপরের
+ // button এ গতকাল, তার আগের দিন... শেষ ৩০ দিন, একদম শেষে ১ মাসের মোট।
  const recentDays=(Array.isArray(d.recentDays)&&d.recentDays.length)
   ?d.recentDays
   :[{date:x.date||new Date().toISOString().slice(0,10),daysAgo:0,entries:d.recent||[]}];
