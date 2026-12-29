@@ -525,6 +525,8 @@ app.get('/api/dashboard',async(req,res)=>{
  const custs=await syncedCustomers();
  const dueList=custs.filter(c=>(c.dueAmount||0)>0).sort((a,b)=>(b.dueAmount||0)-(a.dueAmount||0));
  const allSum=summarize(list);
+ // আজকের হিসাব: শুধু ঢাকার আজকের তারিখের (e.date===today) entry, গতকালেরটা ঢুকবে না।
+ const todayList=list.filter(e=>e.date===today),todaySum=summarize(todayList);
  const adjustmentTotal=money((await adjustments.list()).reduce((t,a)=>t+money(a.amount),0));
  const totalDue=money(custs.reduce((t,c)=>t+(c.dueAmount||0),0));
  // Dashboard simple totals: cash in hand is collected money minus paid expenses
@@ -541,12 +543,20 @@ app.get('/api/dashboard',async(req,res)=>{
   bakiCollected:money(list.filter(e=>e.isCustomerPayment).reduce((t,e)=>t+paidOf(e),0)),
   totalExpense:allSum.expense,
   totalProfit:allSum.profit,
-  expensePaid:allSum.expensePaid,adjustmentTotal};
+  expensePaid:allSum.expensePaid,adjustmentTotal,
+  // Dashboard cards: আজকের হিসাব (ঢাকার তারিখ অনুযায়ী)।
+  date:today,
+  todaySales:todaySum.sales,
+  todayCollected:todaySum.collected,
+  todayBakiGeche:money(todayList.filter(isRevenue).reduce((t,e)=>t+entryDueOf(e),0)),
+  todayBakiCollected:money(todayList.filter(e=>e.isCustomerPayment).reduce((t,e)=>t+paidOf(e),0)),
+  todayExpense:todaySum.expense,
+  todayProfit:todaySum.profit};
  const stockList=await stock.list();
  const goal=await getSetting('monthlyGoal',30000);
  const prevD=new Date();prevD.setDate(1);prevD.setMonth(prevD.getMonth()-1);
  const prevMonth=summarize(list.filter(e=>e.date.startsWith(prevD.toISOString().slice(0,7))));
- res.json({simple,today:summarize(list.filter(e=>e.date===today)),month:monthSum,prevMonth,all:allSum,
+ res.json({simple,today:todaySum,month:monthSum,prevMonth,all:allSum,
   last30,months,catIncome:monthSum.byCat,catExpense:monthSum.expByCat,
   bestService:best?{name:best[0],amount:best[1]}:null,
   totalDue,

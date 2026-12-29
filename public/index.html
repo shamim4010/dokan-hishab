@@ -812,6 +812,38 @@ body.dark .dash-mini.due .val{color:#FBBF24}
  .dash-item .val{font-size:24px}
  .dash-item .sub{font-size:12.5px}
 }
+
+/* ===== v33: আজকের হিসাব cards + সব হিসাব popup ===== */
+.dash-total-head{align-items:center}
+.dash-total-head .head-l{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;min-width:0}
+.dash-all-btn{flex:none;min-height:42px;padding:9px 16px;border-radius:12px;font-size:15px;font-weight:800}
+.allhisab-head{margin-bottom:14px}
+.allhisab-head h2{margin:0}
+.allhisab-head p{margin:4px 0 0;color:var(--muted);font-size:14.5px}
+.allhisab-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.allhisab-item{border:1px solid var(--border);border-top:4px solid var(--primary);border-radius:14px;padding:14px 15px;background:var(--surface);min-width:0}
+.allhisab-item.total{grid-column:span 2;border:0;background:linear-gradient(135deg,#172554,#1E3A8A 58%,#0F766E);color:#fff;padding:17px 18px}
+.allhisab-item.total .lbl{color:rgba(255,255,255,.82)}
+.allhisab-item.total .sub{color:rgba(255,255,255,.78)}
+.allhisab-item.total .val{font-size:34px}
+.allhisab-item.cash{border-top-color:#0B8A5F}
+.allhisab-item.due{border-top-color:#D97706}
+.allhisab-item.sales{border-top-color:#2563EB}
+.allhisab-item.received{border-top-color:#0B8A5F}
+.allhisab-item.baki{border-top-color:#D97706}
+.allhisab-item.expense{border-top-color:#DC2626}
+.allhisab-item.profit{border-top-color:#0F766E;grid-column:span 2}
+.allhisab-item .lbl{font-size:14.5px;font-weight:700;color:var(--muted);line-height:1.45}
+.allhisab-item .val{font-size:26px;font-weight:800;line-height:1.3;margin-top:2px;overflow-wrap:anywhere}
+.allhisab-item .sub{font-size:12.5px;color:var(--muted);line-height:1.45;margin-top:2px}
+.allhisab-close{width:100%;margin-top:14px;min-height:46px;font-size:16px;font-weight:800}
+@media(max-width:640px){
+ .dash-all-btn{min-height:40px;padding:8px 13px;font-size:14.5px}
+ .allhisab-grid{gap:9px}
+ .allhisab-item{padding:13px}
+ .allhisab-item .val{font-size:23px}
+ .allhisab-item.total .val{font-size:31px}
+}
 </style></head><body>
 <div id="offlineBar">ইন্টারনেট নাই, হিসাব সেভ হবে না। সংযোগ ফিরলে আবার চেষ্টা করো।</div>
 <div id="loginScreen"><div class="loginbox">
@@ -1173,6 +1205,22 @@ function renderRecentTab(tab){
   body.innerHTML=recentGroup(tab,label,by[tab]||[])||`<div class="empty">সাম্প্রতিক কোনো ${label} নাই</div>`;
  }
 }
+function openAllHisab(){
+ const x=window._dashAll;if(!x)return;
+ const item=(cls,lbl,val,sub,valCls)=>`<div class="allhisab-item ${cls}"><div class="lbl">${lbl}</div><div class="val${valCls?' '+valCls:''}">${bn(val)}</div>${sub?`<div class="sub">${sub}</div>`:''}</div>`;
+ openModal(`<div class="allhisab-head"><h2>সব হিসাব</h2><p>শুরু থেকে এখন পর্যন্ত সব মিলিয়ে</p></div>
+ <div class="allhisab-grid">
+  ${item('total','সব মিলিয়ে মোট টাকা',x.grandTotal,`ক্যাশ ${bn(x.cashInHand)} + পাওনা ${bn(x.totalDue)}`)}
+  ${item('cash','ক্যাশে এখন আছে',x.cashInHand,'খরচ বাদ দিয়ে',x.cashInHand<0?'red':'green')}
+  ${item('due','গ্রাহকের কাছে পাওনা',x.totalDue,x.dueCount?num(x.dueCount)+' জন গ্রাহকের বাকি':'কারো বাকি নাই','amber')}
+  ${item('sales','মোট বিক্রি হয়েছে',x.totalSales,'')}
+  ${item('received','হাতে পেয়েছি',x.cashReceived,'বাকি আদায়সহ','green')}
+  ${item('baki','বাকিতে গেছে',x.bakiGeche,'এখনো পাওনা '+bn(x.totalDue),'amber')}
+  ${item('expense','মোট খরচ',x.totalExpense,'সব খরচ মিলিয়ে','red')}
+  ${item('profit',x.totalProfit<0?'মোট ক্ষতি':'মোট লাভ',Math.abs(x.totalProfit),'বিক্রি থেকে খরচ বাদে',x.totalProfit<0?'red':'green')}
+ </div>
+ <button type="button" class="btn gray allhisab-close" onclick="closeModal()">বন্ধ করো</button>`);
+}
 async function vDash(){
  const d=await api('/api/dashboard');
  $('storage').textContent='ডেটা: '+d.storage;
@@ -1185,6 +1233,16 @@ async function vDash(){
  const grandTotal=x.grandTotal!==undefined&&x.grandTotal!==null?x.grandTotal:(Number(x.cashInHand)||0)+(Number(x.totalDue)||0);
  const totalExpense=x.totalExpense!==undefined&&x.totalExpense!==null?x.totalExpense:(all.expense!==undefined?all.expense:(x.expensePaid||0));
  const totalProfit=x.totalProfit!==undefined&&x.totalProfit!==null?x.totalProfit:(all.profit!==undefined?all.profit:(Number(x.totalSales)||0)-(Number(totalExpense)||0));
+ const td=d.today||{};
+ const todaySales=x.todaySales!==undefined&&x.todaySales!==null?x.todaySales:(td.sales||0);
+ const todayCollected=x.todayCollected!==undefined&&x.todayCollected!==null?x.todayCollected:(td.collected||0);
+ const todayBaki=x.todayBakiGeche!==undefined&&x.todayBakiGeche!==null?x.todayBakiGeche:0;
+ const todayExpense=x.todayExpense!==undefined&&x.todayExpense!==null?x.todayExpense:(td.expense||0);
+ const todayProfit=x.todayProfit!==undefined&&x.todayProfit!==null?x.todayProfit:(td.profit!==undefined?td.profit:todaySales-todayExpense);
+ const todayLabel=String(x.date||'').replace(/\d/g,c=>'০১২৩৪৫৬৭৮৯'[c]);
+ // সব হিসাব (all-time) popup এর জন্য রেখে দেওয়া, dashboard এ শুধু আজকেরটা দেখায়।
+ window._dashAll={grandTotal,cashInHand:x.cashInHand,totalDue:x.totalDue,dueCount:x.dueCount,
+  totalSales:x.totalSales,cashReceived:x.cashReceived,bakiGeche:x.bakiGeche,totalExpense,totalProfit};
  $('view').innerHTML=`
  <div class="dash-hero"><div class="lbl">সব মিলিয়ে মোট টাকা</div><div class="val">${bn(grandTotal)}</div><div class="sub">ক্যাশ ${bn(x.cashInHand)} + পাওনা ${bn(x.totalDue)}</div></div>
  <div class="dash-top">
@@ -1192,13 +1250,13 @@ async function vDash(){
   <div class="dash-mini due"><div class="lbl">গ্রাহকের কাছে পাওনা</div><div class="val">${bn(x.totalDue)}</div><div class="sub">${x.dueCount?num(x.dueCount)+' জন গ্রাহকের বাকি':'কারো বাকি নাই'}</div></div>
  </div>
  <section class="dash-total">
-  <div class="dash-total-head"><h2>মোট হিসাব</h2><small>সব মিলিয়ে</small></div>
+  <div class="dash-total-head"><div class="head-l"><h2>আজকের হিসাব</h2>${todayLabel?`<small>${todayLabel}</small>`:''}</div><button type="button" class="btn gray dash-all-btn" onclick="openAllHisab()">সব হিসাব দেখো ›</button></div>
   <div class="dash-breakdown">
-   <div class="dash-item sales"><div class="lbl">মোট বিক্রি হয়েছে</div><div class="val">${bn(x.totalSales)}</div></div>
-   <div class="dash-item received"><div class="lbl">হাতে পেয়েছি</div><div class="val green">${bn(x.cashReceived)}</div><div class="sub">বাকি আদায়সহ</div></div>
-   <div class="dash-item baki"><div class="lbl">বাকিতে গেছে</div><div class="val amber">${bn(x.bakiGeche)}</div><div class="sub">এখনো পাওনা ${bn(x.totalDue)}</div></div>
-   <div class="dash-item expense"><div class="lbl">মোট খরচ</div><div class="val red">${bn(totalExpense)}</div><div class="sub">সব খরচ মিলিয়ে</div></div>
-   <div class="dash-item profit"><div class="lbl">${totalProfit<0?'মোট ক্ষতি':'মোট লাভ'}</div><div class="val ${totalProfit<0?'red':'green'}">${bn(Math.abs(totalProfit))}</div><div class="sub">বিক্রি থেকে খরচ বাদে</div></div>
+   <div class="dash-item sales"><div class="lbl">আজকে বিক্রয় হয়েছে</div><div class="val">${bn(todaySales)}</div></div>
+   <div class="dash-item received"><div class="lbl">আজকে হাতে পেয়েছি</div><div class="val green">${bn(todayCollected)}</div><div class="sub">বাকি আদায়সহ</div></div>
+   <div class="dash-item baki"><div class="lbl">আজকে বাকিতে গেছে</div><div class="val amber">${bn(todayBaki)}</div><div class="sub">এখনো মোট পাওনা ${bn(x.totalDue)}</div></div>
+   <div class="dash-item expense"><div class="lbl">আজকের মোট খরচ</div><div class="val red">${bn(todayExpense)}</div><div class="sub">আজকের সব খরচ</div></div>
+   <div class="dash-item profit"><div class="lbl">${todayProfit<0?'আজকের ক্ষতি':'আজকের লাভ'}</div><div class="val ${todayProfit<0?'red':'green'}">${bn(Math.abs(todayProfit))}</div><div class="sub">আজকের বিক্রি থেকে খরচ বাদে</div></div>
   </div>
  </section>
  <section><div class="recent-head"><h2>সাম্প্রতিক লেনদেন</h2><div class="recenttabs" id="recentTabs"></div></div><div id="recentBody"></div></section>`;
