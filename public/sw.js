@@ -1,7 +1,7 @@
 // Dokan Hishab service worker: app shell cache only.
 // API/accounting data is NEVER cached — হিসাব সবসময় server থেকে আসবে।
-const CACHE = 'dokan-hishab-shell-v55';
-const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg'];
+const CACHE = 'dokan-hishab-shell-v56';
+const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/pro.css?v=1', '/pro.js?v=1'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

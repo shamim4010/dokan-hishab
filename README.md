@@ -254,3 +254,6 @@ Drive folder link রেখে manually JSON upload করার fallback থা
 - Static cache: icon/manifest ৭ দিন cache, HTML/SW no-cache (shell fresh)। Select sync interval হালকা।
 - Refresh persistence: যে page এ ছিল refresh এর পর ওই page এই থাকবে (hash `#report` জাতীয় + localStorage `dokanTab`, invalid হলে dashboard)।
 - SW cache v55।
+
+## v56 Pro UI
+Uploaded Pro UI layer applied: page transitions, count-up amounts, ripple, loading bar, cash note counter (৳ টাকা গোনা), keyboard shortcuts. Backend/features unchanged.
