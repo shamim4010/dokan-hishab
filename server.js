@@ -660,16 +660,11 @@ app.get('/api/dashboard',async(req,res)=>{
  const userAccounts=await withdrawalUserAccounts(custs);
  // ক্যাশ = হাতে পাওয়া − খরচ + adjustment − ব্যবসা থেকে নেওয়া + ফেরত জমা।
  // নেওয়ার সময় পাওনা সমান বাড়ে বলে সব মিলিয়ে মোট টাকা বদলায় না।
- // No forced floor: cash is plain plus/minus. Screenshot check:
- // collected 370 - expensePaid 370 - withdrawn 370 = -370, so cash 0
- // needs opening cash 370 in adjustmentTotal (shop cash before entries).
- // cashShortfall only tells UI how much opening cash is missing.
  const cashInHand=money(allSum.collected-allSum.expensePaid+adjustmentTotal-allSum.personWithdrawn+allSum.personRepaid);
- const cashShortfall=money(Math.max(0,-cashInHand));
  const simple={
   // Top box: cash in hand + customer pawna, exactly as shown on dashboard.
   grandTotal:money(cashInHand+totalDue),
-  cashInHand,cashShortfall,
+  cashInHand,
   totalDue,dueCount:dueList.length+unmatchedNames.size,
   totalSales:allSum.sales,
   cashReceived:allSum.collected,
