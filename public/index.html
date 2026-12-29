@@ -498,6 +498,16 @@ select.csel-native{display:none!important}
 .dueactions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.dueactions .btn{flex:1}
 .callbtn{display:inline-flex;align-items:center;gap:6px;color:var(--brand);font-weight:700;text-decoration:none}
 .agingrow{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.custhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.custmenu-wrap{position:relative;flex:none}
+.dotsbtn{width:44px;height:44px;border-radius:13px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:24px;line-height:1;cursor:pointer}
+.custmenu{position:absolute;right:0;top:50px;z-index:40;min-width:250px;background:var(--surface);border:1px solid var(--border);border-radius:15px;box-shadow:0 18px 44px rgba(15,35,60,.18);padding:8px}
+.custmenu h4{margin:6px 10px 8px;font-size:13px;color:var(--muted)}
+.custmenu button{display:flex;width:100%;justify-content:space-between;gap:12px;align-items:center;background:none;border:0;border-radius:10px;padding:11px 10px;font:inherit;font-size:15px;color:var(--text);cursor:pointer;text-align:left}
+.custmenu button:hover:not(:disabled){background:var(--bg)}
+.custmenu button:disabled{opacity:.45;cursor:not-allowed}
+.custmenu button.danger{color:var(--danger);font-weight:700}
+.custmenu small{display:block;color:var(--muted);font-size:12.5px;margin:2px 10px 8px}
 @media(max-width:520px){.duegrid{grid-template-columns:1fr}.duemeta{grid-template-columns:repeat(3,1fr)}}
 
 /* v16: bigger readable text + clear details */
@@ -733,7 +743,7 @@ function openSearch(){
   try{const d=await api('/api/search?q='+encodeURIComponent(q));
    $('searchBox').innerHTML=
     (d.customers.length?'<h3>গ্রাহক</h3>'+d.customers.map(c=>
-     `<div class="snaprow"><span><b>${esc(c.name)}</b> ${c.phone?'• '+esc(c.phone):''}</span>
+     `<div class="snaprow"><span><button class="link" onclick="closeModal();openCustomerPage('${c.id}')"><b>${esc(c.name)} ›</b></button> ${c.phone?'• '+esc(c.phone):''}</span>
       <b class="${c.dueAmount>0?'red':'green'}">বাকি ${bn(c.dueAmount)}</b></div>`).join(''):'')
     +(d.services.length?'<h3>সার্ভিস</h3>'+d.services.map(x=>
      `<div class="snaprow"><span>${esc(x.service)}</span><b>${bn(x.rate)}/${esc(x.unit||'টা')}</b></div>`).join(''):'')
@@ -929,7 +939,7 @@ async function vDash(){
  <div class="dash">
   <div class="dash-main">
    <section><div class="sec-head"><h2>বাকি আদায়</h2><button class="link" onclick="go('due')">সব দেখো</button></div>
-    ${d.dueReminders.slice(0,5).map(c=>`<div class="order"><div><b><button class="link" onclick="openCustomerPage('${c.id}')">${esc(c.name)} ›</button></b><small>${esc(c.phone||'')} ${c.lastDueDate||''}</small></div><b class="red">বাকি ${bn(c.dueAmount)}</b><button class="btn small" onclick="payDue('${c.id}','${esc(c.name).replace(/'/g,"\\'")}',${c.dueAmount})">জমা নাও</button></div>`).join('')||'<div class="empty">কারো বাকি নাই</div>'}</section>
+    ${d.dueReminders.slice(0,5).map(c=>`<div class="order"><div><b><button class="link" onclick="openCustomerPage('${c.id}')">${esc(c.name)} ›</button></b><small>${esc(c.phone||'')} ${c.lastDueDate||''}</small></div><b class="red">বাকি ${bn(c.dueAmount)}</b><button class="btn small" onclick="payDue('${c.id}')">জমা নাও</button></div>`).join('')||'<div class="empty">কারো বাকি নাই</div>'}</section>
    <section><h2>বিক্রি: শেষ ৭ দিন</h2><div class="bars">${week.map(x=>`<div class="bar" title="${x.date}: ${bn(x.income)}"><span>${x.income?bn(x.income):''}</span><div><i style="height:${Math.max(0,x.income/max*100)}%"></i></div><small>${x.date.slice(8)}/${x.date.slice(5,7)}</small></div>`).join('')}</div></section>
    <section><h2>সাম্প্রতিক লেনদেন</h2>${entryTable(d.recent,false)}</section>
   </div>
@@ -1171,8 +1181,12 @@ function exportCsv(){const f=$('from')?$('from').value:'',t=$('to')?$('to').valu
 
 async function vDue(){return vCustomers(true)}
 async function vCustomers(dueOnly=false){
- $('view').innerHTML=`
- <section><h2>নতুন গ্রাহক যোগ</h2>
+ window._custPageId=null;
+ const addSection=dueOnly?`
+ <section><h2>নতুন মেম্বার যোগ</h2>
+ <p style="color:var(--muted)">নতুন গ্রাহক যোগ করার জায়গা আলাদা রাখা হয়েছে। বাকির হিসাব পেজে শুধু যাদের বাকি আছে তাদেরই দেখাবে।</p>
+ <button class="btn" onclick="go('customers')">+ নতুন মেম্বার যোগ করো</button></section>`:`
+ <section><h2>নতুন মেম্বার যোগ</h2>
  <p style="color:var(--muted)">একই নাম আর একই মোবাইল নম্বর আগেই থাকলে নতুন খাতা খুলবে না, বাকি আগের খাতাতেই যোগ হবে।</p>
  <form class="grid" id="custForm">
   <div><label>নাম *</label><input id="cName" required></div>
@@ -1180,25 +1194,29 @@ async function vCustomers(dueOnly=false){
   <div><label>ঠিকানা</label><input id="cAddr"></div>
   <div><label>শুরুর বাকি (৳)</label><input id="cDue" type="number" min="0" step="any" value="0"></div>
   <div><label>নোট</label><input id="cNote"></div>
-  <div style="align-self:end"><button class="btn">+ গ্রাহক যোগ করো</button></div>
- </form></section>
- <section><h2>${dueOnly?'বাকির হিসাব':'কাস্টমার খাতা'}</h2>
- <p style="color:var(--muted)">গ্রাহকের নামে click করলে তার নিজের খাতা খুলবে। বাকি শূন্য হলেও ওই খাতায় নতুন বাকি যোগ করা যাবে।</p>
+  <div style="align-self:end"><button class="btn">+ মেম্বার যোগ করো</button></div>
+ </form></section>`;
+ $('view').innerHTML=addSection+`
+ <section><h2>${dueOnly?'বাকির হিসাব':'সব কাস্টমার খাতা'}</h2>
+ <p style="color:var(--muted)">${dueOnly?'এখানে শুধু বাকি আছে এমন গ্রাহকরাই থাকবে।':'বাকি শূন্য হলেও খাতা এখানে থাকবে, ওই খাতায় নতুন বাকি যোগ করা যাবে।'} গ্রাহকের নামে click করলে তার নিজের খাতা খুলবে।</p>
  <div><input id="cq" placeholder="গ্রাহক খুঁজো..." oninput="loadCustomers(${dueOnly})"></div>
  <div id="custBox" style="margin-top:10px"></div></section>`;
- $('custForm').onsubmit=async e=>{e.preventDefault();
+ if(!dueOnly)$('custForm').onsubmit=async e=>{e.preventDefault();
   const ph=normBdPhoneClient($('cPhone').value);if(ph===null)return alert('মোবাইল নম্বর ঠিক নাই, 01 দিয়ে ১১ ডিজিটের নম্বর দাও');
   try{const u=await api('/api/customers',{method:'POST',body:JSON.stringify({name:$('cName').value,phone:ph,
    address:$('cAddr').value,dueAmount:$('cDue').value,note:$('cNote').value})});
-   toast(u.merged?'আগের খাতাতেই বাকি যোগ হয়েছে, মোট বাকি '+bn(u.dueAmount):'গ্রাহক যোগ হয়েছে');render()}
+   toast(u.merged?'আগের খাতাতেই বাকি যোগ হয়েছে, মোট বাকি '+bn(u.dueAmount):'নতুন মেম্বার যোগ হয়েছে');render()}
   catch(err){alert(err.message)}};
  loadCustomers(dueOnly);
 }
 async function loadCustomers(dueOnly){
- const list=(await api('/api/customers?q='+encodeURIComponent($('cq').value))).sort((a,b)=>(b.dueAmount||0)-(a.dueAmount||0));
+ if(!$('cq')||!$('custBox'))return;
+ let list=(await api('/api/customers?'+(dueOnly?'due=1&':'')+'q='+encodeURIComponent($('cq').value))).sort((a,b)=>(b.dueAmount||0)-(a.dueAmount||0));
+ if(dueOnly)list=list.filter(c=>(c.dueAmount||0)>0);
+ window._custList=list;
  const totalDue=list.reduce((s,c)=>s+(c.dueAmount||0),0);
  const aging={};list.forEach(c=>Object.entries(c.aging||{}).forEach(([k,v])=>aging[k]=(aging[k]||0)+v));
- $('custBox').innerHTML=`<p><b>মোট বাকি পাওনা: <span class="red">${bn(totalDue)}</span></b> • ${num(list.filter(c=>c.dueAmount>0).length)} জন দেনাদার • ${num(list.length)}টা খাতা</p>
+ $('custBox').innerHTML=`<p><b>মোট বাকি পাওনা: <span class="red">${bn(totalDue)}</span></b> • ${num(list.filter(c=>c.dueAmount>0).length)} জন দেনাদার ${dueOnly?'':' • '+num(list.length)+'টা খাতা'}</p>
  ${totalDue>0?`<div class="agingrow">${Object.entries(aging).filter(([,v])=>v>0).map(([k,v])=>`<span class="badge ${k==='৯০+ দিন'||k==='৩১-৯০ দিন'?'due':k==='৮-৩০ দিন'?'partial':'paid'}">${k}: ${bn(v)}</span>`).join('')}</div>`:''}`+
  (list.length?`<div class="duegrid">${list.map(c=>`<article class="duecard">
   <div class="top"><div><div class="name"><button class="link" style="font-size:inherit;font-weight:800" onclick="openCustomerPage(\'${c.id}\')" title="খাতা খোলো">${esc(c.name)} ›</button></div>
@@ -1215,14 +1233,14 @@ async function loadCustomers(dueOnly){
     <div class="rem"><small>বাকি আছে</small><b>${bn(e.remaining)}</b><small>${num(e.ageDays)} দিন</small></div></div>`).join('')}</div>`
    :'<div class="empty">কোনো বাকি এন্ট্রি নাই</div>'}
   <div class="dueactions">
-   ${c.dueAmount>0?`<button class="btn small greenb" onclick="payDue('${c.id}','${esc(c.name).replace(/'/g,"\'")}',${c.dueAmount})">জমা নাও</button>`:''}
-   <button class="btn small gray" onclick="addDue('${c.id}','${esc(c.name).replace(/'/g,"\'")}')">+ বাকি</button>
+   ${c.dueAmount>0?`<button class="btn small greenb" onclick="payDue('${c.id}')">জমা নাও</button>`:''}
+   <button class="btn small gray" onclick="addDue('${c.id}')">+ বাকি</button>
    <button class="btn small ghost" onclick="openCustomerPage('${c.id}')">খাতা খোলো</button>
-   <button class="btn small red" onclick="delCust('${c.id}')" aria-label="মুছো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
   </div></article>`).join('')}</div>`
- :'<div class="empty">কোনো গ্রাহকের খাতা নাই, উপরে নতুন গ্রাহক যোগ করো</div>');
+ :dueOnly?'<div class="empty">কারো বাকি নাই 🎉</div>':'<div class="empty">কোনো গ্রাহকের খাতা নাই, উপরে নতুন মেম্বার যোগ করো</div>');
 }
-function payDue(id,name,due){
+const custById=id=>(window._custPage&&window._custPage.id===id?window._custPage:(window._custList||[]).find(c=>c.id===id))||{};
+function payDue(id){const _c=custById(id),name=_c.name||'',due=_c.dueAmount||0;
  openModal(`<h2>বাকি জমা — ${esc(name)}</h2><p>বর্তমান বাকি: <b class="red">${bn(due)}</b></p>
  <form class="grid" id="payForm">
   <div><label>জমার পরিমাণ (৳) *</label><input id="payAmt" type="number" min="0.01" max="${due}" step="any" required>
@@ -1243,7 +1261,7 @@ function payDue(id,name,due){
    amount:$('payAmt').value,paymentMethod:$('payMethod').value,date:$('payDate').value,note:$('payNote').value})});
    closeModal();toast(u.dueAmount>0?'জমা হয়েছে, বাকি আছে '+bn(u.dueAmount):'পুরো বাকি শোধ হয়ে গেছে 🎉');if(window._custPageId===id)openCustomerPage(id);else render()}catch(err){alert(err.message)}};
 }
-function addDue(id,name){
+function addDue(id){const name=custById(id).name||'';
  openModal(`<h2>বাকিতে কাজ — ${esc(name||'')}</h2>
  <form class="grid" id="addDueForm">
   <div><label>কি কাজ / সার্ভিস</label><select id="adCat">${meta.incomeCats.filter(c=>c!==TOTAL_CAT).map(c=>`<option>${esc(c)}</option>`).join('')}</select></div>
@@ -1262,27 +1280,78 @@ function addDue(id,name){
    date:$('adDate').value,note:$('adNote').value})});
    closeModal();toast('বাকি যোগ হয়েছে');if(window._custPageId===id)openCustomerPage(id);else render()}catch(err){alert(err.message)}};
 }
-async function delCust(id){if(!confirm('গ্রাহক মুছে ফেলবা? তার বাকি এন্ট্রিগুলো হিসাবে থেকে যাবে।'))return;
- await api('/api/customers/'+id,{method:'DELETE'});render()}
+function custDeleteState(c){
+ if(isAdminUser())return{allowed:true,label:'অ্যাডমিন: যেকোনো সময় মোছা যাবে'};
+ const created=Date.parse((c&&c.createdAt)||'');
+ const remain=created?Math.ceil((created+60000-Date.now())/1000):0;
+ return remain>0?{allowed:true,label:'মোছা যাবে আর '+num(remain)+' সেকেন্ড'}
+  :{allowed:false,label:'১ মিনিট পার, এখন শুধু অ্যাডমিন মুছতে পারবে'};}
+function toggleCustMenu(ev){if(ev)ev.stopPropagation();
+ const m=$('custMenu');if(m)m.classList.toggle('hidden');}
+document.addEventListener('click',e=>{const m=$('custMenu');
+ if(m&&!m.classList.contains('hidden')&&!e.target.closest('.custmenu-wrap'))m.classList.add('hidden');});
+function editCustProfile(){
+ const c=window._custPage;if(!c)return;$('custMenu').classList.add('hidden');
+ openModal(`<h2>সেটিংস — ${esc(c.name)}</h2>
+ <form class="grid" id="custEditForm">
+  <div><label>নাম *</label><input id="ceName" required value="${esc(c.name)}"></div>
+  <div><label>মোবাইল</label><input id="cePhone" type="tel" inputmode="tel" value="${esc(c.phone||'')}" placeholder="01XXXXXXXXX"></div>
+  <div><label>ঠিকানা</label><input id="ceAddr" value="${esc(c.address||'')}"></div>
+  <div><label>নোট</label><input id="ceNote" value="${esc(c.note||'')}"></div>
+  <div style="align-self:end"><button class="btn">সেভ করো</button>
+  <button class="btn gray" type="button" onclick="closeModal()">বাতিল</button></div></form>
+ <p style="color:var(--muted)">একই নাম + একই মোবাইলের আরেকটা খাতা থাকলে দুইটা এক হয়ে যাবে। বাকির পরিমাণ হাতে বদলানো শুধু অ্যাডমিন পারবে।</p>`);
+ $('custEditForm').onsubmit=async e=>{e.preventDefault();
+  const ph=normBdPhoneClient($('cePhone').value);
+  if(ph===null)return alert('মোবাইল নম্বর ঠিক নাই, 01 দিয়ে ১১ ডিজিটের নম্বর দাও');
+  try{const u=await api('/api/customers/'+c.id,{method:'PUT',body:JSON.stringify({
+   name:$('ceName').value,phone:ph,address:$('ceAddr').value,note:$('ceNote').value})});
+   closeModal();toast('প্রোফাইল সেভ হয়েছে');openCustomerPage(u.id);}
+  catch(err){alert(err.message)}};
+}
+async function delCust(){
+ const c=window._custPage;if(!c)return;
+ const st=custDeleteState(c);if(!st.allowed)return alert(st.label);
+ const warn=(c.dueAmount>0?'⚠️ এই গ্রাহকের বাকি আছে '+bn(c.dueAmount)+'। খাতা মুছলে বাকির তালিকা থেকে সরে যাবে।\n':'')
+  +(c.advance>0?'⚠️ অগ্রিম জমা আছে '+bn(c.advance)+'।\n':'');
+ if(!confirm(warn+c.name+' এর খাতা মুছে ফেলবা?\nআগের হিসাব এন্ট্রিগুলো ইতিহাসে থেকে যাবে, কে মুছলো Audit Log এ থাকবে।'))return;
+ if(!confirm('একদম নিশ্চিত? '+c.name+' এর খাতা আর ফেরত আসবে না।'))return;
+ try{await api('/api/customers/'+c.id,{method:'DELETE'});
+  window._custPage=null;window._custPageId=null;toast('গ্রাহকের খাতা মোছা হয়েছে');
+  go(window._custReturnTab==='customers'?'customers':'due');}
+ catch(err){alert(err.message);openCustomerPage(c.id);}
+}
 
 async function openCustomerPage(id){
+ if(window._custPageId!==id&&['due','customers','dash'].includes(currentTab))window._custReturnTab=currentTab;
+ if(window._custMenuTimer){clearInterval(window._custMenuTimer);window._custMenuTimer=null;}
  window._custPageId=id;
  const d=await api(`/api/customers/${id}/ledger`),c=d.customer;
- window._custPageId=c.id; // merged khata id
+ window._custPageId=c.id;window._custPage=c; // merged khata id
  $('pageTitle').textContent=c.name;$('pageSub').textContent='গ্রাহকের নিজের বাকির খাতা';
  $('view').innerHTML=`
- <section><button class="btn small gray" onclick="window._custPageId=null;go('due')">‹ বাকির হিসাব</button>
+ <section><div class="custhead"><div>
+ <button class="btn small gray" onclick="window._custPage=null;window._custPageId=null;go(window._custReturnTab==='customers'?'customers':'due')">‹ ফিরে যাও</button>
  <h2 style="margin-top:10px">${esc(c.name)}</h2>
- <p>${c.phone?`<a class="callbtn" href="tel:${esc(c.phone)}">📞 ${esc(c.phone)}</a> `:''}${c.address?esc(c.address):''}</p>
+ <p>${c.phone?`<a class="callbtn" href="tel:${esc(c.phone)}">📞 ${esc(c.phone)}</a> `:''}${c.address?esc(c.address):''}</p></div>
+ <div class="custmenu-wrap">
+  <button class="dotsbtn" onclick="toggleCustMenu(event)" aria-label="সেটিংস মেনু" title="সেটিংস">⋮</button>
+  <div class="custmenu hidden" id="custMenu">
+   <h4>সেটিংস</h4>
+   <button onclick="editCustProfile()">প্রোফাইল এডিট <span>›</span></button>
+   <button onclick="$('custMenu').classList.add('hidden');printStatement('${c.id}')">Statement প্রিন্ট <span>›</span></button>
+   <button class="danger" id="custDeleteBtn" onclick="delCust()">গ্রাহক মুছে ফেলো <span>›</span></button>
+   <small id="custDeleteState"></small>
+  </div>
+ </div></div>
  <div class="duemeta"><div><span>মোট বাকি</span><b class="red">${bn(c.dueAmount)}</b></div>
   <div><span>মোট কেনাকাটা</span><b>${bn(c.totalPurchases)}</b></div>
   <div><span>মোট জমা</span><b class="green">${bn(c.totalPaid)}</b></div></div>
  ${c.dueAmount<=0?'<p><span class="badge paid">বাকি শূন্য</span> এই খাতাতেই নতুন বাকি যোগ করা যাবে, লেনদেন চলতে থাকবে।</p>':''}
  ${c.openingDue?`<p style="color:var(--muted)">শুরুর বাকি: ${bn(c.openingDue)}${c.writeOffTotal?' • মাফ: '+bn(c.writeOffTotal):''}</p>`:''}
  <div class="dueactions">
-  ${c.dueAmount>0?`<button class="btn small greenb" onclick="payDue('${c.id}','${esc(c.name).replace(/'/g,"\\'")}',${c.dueAmount})">জমা নাও</button>`:''}
-  <button class="btn small gray" onclick="addDue('${c.id}','${esc(c.name).replace(/'/g,"\\'")}')">+ নতুন বাকি</button>
-  <button class="btn small ghost" onclick="printStatement('${c.id}')">Statement প্রিন্ট</button>
+  ${c.dueAmount>0?`<button class="btn small greenb" onclick="payDue('${c.id}')">জমা নাও</button>`:''}
+  <button class="btn small gray" onclick="addDue('${c.id}')">+ নতুন বাকি</button>
  </div></section>
  <section><h2>কোন দিনের, কিসের বাকি</h2>
  ${d.dueEntries.length?`<div class="tblwrap"><table><thead><tr><th>তারিখ/সময়</th><th>সার্ভিস / কারণ</th><th>মোট</th><th>কেনার সময় জমা</th><th>পরে জমা/মাফ</th><th>এখন বাকি</th></tr></thead>
@@ -1304,6 +1373,10 @@ async function openCustomerPage(id){
  <td>${bn(e.amount)}</td><td>${bn(e.paidAmount!==undefined?e.paidAmount:e.amount)}</td>
  <td>${esc(e.paymentMethod||'নগদ')}</td><td>${esc(e.operator||'')}</td>
  <td><b>${bn(e.balanceAfter)}</b></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">লেনদেন নাই</div>'}</section>`;
+ const updDel=()=>{const b=$('custDeleteBtn'),t=$('custDeleteState');
+  if(!b||!t){if(window._custMenuTimer)clearInterval(window._custMenuTimer);window._custMenuTimer=null;return;}
+  const st=custDeleteState(c);b.disabled=!st.allowed;t.textContent=st.label;};
+ updDel();window._custMenuTimer=setInterval(updDel,1000);
  window.scrollTo(0,0);
 }
 

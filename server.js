@@ -188,7 +188,7 @@ const inRange=(e,from,to)=>(!from||e.date>=from)&&(!to||e.date<=to);
 // Payment entries are cash collection only (isCustomerPayment), not new sales.
 const entryDueOf=e=>(!e||e.deletedAt||e.isCustomerPayment||e.type!=='income'||e.fullyReceived)?0
  :money(e.dueAmount!==undefined&&e.dueAmount!==null?e.dueAmount:Math.max(0,money(e.amount)-paidOf(e)));
-const custMatch=(c,e,allIds)=>e.customerId===c.id||((!e.customerId||(allIds&&!allIds.has(e.customerId)))&&!!e.customerName&&e.customerName===c.name);
+const custMatch=(c,e,allIds)=>e.customerId===c.id||(!e.customerId&&!!e.customerName&&normCustName(e.customerName)===normCustName(c.name)&&(!e.customerPhone||!normBdPhone(c.phone)||normBdPhone(e.customerPhone)===normBdPhone(c.phone)));
 const byDateAsc=(a,b)=>String(a.date).localeCompare(String(b.date))||String(a.savedAt||a.createdAt||'').localeCompare(String(b.savedAt||b.createdAt||''));
 function customerDueCalc(c,list,allIds){
  const mine=list.filter(e=>!e.deletedAt&&custMatch(c,e,allIds));
@@ -293,7 +293,7 @@ async function syncCustomerByRef(ref){
  const custs=await customers.list(),allIds=new Set(custs.map(c=>c.id));
  const c=custs.find(x=>x.id===ref.customerId)
   ||custs.find(x=>custKey(x)&&custKey(x)===custKey({name:ref.customerName,phone:ref.customerPhone}))
-  ||custs.find(x=>x.name===ref.customerName);
+  ||custs.find(x=>normCustName(x.name)===normCustName(ref.customerName)&&(!ref.customerPhone||!normBdPhone(x.phone)||normBdPhone(x.phone)===normBdPhone(ref.customerPhone)));
  if(c)await syncCustomerDue(c,await liveEntries(),allIds);
 }
 
@@ -630,8 +630,13 @@ async function applyBackup(d,replace){
   await stock.clear();await recurring.clear();await adjustments.clear();await prices.clear();}
  let added=0;
  const strip=o=>{const{id,_id,__v,createdAt,...rest}=o;return rest;};
- for(const e of d.entries){const r=strip(e);if(r.type&&Number(r.amount)>0&&validDate(r.date)){await entries.add(r);added++;}}
- for(const c of(d.customers||[])){const r=strip(c);if(r.name)await customers.add(r);}
+ const custIdMap=new Map();
+ for(const c of(d.customers||[])){const r=strip(c);if(!r.name)continue;
+  const createdAt=c.createdAt&&!isNaN(Date.parse(c.createdAt))?new Date(c.createdAt):undefined;
+  const nc=await customers.add(createdAt?{...r,createdAt}:r);
+  if(c.id)custIdMap.set(String(c.id),nc.id);}
+ for(const e of d.entries){const r=strip(e);if(r.customerId&&custIdMap.has(String(r.customerId)))r.customerId=custIdMap.get(String(r.customerId));
+  if(r.type&&Number(r.amount)>0&&validDate(r.date)){await entries.add(r);added++;}}
  for(const c of(d.closings||[]))await closings.add(strip(c));
  for(const s of(d.stock||[])){const r=strip(s);if(r.name)await stock.add(r);}
  for(const r of(d.recurring||[]))await recurring.add(strip(r));
@@ -1201,6 +1206,8 @@ app.post('/api/customers',async(req,res)=>{
   note:str(req.body.note),payments:[],lastDueDate:opening>0?todayStr():'',oldestDueDate:opening>0?todayStr():''}));
 });
 app.put('/api/customers/:id',async(req,res)=>{
+ if(req.body.dueAmount!==undefined&&!isAdminReq(req))
+  return res.status(403).json({error:'বাকির পরিমাণ হাতে বদলানো শুধু অ্যাডমিন পারবে'});
  if(!await guardLock(req,res,'edit'))return;
  const old=await customers.get(req.params.id);if(!old)return res.status(404).json({error:'pawa jay ni'});
  const phone=req.body.phone!==undefined?normBdPhone(req.body.phone):old.phone;
@@ -1219,12 +1226,35 @@ app.put('/api/customers/:id',async(req,res)=>{
  if(money(before.dueAmount)!==money(u.dueAmount))
   await logHistory('বাকি বদল (manual)','customer',u.id,`${u.name} বাকি ৳${before.dueAmount} → ৳${u.dueAmount}`,
    {operator:operatorOf(req),before:{dueAmount:before.dueAmount},after:{dueAmount:u.dueAmount}});
+ else if(before.name!==u.name||(before.phone||'')!==(u.phone||'')||(before.address||'')!==(u.address||'')||(before.note||'')!==(u.note||''))
+  await logHistory('গ্রাহক প্রোফাইল ঠিক','customer',u.id,
+   `${before.name}${before.phone?' '+before.phone:''} → ${u.name}${u.phone?' '+u.phone:''}`,
+   {operator:operatorOf(req),before:{name:before.name,phone:before.phone||'',address:before.address||'',note:before.note||''},
+    after:{name:u.name,phone:u.phone||'',address:u.address||'',note:u.note||''}});
  res.json(u);
 });
-app.delete('/api/customers/:id',async(req,res)=>{if(!await guardLock(req,res,'delete'))return;
- const old=await customers.get(req.params.id);const ok=await customers.remove(req.params.id);
- await logHistory('মোছা','customer',req.params.id,old?`${old.name} বাকি ৳${old.dueAmount}`:'',{operator:operatorOf(req)});
- res.json({ok})});
+app.delete('/api/customers/:id',async(req,res)=>{
+ const found=await findCustomerMerged(req.params.id);
+ if(!found)return res.status(404).json({error:'গ্রাহক পাওয়া যায় নাই'});
+ if(!isAdminReq(req)){
+  if(!await guardLock(req,res,'delete'))return;
+  const created=Date.parse(found.createdAt||'');
+  if(!created||Date.now()-created>EDIT_WINDOW_MS)
+   return res.status(403).json({error:'🔒 গ্রাহক তৈরির ১ মিনিট পার হয়ে গেছে, এখন শুধু অ্যাডমিন মুছতে পারবে'});}
+ const view=await customerView(found);
+ const linked=(await allEntries()).filter(e=>e.customerId===found.id);
+ const ok=await customers.remove(found.id);
+ if(!ok)return res.status(404).json({error:'গ্রাহক পাওয়া যায় নাই'});
+ // Entries stay as historical sales/cash records; only the khata is removed.
+ // Their customerId keeps pointing at the deleted khata, so a later same-name
+ // customer can never inherit this due/history.
+ await logHistory('গ্রাহক খাতা মোছা','customer',found.id,
+  `${view.name}${view.phone?' '+view.phone:''} — বাকি ৳${view.dueAmount}${view.advance?' অগ্রিম ৳'+view.advance:''}, ${linked.length}টা হিসাব এন্ট্রি ইতিহাসে রয়ে গেছে, মুছেছে ${operatorOf(req)}${isAdminReq(req)?' (অ্যাডমিন)':' (১ মিনিটের ভিতরে)'}`,
+  {operator:operatorOf(req),before:{name:view.name,phone:view.phone||'',address:view.address||'',
+   dueAmount:view.dueAmount,advance:view.advance,openingDue:view.openingDue,
+   totalPurchases:view.totalPurchases,totalPaid:view.totalPaid,entryCount:linked.length,
+   createdAt:view.createdAt||null}});
+ res.json({ok:true,dueAmount:view.dueAmount,advance:view.advance,entryCount:linked.length});});
 app.get('/api/customers/:id/ledger',async(req,res)=>{
  const c=await findCustomerMerged(req.params.id);if(!c)return res.status(404).json({error:'pawa jay ni'});
  const list=await liveEntries(),custs=await customers.list(),allIds=new Set(custs.map(x=>x.id));
