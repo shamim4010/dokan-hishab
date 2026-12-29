@@ -779,16 +779,19 @@ body.dark .dash-mini.due{background:linear-gradient(145deg,rgba(217,119,6,.17),v
 .dash-mini.due .val{color:#B45309}
 body.dark .dash-mini.due .val{color:#FBBF24}
 .dash-mini .sub{font-size:13.5px;color:var(--muted);margin-top:2px;line-height:1.45}
+.dash-cash-note{margin-top:10px;border:1.5px solid rgba(217,119,6,.45);background:rgba(217,119,6,.1);border-radius:14px;padding:13px 15px;font-size:14.5px;line-height:1.55}
+.dash-cash-note b{color:#B45309}
+body.dark .dash-cash-note b{color:#FBBF24}
+.dash-cash-note .btn{margin-top:9px;width:100%}
 .dash-total{background:transparent;border:0;box-shadow:none;padding:0;margin-top:20px}
 .dash-total-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:11px}
 .dash-total-head h2{margin:0}
 .dash-total-head small{color:var(--muted);font-size:13.5px;white-space:nowrap}
 .dash-top.single{grid-template-columns:1fr}
-.dash-breakdown{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
-.dash-item{grid-column:span 2;border:1px solid var(--border);border-top:4px solid var(--primary);border-radius:16px;padding:16px 18px;background:var(--surface);box-shadow:var(--shadow);min-width:0}
-.dash-item:nth-child(4),.dash-item:nth-child(5){grid-column:span 3}
+.dash-breakdown{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.dash-item{grid-column:span 1;border:1px solid var(--border);border-top:4px solid var(--primary);border-radius:16px;padding:16px 18px;background:var(--surface);box-shadow:var(--shadow);min-width:0}
 /* ক্লোজ বাকির card নাই: ৪টা card ২x২ করে সাজানো থাকে */
-.dash-breakdown.no-baki .dash-item{grid-column:span 3}
+.dash-breakdown.no-baki .dash-item{grid-column:span 1}
 .dash-item.sales{border-top-color:#2563EB}
 .dash-item.received{border-top-color:#0B8A5F}
 .dash-item.baki{border-top-color:#D97706}
@@ -809,8 +812,8 @@ body.dark .dash-mini.due .val{color:#FBBF24}
  .dash-mini .sub{font-size:12.5px}
  .dash-total{margin-top:17px}
  .dash-breakdown{grid-template-columns:1fr 1fr;gap:9px}
- .dash-item,.dash-item:nth-child(4){grid-column:span 1;padding:14px}
- .dash-item:nth-child(5){grid-column:span 2}
+ .dash-item{grid-column:span 1;padding:14px}
+ .dash-item:last-child:nth-child(odd){grid-column:span 2}
  .dash-breakdown.no-baki .dash-item{grid-column:span 1}
  .dash-item .lbl{font-size:14.5px}
  .dash-item .val{font-size:24px}
@@ -1622,6 +1625,20 @@ function recentSync(){
  window._recentHeightTimer=setTimeout(recentSetHeight,120);
 }
 window.addEventListener('resize',()=>{recentSetHeight()});
+function cashFormulaText(x){
+ const parts=[];
+ if(x.adjustmentTotal)parts.push('শুরুর ক্যাশ/অ্যাডজাস্টমেন্ট '+bn(x.adjustmentTotal));
+ parts.push((x.adjustmentTotal?'+ ':'')+'হাতে পেয়েছি '+bn(x.cashReceived||0));
+ parts.push('− সব খরচ দেওয়া '+bn(x.expensePaid!==undefined?x.expensePaid:(x.totalExpense||0)));
+ if(x.personWithdrawn)parts.push('− ব্যবসা থেকে নেওয়া '+bn(x.personWithdrawn));
+ if(x.personRepaid)parts.push('+ ফেরত জমা '+bn(x.personRepaid));
+ return parts.join(' ')+' = ক্যাশ '+bn(x.cashInHand);
+}
+async function setOpeningCash(amount){
+ if(!confirm('শুরুর ক্যাশ '+bn(amount)+' বসাবা? দোকানে এখন ক্যাশ ০ থাকলে এতে plus minus মিলে ক্যাশ ০ হবে।'))return;
+ await api('/api/cash/adjust',{method:'POST',body:JSON.stringify({date:today(),amount,note:'শুরুর ক্যাশ'})});
+ closeModal();toast('শুরুর ক্যাশ বসানো হয়েছে');render();
+}
 function openAllHisab(){
  const x=window._dashAll;if(!x)return;
  const item=(cls,lbl,val,sub,valCls)=>`<div class="allhisab-item ${cls}"><div class="lbl">${lbl}</div><div class="val${valCls?' '+valCls:''}">${bn(val)}</div>${sub?`<div class="sub">${sub}</div>`:''}</div>`;
@@ -1629,7 +1646,8 @@ function openAllHisab(){
  <div class="allhisab-sec">সব সময়ের হিসাব<small>শুরু থেকে এখন পর্যন্ত</small></div>
  <div class="allhisab-grid">
   ${item('total','সব মিলিয়ে মোট টাকা',x.grandTotal,x.totalDue>0?`ক্যাশ ${bn(x.cashInHand)} + পাওনা ${bn(x.totalDue)}`:'শুধু ক্যাশ, কারো বাকি নাই')}
-  ${item('cash','ক্যাশে এখন আছে',x.cashInHand,'খরচ বাদ দিয়ে',x.cashInHand<0?'red':'green')}
+  ${item('cash','ক্যাশে এখন আছে',x.cashInHand,cashFormulaText(x),x.cashInHand<0?'red':'green')}
+  ${x.cashShortfall>0?item('expense','শুরুর ক্যাশ বাকি',x.cashShortfall,'এই পরিমাণ শুরুর ক্যাশ বসালে ক্যাশ ০ হবে','red'):''}
   ${x.totalDue>0?item('due','মোট পাওনা',x.totalDue,num(x.dueCount)+' জনের কাছে পাওনা','amber'):''}
   ${x.withdrawalOutstanding>0?item('owner','নেওয়া টাকার পাওনা',x.withdrawalOutstanding,'login user দের নামে','amber'):''}
   ${item('sales','মোট বিক্রি হয়েছে',x.totalSales,'')}
@@ -1658,12 +1676,12 @@ function daySlideHtml(day,totalDue){
   <div class="day-slide-head"><span class="day-badge">${badge}</span><span class="day-date">${dateLabel}</span><span class="day-ago">${ago}</span></div>
   <div class="dash-breakdown">
    <div class="dash-item sales"><div class="lbl">বিক্রয় হয়েছে</div><div class="val">${bn(day.sales)}</div></div>
-   <div class="dash-item received"><div class="lbl">হাতে পেয়েছি</div><div class="val green">${bn(day.collected)}</div><div class="sub">বাকি আদায়সহ</div></div>
+   <div class="dash-item received"><div class="lbl">হাতে পেয়েছি</div><div class="val green">${bn(day.collected)}</div><div class="sub">${day.bakiCollected>0?'বিক্রি থেকে জমা '+bn(day.salesCollected||0)+' + বাকি আদায় '+bn(day.bakiCollected):'বাকি আদায়সহ'}</div></div>
    <div class="dash-item baki"><div class="lbl">${bakiLabel}</div><div class="val amber">${bn(bakiGeche)}</div><div class="sub">${bakiGeche>0?'ওই দিনের বিক্রির বাকি অংশ':'ওই দিনে কোনো বাকি যায় নাই'}</div></div>
    <div class="dash-item expense"><div class="lbl">মোট খরচ</div><div class="val red">${bn(day.expense)}</div><div class="sub">ওই দিনের সব খরচ</div></div>
    ${day.personWithdrawn>0?`<div class="dash-item owner"><div class="lbl">ব্যবসা থেকে নেওয়া</div><div class="val">${bn(day.personWithdrawn)}</div><div class="sub">ক্যাশ কমেছে, পাওনা বেড়েছে</div></div>`:''}
    ${day.personRepaid>0?`<div class="dash-item ownerin"><div class="lbl">ফেরত জমা</div><div class="val green">${bn(day.personRepaid)}</div><div class="sub">ক্যাশ বেড়েছে, পাওনা কমেছে</div></div>`:''}
-   <div class="dash-item profit"><div class="lbl">${profit<0?'ক্ষতি':'লাভ'}</div><div class="val ${profit<0?'red':'green'}">${bn(Math.abs(profit))}</div><div class="sub">বিক্রি থেকে খরচ বাদে</div></div>
+   <div class="dash-item profit"><div class="lbl">${profit<0?'ক্ষতি':'লাভ'}</div><div class="val ${profit<0?'red':'green'}">${bn(Math.abs(profit))}</div><div class="sub">বিক্রি ${bn(day.sales)} − খরচ ${bn(day.expense)}</div></div>
   </div>
  </div>`;
 }
@@ -1696,7 +1714,7 @@ async function vDash(){
   cashInHand:(all.collected||0)-(all.expensePaid||0),
   totalDue:d.totalDue||0,dueCount:(d.dueReminders||[]).length,
   totalSales:all.sales||0,cashReceived:all.collected||0,
-  bakiGeche:all.bakiGeche||0,bakiOutstanding:d.totalDue||0};
+  bakiGeche:all.bakiGeche||0,bakiOutstanding:d.totalDue||0,expensePaid:all.expensePaid||0,personWithdrawn:all.personWithdrawn||0,personRepaid:all.personRepaid||0,adjustmentTotal:0,cashShortfall:Math.max(0,-((all.collected||0)-(all.expensePaid||0)))};
  const grandTotal=x.grandTotal!==undefined&&x.grandTotal!==null?x.grandTotal:(Number(x.cashInHand)||0)+(Number(x.totalDue)||0);
  const totalExpense=x.totalExpense!==undefined&&x.totalExpense!==null?x.totalExpense:(all.expense!==undefined?all.expense:(x.expensePaid||0));
  const totalProfit=x.totalProfit!==undefined&&x.totalProfit!==null?x.totalProfit:(all.profit!==undefined?all.profit:(Number(x.totalSales)||0)-(Number(totalExpense)||0));
@@ -1715,13 +1733,14 @@ async function vDash(){
  // সব হিসাব (all-time) popup এর জন্য রেখে দেওয়া।
  window._dashAll={grandTotal,cashInHand:x.cashInHand,totalDue:x.totalDue,dueCount:x.dueCount,
   withdrawalOutstanding:x.withdrawalOutstanding||0,
-  totalSales:x.totalSales,cashReceived:x.cashReceived,bakiGeche:x.bakiGeche,totalExpense,totalProfit};
+  totalSales:x.totalSales,cashReceived:x.cashReceived,bakiGeche:x.bakiGeche,totalExpense,totalProfit,expensePaid:x.expensePaid,personWithdrawn:x.personWithdrawn,personRepaid:x.personRepaid,adjustmentTotal:x.adjustmentTotal||0,cashShortfall:x.cashShortfall||0};
  $('view').innerHTML=`
  <div class="dash-hero"><div class="lbl">সব মিলিয়ে মোট টাকা</div><div class="val">${bn(grandTotal)}</div><div class="sub">${x.totalDue>0?`ক্যাশ ${bn(x.cashInHand)} + পাওনা ${bn(x.totalDue)}`:'শুধু ক্যাশ, কারো বাকি নাই'}</div></div>
  <div class="dash-top${x.totalDue>0?'':' single'}">
-  <div class="dash-mini cash"><div class="lbl">ক্যাশে এখন আছে</div><div class="val${x.cashInHand<0?' red':''}">${bn(x.cashInHand)}</div><div class="sub">খরচ বাদ দিয়ে</div></div>
+  <div class="dash-mini cash"><div class="lbl">ক্যাশে এখন আছে</div><div class="val${x.cashInHand<0?' red':''}">${bn(x.cashInHand)}</div><div class="sub">${cashFormulaText({...x,totalExpense})}</div></div>
   ${x.totalDue>0?`<div class="dash-mini due"><div class="lbl">মোট পাওনা</div><div class="val">${bn(x.totalDue)}</div><div class="sub">${num(x.dueCount)} জনের কাছে${x.withdrawalOutstanding>0?' • নেওয়া টাকা '+bn(x.withdrawalOutstanding):''}</div></div>`:''}
  </div>
+ ${x.cashInHand<0?`<div class="dash-cash-note"><b>ক্যাশ মাইনাস কেন?</b> হিসাবটা plus minus করলেই মাইনাস আসে, জোর করে ০ করা হয় নাই। শুরুর ক্যাশ কম ধরা আছে। দোকানে এখন ক্যাশ ০ থাকলে শুরুর ক্যাশ আরও ${bn(x.cashShortfall||Math.abs(x.cashInHand))} বসালে ক্যাশ ০ আর মোট টাকা পাওনার সমান হবে।<button type="button" class="btn" onclick="setOpeningCash(${Number(x.cashShortfall||Math.abs(x.cashInHand))})">শুরুর ক্যাশ ${bn(x.cashShortfall||Math.abs(x.cashInHand))} বসাও</button></div>`:''}
  <section class="dash-total">
   <div class="dash-total-head"><h2>দিনের হিসাব</h2><button type="button" class="dash-all-btn" onclick="openAllHisab()">সব হিসাব <span aria-hidden="true">›</span></button></div>
   <div class="day-scroll" id="dayScroll" onscroll="dashDaySync()">${days.map(day=>daySlideHtml(day,x.totalDue)).join('')}</div>
@@ -2643,7 +2662,7 @@ async function vCash(){
  const d=await api('/api/cash');
  $('view').innerHTML=`
  <div class="cards">${d.byMethod.map(m=>statCard(m.method+' নিট',bn(m.net),m.net>=0?'green':'red')).join('')}
- ${statCard('ক্যাশ অ্যাডজাস্টমেন্ট',bn(d.adjustmentTotal),'amber')}</div>
+ ${statCard('শুরুর ক্যাশ / অ্যাডজাস্টমেন্ট',bn(d.adjustmentTotal),'amber')}</div>
  ${d.personEntries&&d.personEntries.length?`<section><h2>টাকা নেওয়া / ফেরতের হিসাব</h2>${entryTable(d.personEntries,false)}</section>`:''}
  <section><h2>মাধ্যম অনুযায়ী সংগ্রহ</h2>
  <div class="tblwrap"><table><thead><tr><th>মাধ্যম</th><th>জমা পাওয়া</th><th>খরচ দেওয়া</th><th>নিট</th></tr></thead>
@@ -2664,14 +2683,14 @@ async function vCash(){
  <td class="${c.difference===0?'green':'red'}"><b>${c.difference>0?'+':''}${bn(c.difference)}</b></td>
  <td><button class="btn small red" onclick="delClosing('${c.id}')" aria-label="মুছো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></td></tr>`).join('')
  ||'<tr><td colspan="5"><div class="empty">ক্লোজিং নাই</div></td></tr>'}</tbody></table></div></section>
- <section><h2>ক্যাশ অ্যাডজাস্টমেন্ট</h2>
+ <section><h2>শুরুর ক্যাশ / ক্যাশ অ্যাডজাস্টমেন্ট</h2>
  <form class="grid" id="adjForm">
   <div><label>তারিখ</label><input id="adjDate" type="date" value="${today()}"></div>
   <div><label>পরিমাণ (৳) (+/-)</label><input id="adjAmt" type="number" step="any" required></div>
-  <div class="full-field"><label>কারণ / বিবরণ</label><textarea id="adjNote" class="desc-big" rows="3" placeholder="যেমন মালিকের জমা/তোলা"></textarea></div>
+  <div class="full-field"><label>কারণ / বিবরণ</label><textarea id="adjNote" class="desc-big" rows="3" placeholder="যেমন শুরুর ক্যাশ, মালিকের জমা/তোলা"></textarea></div>
   <div style="align-self:end"><button class="btn">+ যোগ</button></div>
  </form>
- <p style="color:var(--muted)">মালিকের জমা, তোলা বা ঋণের টাকা আয়/খরচে গোনা হয় না, এখানে আলাদা থাকে।</p>
+ <p style="color:var(--muted)">অ্যাপ শুরুর আগে দোকানে যে ক্যাশ ছিল, সেটা এখানে শুরুর ক্যাশ হিসেবে বসাও। মালিকের জমা, তোলা বা ঋণের টাকাও আয়/খরচে গোনা হয় না, এখানে আলাদা থাকে।</p>
  ${d.adjustments.length?`<div class="tblwrap"><table><thead><tr><th>তারিখ</th><th>পরিমাণ</th><th>কারণ</th><th></th></tr></thead>
  <tbody>${d.adjustments.map(a=>`<tr><td>${a.date}</td><td><b>${bn(a.amount)}</b></td><td>${esc(a.note||'')}</td>
  <td><button class="btn small red" onclick="delAdj('${a.id}')" aria-label="মুছো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></td></tr>`).join('')}</tbody></table></div>`
