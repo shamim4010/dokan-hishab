@@ -192,8 +192,11 @@ function summarize(list){
  const bakiCollected=money(list.filter(e=>e.isCustomerPayment&&!e.isOwnerRepayment&&!e.deletedAt).reduce((t,e)=>t+paidOf(e),0));
  const personWithdrawn=money(list.filter(isWithdrawal).reduce((t,e)=>t+money(e.amount),0));
  const personRepaid=money(list.filter(isRepayment).reduce((t,e)=>t+paidOf(e),0));
+ // দিনের ক্যাশ থাকে = হাতে পেয়েছি − খরচ দেওয়া − ব্যবসা থেকে নেওয়া + ফেরত জমা।
+ // নেওয়া/ফেরত লাভে ধরা হয় না, শুধু ক্যাশ আর পাওনার মধ্যে যোগ-বিয়োগ হয়।
+ const cashLeft=money(collected-expensePaid-personWithdrawn+personRepaid);
  return{income:sales,sales,collected,expense,expensePaid,profit:money(sales-expense),
-  cashProfit:money(collected-expensePaid),bakiGeche,salesCollected,bakiCollected,personWithdrawn,personRepaid,ownerWithdrawn:personWithdrawn,ownerRepaid:personRepaid,
+  cashProfit:money(collected-expensePaid),cashLeft,bakiGeche,salesCollected,bakiCollected,personWithdrawn,personRepaid,ownerWithdrawn:personWithdrawn,ownerRepaid:personRepaid,
   count:rev.length+exp.length,entryCount:list.filter(e=>!e.deletedAt).length,byCat,expByCat};
 }
 const inRange=(e,from,to)=>(!from||e.date>=from)&&(!to||e.date<=to);
@@ -652,7 +655,8 @@ app.get('/api/dashboard',async(req,res)=>{
    salesCollected:s.salesCollected,
    bakiGeche:s.bakiGeche,bakiOutstanding,bakiCollected:s.bakiCollected,
    personWithdrawn:s.personWithdrawn,personRepaid:s.personRepaid,
-   expense:s.expense,profit:s.profit,count:s.count});
+   expense:s.expense,expensePaid:s.expensePaid,cashLeft:s.cashLeft,
+   profit:s.profit,count:s.count});
  }
  const adjustmentTotal=money((await adjustments.list()).reduce((t,a)=>t+money(a.amount),0));
  const totalDue=money(custs.reduce((t,c)=>t+(c.dueAmount||0),0)+unmatchedDue);
@@ -688,7 +692,8 @@ app.get('/api/dashboard',async(req,res)=>{
   todayBakiGeche:todaySum.bakiGeche,todayBakiOutstanding:outstandingOn(today),
   todayBakiCollected:todaySum.bakiCollected,
   todayPersonWithdrawn:todaySum.personWithdrawn,todayPersonRepaid:todaySum.personRepaid,
-  todayExpense:todaySum.expense,
+  todayExpense:todaySum.expense,todayExpensePaid:todaySum.expensePaid,
+  todayCashLeft:todaySum.cashLeft,
   todayProfit:todaySum.profit,last7Days};
  const stockList=await stock.list();
  const goal=await getSetting('monthlyGoal',30000);

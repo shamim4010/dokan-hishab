@@ -1077,6 +1077,16 @@ body.dark .formula-box{background:var(--bg)}
  .report-simple-row{padding:14px 15px}
  .report-simple-amt{font-size:19.5px}
 }
+
+/* ===== v48: দিনের ক্যাশ থাকে card, যোগ-বিয়োগ অঙ্কসহ ===== */
+.dash-item.cashleft{grid-column:1/-1;border-top-color:#0B8A5F;background:linear-gradient(145deg,rgba(11,138,95,.09),var(--surface) 65%)}
+body.dark .dash-item.cashleft{background:linear-gradient(145deg,rgba(11,138,95,.18),var(--surface) 65%)}
+.dash-item.cashleft .cash-eq{font-size:15px;font-weight:700;color:var(--muted);line-height:1.65;margin-top:4px;overflow-wrap:anywhere}
+.dash-item.cashleft .cash-eq b{color:var(--text)}
+@media(max-width:640px){
+ .dash-item.cashleft{grid-column:1/-1}
+ .dash-item.cashleft .cash-eq{font-size:14.5px}
+}
 </style></head><body>
 <div id="offlineBar">ইন্টারনেট নাই, হিসাব সেভ হবে না। সংযোগ ফিরলে আবার চেষ্টা করো।</div>
 <div id="loginScreen"><div class="loginbox">
@@ -1665,6 +1675,18 @@ function daySlideHtml(day,totalDue){
  const salesCollected=day.salesCollected!==undefined&&day.salesCollected!==null
   ?Number(day.salesCollected)||0
   :Math.round(((Number(day.collected)||0)-bakiCollected)*100)/100;
+ // দিনের ক্যাশ থাকে = হাতে পেয়েছি − খরচ − ব্যবসা থেকে নেওয়া + ফেরত জমা।
+ // টাকা নিলে ক্যাশ কমে পাওনা বাড়ে, ফেরত দিলে ক্যাশ বাড়ে পাওনা কমে,
+ // তাই সব মিলিয়ে মোট টাকা একই থাকে। পুরনো দিনের খরচ জোর করে বদলানো হয় না।
+ const collected=Number(day.collected)||0;
+ const expensePaid=day.expensePaid!==undefined&&day.expensePaid!==null
+  ?Number(day.expensePaid)||0:Number(day.expense)||0;
+ const withdrawn=Number(day.personWithdrawn)||0,repaid=Number(day.personRepaid)||0;
+ const cashLeft=day.cashLeft!==undefined&&day.cashLeft!==null
+  ?Number(day.cashLeft)||0
+  :Math.round((collected-expensePaid-withdrawn+repaid)*100)/100;
+ const cashLabel=day.daysAgo===0?'আজকে ক্যাশ থাকে':day.daysAgo===1?'গতকাল ক্যাশ থাকে':'ওই দিনে ক্যাশ থাকে';
+ const expenseLabel=expensePaid!==(Number(day.expense)||0)?'খরচ দেওয়া':'খরচ';
  return `<div class="day-slide">
   <div class="day-slide-head"><span class="day-badge">${badge}</span><span class="day-date">${dateLabel}</span><span class="day-ago">${ago}</span></div>
   <div class="dash-breakdown">
@@ -1675,6 +1697,7 @@ function daySlideHtml(day,totalDue){
    ${day.personWithdrawn>0?`<div class="dash-item owner"><div class="lbl">ব্যবসা থেকে নেওয়া</div><div class="val">${bn(day.personWithdrawn)}</div><div class="sub">ক্যাশ কমেছে, পাওনা বেড়েছে</div></div>`:''}
    ${day.personRepaid>0?`<div class="dash-item ownerin"><div class="lbl">ফেরত জমা</div><div class="val green">${bn(day.personRepaid)}</div><div class="sub">ক্যাশ বেড়েছে, পাওনা কমেছে</div></div>`:''}
    <div class="dash-item profit"><div class="lbl">${profit<0?'ক্ষতি':'লাভ'}</div><div class="val ${profit<0?'red':'green'}">${bn(Math.abs(profit))}</div><div class="sub">বিক্রি থেকে খরচ বাদে</div></div>
+   <div class="dash-item cashleft"><div class="lbl">${cashLabel}</div><div class="val ${cashLeft<0?'red':'green'}">${bn(cashLeft)}</div><div class="cash-eq">হাতে পেয়েছি <b>${bn(collected)}</b> − ${expenseLabel} <b>${bn(expensePaid)}</b> − নেওয়া <b>${bn(withdrawn)}</b> + ফেরত <b>${bn(repaid)}</b></div></div>
   </div>
  </div>`;
 }
@@ -1722,7 +1745,9 @@ async function vDash(){
  const dayList=(Array.isArray(d.last7Days)&&d.last7Days.length?d.last7Days:(Array.isArray(x.last7Days)?x.last7Days:[]));
  const days=dayList.length?dayList:[{date:x.date||new Date().toISOString().slice(0,10),daysAgo:0,
   sales:todaySales,collected:todayCollected,salesCollected:x.todaySalesCollected,bakiGeche:todayBaki,bakiOutstanding:todayBakiOutstanding,bakiCollected:x.todayBakiCollected||0,
-  expense:todayExpense,profit:todayProfit}];
+  expense:todayExpense,expensePaid:x.todayExpensePaid,cashLeft:x.todayCashLeft,
+  personWithdrawn:x.todayPersonWithdrawn||0,personRepaid:x.todayPersonRepaid||0,
+  profit:todayProfit}];
  // সব হিসাব (all-time) popup এর জন্য রেখে দেওয়া।
  window._dashAll={grandTotal,cashInHand:x.cashInHand,totalDue:x.totalDue,dueCount:x.dueCount,
   withdrawalOutstanding:x.withdrawalOutstanding||0,
