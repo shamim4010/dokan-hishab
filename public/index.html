@@ -1318,7 +1318,7 @@ function printHtml(html){$('printArea').innerHTML=html;window.print()}
 function printReceipt(e){
  const paid=e.paidAmount!==undefined?e.paidAmount:e.amount;
  printHtml(`<div style="max-width:440px;margin:auto;border:2px solid #172554;padding:26px;text-align:center">
-  ${settings.logo?`<img src="${settings.logo}" style="max-height:64px">`:''}
+  ${settings.logo?`<img src="${esc(settings.logo)}" style="max-height:64px">`:''}
   <h2 style="margin:4px 0">${esc(settings.shopName||'দোকান হিসাব')}</h2>
   <div>${esc(settings.address||'')} ${settings.phone?'• '+esc(settings.phone):''}</div><hr>
   <p style="text-align:left">রসিদ: ${esc(e.txnId||'')}<br>তারিখ: ${entryRange(e)}${fmtSaved(e)?'<br>সেভের সময়: '+fmtSaved(e):''}<br>গ্রাহক: ${esc(e.customerName||'—')}${e.customerPhone?' • '+esc(maskPhone(e.customerPhone)):''}<br>
@@ -2652,7 +2652,7 @@ async function loadAdmin(date){
  catch(e){$('view').innerHTML=`<section><div class="empty">${esc(e.message)}</div></section>`;return}
  const c=d.controls;
  const custs=(await api('/api/customers?due=1').catch(()=>[])).filter(c=>!c.isWithdrawalKhata);
- const userList=await adminApi('/api/admin/users').catch(()=>[]);
+ const userList=await adminApi('/api/admin/users').catch(()=>[]);window._adminUsers=userList;
  const snapData=await adminApi('/api/admin/snapshots').catch(()=>({snapshots:[],status:{}}));
  const drive=await adminApi('/api/admin/drive/status').catch(()=>null);
  const driveBackups=(drive&&drive.connected)?await adminApi('/api/admin/drive/backups').catch(()=>null):null;
@@ -2698,7 +2698,7 @@ async function loadAdmin(date){
   <form class="grid" id="userForm">
    <div><label>ইউজারনেম (ইংরেজি) *</label><input id="uUsername" required placeholder="যেমন rahim"></div>
    <div><label>নাম (হিসাবে এই নাম উঠবে) *</label><input id="uName" required placeholder="যেমন রহিম"></div>
-   <div><label>পাসওয়ার্ড *</label>${pwField('uPw','অন্তত ৪ অক্ষর','required autocomplete="new-password"')}</div>
+   <div><label>পাসওয়ার্ড *</label>${pwField('uPw','অন্তত ৬ অক্ষর','required autocomplete="new-password"')}</div>
    <div><label>ভূমিকা</label><select id="uRole">
     <option value="user">সাধারণ user</option><option value="admin">অ্যাডমিন</option></select></div>
    <div style="align-self:end"><button class="btn">+ ইউজার তৈরি করো</button></div>
@@ -2711,10 +2711,10 @@ async function loadAdmin(date){
     <td>${u.disabled?'<span class="badge due">বন্ধ</span>':'<span class="badge paid">চালু</span>'}</td>
     <td>${u.lastLoginAt?new Date(u.lastLoginAt).toLocaleString('bn-BD'):'—'}</td>
     <td style="white-space:nowrap">${u.isEnvAdmin?'<small style="color:var(--muted)">মালিকের অ্যাকাউন্ট</small>':`
-     <button class="btn small ghost" onclick="editUser('${u.id}','${esc(u.name).replace(/'/g,"\\'")}','${u.role}')" aria-label="এডিট"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button>
-     <button class="btn small gray" onclick="resetUserPw('${u.id}','${esc(u.name).replace(/'/g,"\\'")}')">পাসওয়ার্ড</button>
+     <button class="btn small ghost" onclick="editUser('${u.id}')" aria-label="এডিট"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button>
+     <button class="btn small gray" onclick="resetUserPw('${u.id}')">পাসওয়ার্ড</button>
      <button class="btn small ${u.disabled?'greenb':'gray'}" onclick="toggleUser('${u.id}',${!u.disabled})">${u.disabled?'চালু করো':'বন্ধ করো'}</button>
-     <button class="btn small red" onclick="deleteUser('${u.id}','${esc(u.name).replace(/'/g,"\\'")}')" aria-label="মুছো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`}
+     <button class="btn small red" onclick="deleteUser('${u.id}')" aria-label="মুছো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`}
     </td></tr>`).join('')}
    </tbody></table></div>
   <p style="color:var(--muted);font-size:13px">প্রত্যেকে নিজের নাম বেছে নিজের পাসওয়ার্ডে লগইন করবে,
@@ -2781,7 +2781,7 @@ async function loadAdmin(date){
     </div>
     <div class="row" style="margin-top:10px">
      <div><label>Backup folder বেছে নাও</label><select id="driveFolderSel">
-      ${(driveFolders&&driveFolders.folders||[]).map(f=>`<option value="${f.id}" ${f.id===drive.folderId?'selected':''}>${esc(f.name)}</option>`).join('')}
+      ${(driveFolders&&driveFolders.folders||[]).map(f=>`<option value="${esc(f.id)}" ${f.id===drive.folderId?'selected':''}>${esc(f.name)}</option>`).join('')}
       </select></div>
      <div style="align-self:end"><button class="btn gray" onclick="driveSelectFolder()">এই folder এ রাখো</button></div>
      <div><label>নতুন folder নাম</label><input id="driveNewFolder" value="Dokan Hishab Backup"></div>
@@ -2997,16 +2997,18 @@ async function driveDeleteBackup(id){
  if(!confirm('Drive থেকে এই backup মুছে ফেলবা?'))return;
  try{await adminApi('/api/admin/drive/backups/'+id,{method:'DELETE'});
   toast('Drive backup মোছা হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
-async function editUser(id,name,role){
- const newName=prompt('নাম (হিসাবে এই নাম উঠবে):',name);if(newName===null)return;
+async function editUser(id){
+ const u=(window._adminUsers||[]).find(x=>x.id===id)||{};
+ const newName=prompt('নাম (হিসাবে এই নাম উঠবে):',u.name||'');if(newName===null)return;
  const newRole=confirm('অ্যাডমিন বানাবা? OK = অ্যাডমিন, Cancel = সাধারণ user')?'admin':'user';
  try{await adminApi('/api/admin/users/'+id,{method:'PUT',
   body:JSON.stringify({name:newName,role:newRole})});
   toast('ইউজার আপডেট হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
-function resetUserPw(id,name){
+function resetUserPw(id){
+ const name=((window._adminUsers||[]).find(x=>x.id===id)||{}).name||'';
  openModal(`<h2>নতুন পাসওয়ার্ড — ${esc(name)}</h2>
  <form class="grid" id="resetPwForm">
-  <div><label>নতুন পাসওয়ার্ড *</label>${pwField('resetPw','অন্তত ৪ অক্ষর','required autocomplete="new-password"')}</div>
+  <div><label>নতুন পাসওয়ার্ড *</label>${pwField('resetPw','অন্তত ৬ অক্ষর','required autocomplete="new-password"')}</div>
   <div style="align-self:end"><button class="btn">পাসওয়ার্ড বদলাও</button>
   <button class="btn gray" type="button" onclick="closeModal()">বাতিল</button></div></form>`);
  $('resetPw').focus();
@@ -3019,7 +3021,8 @@ async function toggleUser(id,disable){
  try{await adminApi('/api/admin/users/'+id,{method:'PUT',
   body:JSON.stringify({disabled:disable})});
   toast(disable?'ইউজার বন্ধ হয়েছে':'ইউজার চালু হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
-async function deleteUser(id,name){
+async function deleteUser(id){
+ const name=((window._adminUsers||[]).find(x=>x.id===id)||{}).name||'';
  if(!confirm(name+' এর অ্যাকাউন্ট মুছে ফেলবা? তার পুরনো হিসাব থেকে যাবে।'))return;
  try{await adminApi('/api/admin/users/'+id,{method:'DELETE'});
   toast('ইউজার মোছা হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
@@ -3041,7 +3044,7 @@ async function vSettings(){
   <div style="align-self:end"><button class="btn">সেভ করো</button></div>
  </form>
  <div class="row" style="margin-top:12px"><div><button class="btn gray" onclick="toggleDark()">Dark mode চালু/বন্ধ</button></div>
- ${settings.logo?`<div><img src="${settings.logo}" style="max-height:56px;border-radius:8px"></div>`:''}</div>
+ ${settings.logo?`<div><img src="${esc(settings.logo)}" style="max-height:56px;border-radius:8px"></div>`:''}</div>
  </section>
  <section><h2>Backup / Restore</h2>
  <p style="color:var(--muted)">বাইরে শেষ backup file: ${settings.lastBackupAt?new Date(settings.lastBackupAt).toLocaleString('bn-BD'):'কখনো না'} •

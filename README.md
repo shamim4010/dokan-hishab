@@ -226,3 +226,20 @@ Drive folder link রেখে manually JSON upload করার fallback থা
   snapshot list এ), ভুল হলে ওখান থেকে restore করা যাবে।
 - Marker setting `clearAllAccountingData20261229` বসে গেলে আর clear হবে না।
 - `/api/health` এ শুধু collection count আর clearedAt দেখা যায় (নাম/টাকা না)।
+
+## v51 security audit (2026-12-29)
+- Security headers + CSP, no CORS (same-origin only), `x-powered-by` off, API `no-store`.
+- `/api/health` returns only `{ok:true}` (no counts/info leak).
+- Login: dummy-hash timing equaliser, attempt-map pruning, password min 6 for new/reset.
+- Sessions revoked on password reset / role / disable / rename (tokenVersion);
+  env-admin token bound to admin-password fingerprint; token-in-URL removed.
+- Admin-only: settings, prices write, recurring write/generate, cash adjustment,
+  closing/stock delete, CSV export. Staff history = own only.
+- Staff cannot edit/delete another operator's entry; withdrawal (আমাদের হিসাব)
+  khata cannot receive sale-baki or staff repay/edit/delete.
+- Mobile numbers masked in lists/search/report/dashboard (full only in khata ledger).
+- CSV formula-injection guard; backup import whitelist validation + caps;
+  strict dates, amount caps, dashboard days cap, query/body type guards,
+  async error handler without stack traces; old plaintext PIN endpoint removed/wiped.
+- Frontend XSS: logo src + Drive folder id escaped; admin user actions look up
+  by id instead of embedding names in inline handlers.
