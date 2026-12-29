@@ -420,7 +420,6 @@ app.post('/api/auth/login',async(req,res)=>{
   return res.status(401).json({error:'ভুল পাসওয়ার্ড'});};
  let user=null;
  if(username===adminUsername()&&adminPassword()&&safeEqual(password,adminPassword())){
-  const dbAdmin=await findUserByUsername(username);
   user={id:'env-admin',username,name:adminDisplayName(),role:'admin',disabled:false};
  }else{
   const u=await findUserByUsername(username);
