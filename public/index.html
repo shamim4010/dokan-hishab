@@ -844,6 +844,51 @@ body.dark .dash-mini.due .val{color:#FBBF24}
  .allhisab-item .val{font-size:23px}
  .allhisab-item.total .val{font-size:31px}
 }
+
+/* ===== v34: শেষ ৭ দিন + বড় রিপোর্ট কার্ড + তারিখ বেছে রিপোর্ট ===== */
+.allhisab-sec{font-size:17px;font-weight:800;margin:18px 0 10px}
+.allhisab-sec:first-of-type{margin-top:4px}
+.allhisab-sec small{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-top:2px}
+.dash-week{margin-top:20px}
+.report-presets{display:flex;flex-wrap:wrap;gap:9px;margin:6px 0 14px}
+.report-presets .btn{min-height:48px;padding:11px 18px;border-radius:13px;font-size:16.5px;font-weight:800}
+.report-datebox{display:grid;grid-template-columns:1fr 1fr;gap:14px;background:var(--surface2,#F8FAFC);border:1px solid var(--border);border-radius:16px;padding:16px}
+.report-datebox h3{margin:0 0 10px;font-size:16.5px}
+.report-datebox label{font-size:14.5px;font-weight:700}
+.report-datebox>*{min-width:0}
+.report-datebox input[type=date]{font-size:17px;min-height:50px;width:100%;max-width:100%;box-sizing:border-box;min-width:0}
+.report-datebox .btn{width:100%;max-width:100%;box-sizing:border-box;min-height:50px;font-size:16.5px;font-weight:800;margin-top:10px}
+.report-range2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.report-range2>*{min-width:0}
+.report-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
+.report-actions .btn{min-height:44px;font-size:15px;font-weight:700}
+.report-range-label{font-size:19px;font-weight:800;margin:18px 0 12px;line-height:1.5}
+.report-range-label small{display:block;font-size:14px;font-weight:600;color:var(--muted)}
+.report-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.report-card{border:1px solid var(--border);border-top:4px solid var(--primary);border-radius:16px;padding:17px 18px;background:var(--surface);box-shadow:var(--shadow);min-width:0}
+.report-card.sales{border-top-color:#2563EB}.report-card.received{border-top-color:#0B8A5F}
+.report-card.baki{border-top-color:#D97706}.report-card.bakijoma{border-top-color:#0891B2}
+.report-card.expense{border-top-color:#DC2626}.report-card.profit{border-top-color:#0F766E}
+.report-card.cash{border-top-color:#7C3AED}.report-card.stock{border-top-color:#B45309}
+.report-card .lbl{font-size:16px;font-weight:700;color:var(--muted);line-height:1.45}
+.report-card .val{font-size:clamp(26px,3vw,34px);font-weight:800;line-height:1.3;margin-top:4px;overflow-wrap:anywhere}
+.report-card .sub{font-size:13.5px;color:var(--muted);line-height:1.45;margin-top:3px}
+.report-wrap h3{font-size:19px;margin:22px 0 10px}
+.report-wrap table{font-size:16.5px}
+.report-wrap th{font-size:14.5px}
+.report-wrap td{padding:13px 11px}
+.report-wrap tbody tr[data-day]{cursor:pointer}
+.report-wrap tbody tr[data-day]:hover{background:rgba(15,118,110,.07)}
+@media(max-width:900px){.report-cards{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){
+ .report-presets .btn{flex:1 1 auto;padding:11px 12px;font-size:15.5px}
+ .report-datebox{grid-template-columns:1fr;padding:14px}
+ .report-cards{gap:9px}
+ .report-card{padding:14px}
+ .report-card .lbl{font-size:15px}
+ .report-card .val{font-size:25px}
+ .report-range-label{font-size:17.5px}
+ .report-wrap table{font-size:15.5px}
+}
 </style></head><body>
 <div id="offlineBar">ইন্টারনেট নাই, হিসাব সেভ হবে না। সংযোগ ফিরলে আবার চেষ্টা করো।</div>
 <div id="loginScreen"><div class="loginbox">
@@ -1208,7 +1253,18 @@ function renderRecentTab(tab){
 function openAllHisab(){
  const x=window._dashAll;if(!x)return;
  const item=(cls,lbl,val,sub,valCls)=>`<div class="allhisab-item ${cls}"><div class="lbl">${lbl}</div><div class="val${valCls?' '+valCls:''}">${bn(val)}</div>${sub?`<div class="sub">${sub}</div>`:''}</div>`;
- openModal(`<div class="allhisab-head"><h2>সব হিসাব</h2><p>শুরু থেকে এখন পর্যন্ত সব মিলিয়ে</p></div>
+ const w=x.last7||null;
+ const bnDate=d=>String(d||'').replace(/\d/g,c=>'০১২৩৪৫৬৭৮৯'[c]);
+ openModal(`<div class="allhisab-head"><h2>সব হিসাব</h2><p>শেষ ৭ দিন আর শুরু থেকে এখন পর্যন্ত সব মিলিয়ে</p></div>
+ ${w?`<div class="allhisab-sec">শেষ ৭ দিনের হিসাব<small>${bnDate(w.from)} থেকে ${bnDate(w.to)} পর্যন্ত</small></div>
+ <div class="allhisab-grid">
+  ${item('sales','৭ দিনে বিক্রি',w.sales,'')}
+  ${item('received','৭ দিনে হাতে পেয়েছি',w.collected,'বাকি আদায়সহ','green')}
+  ${item('baki','৭ দিনে বাকিতে গেছে',w.bakiGeche,'বাকি আদায় '+bn(w.bakiCollected),'amber')}
+  ${item('expense','৭ দিনের খরচ',w.expense,'','red')}
+  ${item('profit',w.profit<0?'৭ দিনের ক্ষতি':'৭ দিনের লাভ',Math.abs(w.profit),'বিক্রি থেকে খরচ বাদে',w.profit<0?'red':'green')}
+ </div>`:''}
+ <div class="allhisab-sec">সব সময়ের হিসাব<small>শুরু থেকে এখন পর্যন্ত</small></div>
  <div class="allhisab-grid">
   ${item('total','সব মিলিয়ে মোট টাকা',x.grandTotal,`ক্যাশ ${bn(x.cashInHand)} + পাওনা ${bn(x.totalDue)}`)}
   ${item('cash','ক্যাশে এখন আছে',x.cashInHand,'খরচ বাদ দিয়ে',x.cashInHand<0?'red':'green')}
@@ -1242,7 +1298,7 @@ async function vDash(){
  const todayLabel=String(x.date||'').replace(/\d/g,c=>'০১২৩৪৫৬৭৮৯'[c]);
  // সব হিসাব (all-time) popup এর জন্য রেখে দেওয়া, dashboard এ শুধু আজকেরটা দেখায়।
  window._dashAll={grandTotal,cashInHand:x.cashInHand,totalDue:x.totalDue,dueCount:x.dueCount,
-  totalSales:x.totalSales,cashReceived:x.cashReceived,bakiGeche:x.bakiGeche,totalExpense,totalProfit};
+  totalSales:x.totalSales,cashReceived:x.cashReceived,bakiGeche:x.bakiGeche,totalExpense,totalProfit,last7:d.last7||x.last7||null};
  $('view').innerHTML=`
  <div class="dash-hero"><div class="lbl">সব মিলিয়ে মোট টাকা</div><div class="val">${bn(grandTotal)}</div><div class="sub">ক্যাশ ${bn(x.cashInHand)} + পাওনা ${bn(x.totalDue)}</div></div>
  <div class="dash-top">
@@ -1259,6 +1315,16 @@ async function vDash(){
    <div class="dash-item profit"><div class="lbl">${todayProfit<0?'আজকের ক্ষতি':'আজকের লাভ'}</div><div class="val ${todayProfit<0?'red':'green'}">${bn(Math.abs(todayProfit))}</div><div class="sub">আজকের বিক্রি থেকে খরচ বাদে</div></div>
   </div>
  </section>
+ ${d.last7?`<section class="dash-total dash-week">
+  <div class="dash-total-head"><div class="head-l"><h2>শেষ ৭ দিনের হিসাব</h2><small>${String(d.last7.from).replace(/\d/g,c=>'০১২৩৪৫৬৭৮৯'[c])} থেকে ${String(d.last7.to).replace(/\d/g,c=>'০১২৩৪৫৬৭৮৯'[c])}</small></div></div>
+  <div class="dash-breakdown">
+   <div class="dash-item sales"><div class="lbl">৭ দিনে বিক্রি</div><div class="val">${bn(d.last7.sales)}</div></div>
+   <div class="dash-item received"><div class="lbl">৭ দিনে হাতে পেয়েছি</div><div class="val green">${bn(d.last7.collected)}</div><div class="sub">বাকি আদায়সহ</div></div>
+   <div class="dash-item baki"><div class="lbl">৭ দিনে বাকিতে গেছে</div><div class="val amber">${bn(d.last7.bakiGeche)}</div><div class="sub">বাকি আদায় ${bn(d.last7.bakiCollected)}</div></div>
+   <div class="dash-item expense"><div class="lbl">৭ দিনের খরচ</div><div class="val red">${bn(d.last7.expense)}</div></div>
+   <div class="dash-item profit"><div class="lbl">${d.last7.profit<0?'৭ দিনের ক্ষতি':'৭ দিনের লাভ'}</div><div class="val ${d.last7.profit<0?'red':'green'}">${bn(Math.abs(d.last7.profit))}</div><div class="sub">বিক্রি থেকে খরচ বাদে</div></div>
+  </div>
+ </section>`:''}
  <section><div class="recent-head"><h2>সাম্প্রতিক লেনদেন</h2><div class="recenttabs" id="recentTabs"></div></div><div id="recentBody"></div></section>`;
  window._recentByType=d.recentByType||{all:d.recent||[],
   income:(d.recent||[]).filter(e=>e.type==='income'&&!e.isCustomerPayment),
@@ -1913,40 +1979,78 @@ async function delStock(id){if(!confirm('মুছে ফেলবা?'))return;
  await api('/api/stock/'+id,{method:'DELETE'});render()}
 </script>
 <script>
-let reportKind='monthly';
+let reportKind='daily'; // রিপোর্ট খুললেই আজকেরটা দেখাবে
+const REPORT_PRESETS=[['daily','আজ'],['yesterday','গতকাল'],['weekly','শেষ ৭ দিন'],['monthly','এই মাস'],['yearly','এই বছর'],['all','সব হিসাব']];
+const bnDigits=v=>String(v||'').replace(/\d/g,c=>'০১২৩৪৫৬৭৮৯'[c]);
+function setReportKind(k){reportKind=k;
+ document.querySelectorAll('[data-rkind]').forEach(b=>b.classList.toggle('gray',b.dataset.rkind!==k));
+ loadReport(false);}
 async function vReport(){
- $('view').innerHTML=`<section><h2>রিপোর্ট</h2>
- <div class="row">
-  ${[['daily','আজ'],['weekly','সপ্তাহ'],['monthly','মাস'],['yearly','বছর']].map(k=>
-   `<div style="flex:0"><button class="btn ${reportKind===k[0]?'':'gray'}" onclick="reportKind='${k[0]}';render()">${k[1]}</button></div>`).join('')}
-  <div><label>থেকে</label><input id="rFrom" type="date"></div>
-  <div><label>পর্যন্ত</label><input id="rTo" type="date"></div>
-  <div><button class="btn" onclick="loadReport(true)">কাস্টম দেখাও</button></div>
-  <div><button class="btn gray" onclick="exportCsvReport()">CSV / Excel</button></div>
-  <div><button class="btn gray" onclick="printReport()">প্রিন্ট / PDF</button></div>
-  <div><button class="btn gray" onclick="shareDailySummary()">আজকের সারসংক্ষেপ Share</button></div>
-  <div><button class="btn gray" onclick="copyDailySummary()">সারসংক্ষেপ Copy</button></div>
- </div><div id="reportBox" style="margin-top:14px"></div></section>`;
+ $('view').innerHTML=`<section class="report-wrap"><h2>রিপোর্ট</h2>
+ <div class="report-presets">
+  ${REPORT_PRESETS.map(k=>`<button type="button" data-rkind="${k[0]}" class="btn ${reportKind===k[0]?'':'gray'}" onclick="setReportKind('${k[0]}')">${k[1]}</button>`).join('')}
+ </div>
+ <div class="report-datebox">
+  <div><h3>একটা তারিখের রিপোর্ট</h3>
+   <label>তারিখ বেছে নাও</label><input id="rOne" type="date" value="${today()}">
+   <button type="button" class="btn" onclick="loadReport('single')">ওই তারিখের রিপোর্ট দেখাও</button></div>
+  <div><h3>তারিখ থেকে তারিখ (রেঞ্জ)</h3>
+   <div class="report-range2">
+    <div><label>থেকে</label><input id="rFrom" type="date"></div>
+    <div><label>পর্যন্ত</label><input id="rTo" type="date"></div>
+   </div>
+   <button type="button" class="btn" onclick="loadReport('range')">এই রেঞ্জের রিপোর্ট দেখাও</button></div>
+ </div>
+ <p style="color:var(--muted);font-size:14.5px;margin:10px 2px 0">আগের যেকোনো তারিখের হিসাবই দেখা যাবে, যত পুরনোই হোক। দিন অনুযায়ী টেবিলে কোনো তারিখে চাপ দিলে ওই দিনের রিপোর্ট খুলবে।</p>
+ <div class="report-actions">
+  <button type="button" class="btn gray" onclick="exportCsvReport()">CSV / Excel</button>
+  <button type="button" class="btn gray" onclick="printReport()">প্রিন্ট / PDF</button>
+  <button type="button" class="btn gray" onclick="shareDailySummary()">আজকের সারসংক্ষেপ Share</button>
+  <button type="button" class="btn gray" onclick="copyDailySummary()">সারসংক্ষেপ Copy</button>
+ </div>
+ <div id="reportBox" style="margin-top:6px"></div></section>`;
  loadReport(false);
 }
 let lastReport=null;
-async function loadReport(custom){
- if(custom&&(!$('rFrom').value||!$('rTo').value))return alert('আগে থেকে আর পর্যন্ত তারিখ দাও');
- const q=custom?`from=${$('rFrom').value}&to=${$('rTo').value}`:`kind=${reportKind}`;
- const d=await api('/api/report?'+q);lastReport=d;
- if(!custom){$('rFrom').value=d.from;$('rTo').value=d.to}
- const s=d.summary;
+function reportCard(cls,lbl,val,sub,valCls){
+ return `<div class="report-card ${cls}"><div class="lbl">${lbl}</div><div class="val${valCls?' '+valCls:''}">${val}</div>${sub?`<div class="sub">${sub}</div>`:''}</div>`;}
+async function loadReport(mode){
+ let q;
+ if(mode==='single'){
+  if(!$('rOne').value)return alert('আগে তারিখ বেছে নাও');
+  q='from='+$('rOne').value+'&to='+$('rOne').value;
+ }else if(mode==='range'){
+  if(!$('rFrom').value||!$('rTo').value)return alert('আগে থেকে আর পর্যন্ত, দুইটা তারিখই দাও');
+  if($('rFrom').value>$('rTo').value)return alert('শুরুর তারিখ শেষের তারিখের পরে হতে পারবে না, ঠিক করে দাও');
+  q='from='+$('rFrom').value+'&to='+$('rTo').value;
+ }else q='kind='+reportKind;
+ if(mode)document.querySelectorAll('[data-rkind]').forEach(b=>b.classList.add('gray'));
+ $('reportBox').innerHTML='<div class="empty">রিপোর্ট আসতেছে...</div>';
+ let d;
+ try{d=await api('/api/report?'+q)}catch(e){$('reportBox').innerHTML='<div class="empty">'+esc(e.message)+'</div>';return}
+ lastReport=d;
+ if($('rFrom'))$('rFrom').value=d.from;
+ if($('rTo'))$('rTo').value=d.to;
+ if(mode==='single'&&$('rOne'))$('rOne').value=d.from;
+ const s=d.summary,oneDay=d.from===d.to;
+ const rangeLabel=oneDay?bnDigits(d.from)+' তারিখের রিপোর্ট':bnDigits(d.from)+' থেকে '+bnDigits(d.to)+' পর্যন্ত রিপোর্ট';
  $('reportBox').innerHTML=`
- <p style="color:var(--muted)">${d.from} থেকে ${d.to}</p>
- <div class="cards">
-  ${statCard('মোট বিক্রি',bn(s.sales),'green')}${statCard('হাতে পাওয়া',bn(s.collected),'green')}
-  ${statCard('মোট খরচ',bn(s.expense),'red')}${statCard('লাভ (P&L)',bn(s.profit))}
-  ${statCard('নগদ লাভ',bn(s.cashProfit))}${statCard('স্টকের মূল্য',bn(d.inventoryValue),'amber')}
+ <div class="report-range-label">${rangeLabel}<small>মোট ${num((d.entries||[]).length)}টা হিসাব এই সময়ে</small></div>
+ <div class="report-cards">
+  ${reportCard('sales',oneDay?'ওই দিনের বিক্রি':'মোট বিক্রি',bn(s.sales),'')}
+  ${reportCard('received','হাতে পেয়েছি',bn(s.collected),'বাকি আদায়সহ','green')}
+  ${reportCard('baki','বাকিতে গেছে',bn(s.bakiGeche||0),'','amber')}
+  ${reportCard('bakijoma','বাকি আদায়',bn(s.bakiCollected||0),'পুরনো বাকি থেকে জমা','green')}
+  ${reportCard('expense',oneDay?'ওই দিনের খরচ':'মোট খরচ',bn(s.expense),'','red')}
+  ${reportCard('profit',s.profit<0?'ক্ষতি':'লাভ',bn(Math.abs(s.profit)),'বিক্রি থেকে খরচ বাদে',s.profit<0?'red':'green')}
+  ${reportCard('cash','নগদ লাভ',bn(s.cashProfit),'হাতে পাওয়া থেকে খরচ দেওয়া বাদে',s.cashProfit<0?'red':'')}
+  ${reportCard('stock','স্টকের মূল্য',bn(d.inventoryValue),'এখনকার স্টক','amber')}
  </div>
  <h3>দিন অনুযায়ী</h3>
- ${d.byDay.length?`<div class="tblwrap"><table><thead><tr><th>তারিখ</th><th>বিক্রি</th><th>হাতে পাওয়া</th><th>খরচ</th><th>লাভ</th></tr></thead>
- <tbody>${d.byDay.map(x=>`<tr><td>${x.date}</td><td class="green">${bn(x.income)}</td><td>${bn(x.collected)}</td>
- <td class="red">${bn(x.expense)}</td><td><b>${bn(x.income-x.expense)}</b></td></tr>`).join('')}</tbody></table></div>`
+ ${d.byDay.length?`<div class="tblwrap"><table><thead><tr><th>তারিখ</th><th>বিক্রি</th><th>হাতে পাওয়া</th><th>বাকিতে গেছে</th><th>বাকি আদায়</th><th>খরচ</th><th>লাভ</th></tr></thead>
+ <tbody>${d.byDay.map(x=>`<tr data-day="${x.date}" title="ওই দিনের রিপোর্ট দেখো" onclick="if(document.getElementById('rOne')){document.getElementById('rOne').value='${x.date}';loadReport('single')}"><td><b>${bnDigits(x.date)}</b></td><td class="green">${bn(x.income)}</td><td>${bn(x.collected)}</td>
+ <td class="amber">${bn(x.bakiGeche||0)}</td><td>${bn(x.bakiCollected||0)}</td>
+ <td class="red">${bn(x.expense)}</td><td><b class="${(x.profit!==undefined?x.profit:x.income-x.expense)<0?'red':'green'}">${bn(x.profit!==undefined?x.profit:x.income-x.expense)}</b></td></tr>`).join('')}</tbody></table></div>`
  :'<div class="empty">এই সময়ে কোনো এন্ট্রি নাই</div>'}
  <div class="grid2">
   <div><h3>সার্ভিস পারফরম্যান্স</h3>
@@ -1960,7 +2064,7 @@ async function loadReport(custom){
  </div>
  <h3>সব হিসাবের বিবরণ (কিসের জন্য আয়/খরচ)</h3>
  ${d.entries&&d.entries.length?entryTable(d.entries,false):'<div class="empty">এই সময়ে কোনো হিসাব নাই</div>'}
- <h3>বাকি রিপোর্ট</h3>
+ <h3>বাকি রিপোর্ট (এখনকার পাওনা)</h3>
  ${d.dueReport.length?`<div class="tblwrap"><table><thead><tr><th>গ্রাহক</th><th>মোবাইল</th><th>বাকি</th><th>শেষ বাকি</th></tr></thead>
  <tbody>${d.dueReport.map(c=>`<tr><td><b>${esc(c.name)}</b></td><td>${esc(maskPhone(c.phone))}</td>
  <td class="red"><b>${bn(c.dueAmount)}</b></td><td>${esc(c.lastDueDate||'—')}</td></tr>`).join('')}</tbody></table></div>`
@@ -1972,12 +2076,12 @@ function printReport(){if(!lastReport)return;const d=lastReport,s=d.summary;
  <h2 style="text-align:center;margin:0">${esc(settings.shopName||'দোকান হিসাব')} — রিপোর্ট</h2>
  <p style="text-align:center">${d.from} থেকে ${d.to}</p>
  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="7">
- <tr><th>মোট বিক্রি</th><th>হাতে পাওয়া</th><th>মোট খরচ</th><th>লাভ</th></tr>
- <tr><td>${bn(s.sales)}</td><td>${bn(s.collected)}</td><td>${bn(s.expense)}</td><td><b>${bn(s.profit)}</b></td></tr></table>
+ <tr><th>মোট বিক্রি</th><th>হাতে পাওয়া</th><th>বাকিতে গেছে</th><th>বাকি আদায়</th><th>মোট খরচ</th><th>লাভ</th></tr>
+ <tr><td>${bn(s.sales)}</td><td>${bn(s.collected)}</td><td>${bn(s.bakiGeche||0)}</td><td>${bn(s.bakiCollected||0)}</td><td>${bn(s.expense)}</td><td><b>${bn(s.profit)}</b></td></tr></table>
  <h3>দিন অনুযায়ী</h3>
  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="6">
- <tr><th>তারিখ</th><th>বিক্রি</th><th>খরচ</th><th>লাভ</th></tr>
- ${d.byDay.map(x=>`<tr><td>${x.date}</td><td>${bn(x.income)}</td><td>${bn(x.expense)}</td><td>${bn(x.income-x.expense)}</td></tr>`).join('')}
+ <tr><th>তারিখ</th><th>বিক্রি</th><th>হাতে পাওয়া</th><th>বাকিতে গেছে</th><th>খরচ</th><th>লাভ</th></tr>
+ ${d.byDay.map(x=>`<tr><td>${x.date}</td><td>${bn(x.income)}</td><td>${bn(x.collected)}</td><td>${bn(x.bakiGeche||0)}</td><td>${bn(x.expense)}</td><td>${bn(x.profit!==undefined?x.profit:x.income-x.expense)}</td></tr>`).join('')}
  </table>
  <h3>সব হিসাবের বিবরণ</h3>
  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="6">

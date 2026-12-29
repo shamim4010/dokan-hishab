@@ -30,6 +30,8 @@ let models={},usingMongo=false,savedPin='';
 const mem={entries:[],customers:[],prices:[],closings:[],stock:[],settings:{},history:[],recurring:[],adjustments:[],users:[],snapshots:[]};
 const uid=()=>crypto.randomUUID();
 const todayStr=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+// ঢাকার তারিখ (YYYY-MM-DD) থেকে দিন যোগ/বিয়োগ, timezone ঝামেলা ছাড়া
+const shiftDateStr=(ds,days)=>{const[y,m,d]=String(ds).split('-').map(Number);return new Date(Date.UTC(y,m-1,d+days)).toISOString().slice(0,10);};
 const money=n=>Math.round((Number(n)||0)*100)/100;
 const str=(v,max=200)=>String(v??'').trim().slice(0,max);
 const validDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'')&&!isNaN(Date.parse(d));
@@ -177,8 +179,11 @@ function summarize(list){
  const byCat={},expByCat={};
  rev.forEach(e=>byCat[e.category]=money((byCat[e.category]||0)+money(e.amount)));
  exp.forEach(e=>expByCat[e.category]=money((expByCat[e.category]||0)+money(e.amount)));
+ const bakiGeche=money(rev.reduce((t,e)=>t+entryDueOf(e),0));
+ const bakiCollected=money(list.filter(e=>e.isCustomerPayment&&!e.deletedAt).reduce((t,e)=>t+paidOf(e),0));
  return{income:sales,sales,collected,expense,expensePaid,profit:money(sales-expense),
-  cashProfit:money(collected-expensePaid),count:rev.length+exp.length,byCat,expByCat};
+  cashProfit:money(collected-expensePaid),bakiGeche,bakiCollected,
+  count:rev.length+exp.length,entryCount:list.filter(e=>!e.deletedAt).length,byCat,expByCat};
 }
 const inRange=(e,from,to)=>(!from||e.date>=from)&&(!to||e.date<=to);
 
@@ -527,6 +532,12 @@ app.get('/api/dashboard',async(req,res)=>{
  const allSum=summarize(list);
  // আজকের হিসাব: শুধু ঢাকার আজকের তারিখের (e.date===today) entry, গতকালেরটা ঢুকবে না।
  const todayList=list.filter(e=>e.date===today),todaySum=summarize(todayList);
+ // শেষ ৭ দিন: আজসহ আগের ৬ দিন (ঢাকার তারিখ অনুযায়ী)
+ const last7From=shiftDateStr(today,-6);
+ const last7List=list.filter(e=>e.date>=last7From&&e.date<=today),last7Sum=summarize(last7List);
+ const last7={from:last7From,to:today,sales:last7Sum.sales,collected:last7Sum.collected,
+  bakiGeche:last7Sum.bakiGeche,bakiCollected:last7Sum.bakiCollected,
+  expense:last7Sum.expense,profit:last7Sum.profit,count:last7Sum.count};
  const adjustmentTotal=money((await adjustments.list()).reduce((t,a)=>t+money(a.amount),0));
  const totalDue=money(custs.reduce((t,c)=>t+(c.dueAmount||0),0));
  // Dashboard simple totals: cash in hand is collected money minus paid expenses
@@ -551,12 +562,12 @@ app.get('/api/dashboard',async(req,res)=>{
   todayBakiGeche:money(todayList.filter(isRevenue).reduce((t,e)=>t+entryDueOf(e),0)),
   todayBakiCollected:money(todayList.filter(e=>e.isCustomerPayment).reduce((t,e)=>t+paidOf(e),0)),
   todayExpense:todaySum.expense,
-  todayProfit:todaySum.profit};
+  todayProfit:todaySum.profit,last7};
  const stockList=await stock.list();
  const goal=await getSetting('monthlyGoal',30000);
  const prevD=new Date();prevD.setDate(1);prevD.setMonth(prevD.getMonth()-1);
  const prevMonth=summarize(list.filter(e=>e.date.startsWith(prevD.toISOString().slice(0,7))));
- res.json({simple,today:todaySum,month:monthSum,prevMonth,all:allSum,
+ res.json({simple,last7,today:todaySum,month:monthSum,prevMonth,all:allSum,
   last30,months,catIncome:monthSum.byCat,catExpense:monthSum.expByCat,
   bestService:best?{name:best[0],amount:best[1]}:null,
   totalDue,
@@ -602,20 +613,30 @@ app.get('/api/insights',async(req,res)=>{
 // Reports
 function periodRange(kind,from,to){
  const today=todayStr();
- if(from&&to)return[from,to];
- if(kind==='daily')return[today,today];
- if(kind==='weekly'){const d=new Date(Date.now()-6*864e5).toISOString().slice(0,10);return[d,today];}
+ if(validDate(from)&&validDate(to))return from<=to?[from,to]:[to,from];
+ if(validDate(from))return[from,from]; // একটা তারিখ বাছলেই ওই দিনের রিপোর্ট
+ if(kind==='daily'||kind==='today')return[today,today];
+ if(kind==='yesterday'){const y=shiftDateStr(today,-1);return[y,y];}
+ if(kind==='weekly'||kind==='last7')return[shiftDateStr(today,-6),today];
  if(kind==='yearly')return[today.slice(0,4)+'-01-01',today];
+ if(kind==='all')return['0000-01-01','9999-12-31']; // শুরু থেকে সব হিসাব
  return[today.slice(0,8)+'01',today]; // monthly default
 }
 app.get('/api/report',async(req,res)=>{
- const[from,to]=periodRange(req.query.kind,req.query.from,req.query.to);
- const list=(await liveEntries()).filter(e=>inRange(e,from,to));
+ let[from,to]=periodRange(req.query.kind,req.query.from,req.query.to);
+ const allList=await liveEntries();
+ const list=allList.filter(e=>inRange(e,from,to));
+ if(req.query.kind==='all'&&!validDate(req.query.from)){ // দেখানোর জন্য আসল প্রথম/শেষ তারিখ
+  const dates=allList.map(e=>e.date).filter(validDate).sort();
+  from=dates[0]||todayStr();to=dates[dates.length-1]||todayStr();}
  const byDay={};
- list.forEach(e=>{byDay[e.date]=byDay[e.date]||{date:e.date,income:0,expense:0,collected:0};
-  if(isRevenue(e))byDay[e.date].income=money(byDay[e.date].income+money(e.amount));
+ list.forEach(e=>{byDay[e.date]=byDay[e.date]||{date:e.date,income:0,expense:0,collected:0,bakiGeche:0,bakiCollected:0};
+  if(isRevenue(e)){byDay[e.date].income=money(byDay[e.date].income+money(e.amount));
+   byDay[e.date].bakiGeche=money(byDay[e.date].bakiGeche+entryDueOf(e));}
   if(isExpense(e))byDay[e.date].expense=money(byDay[e.date].expense+money(e.amount));
+  if(e.isCustomerPayment)byDay[e.date].bakiCollected=money(byDay[e.date].bakiCollected+paidOf(e));
   if(e.type==='income')byDay[e.date].collected=money(byDay[e.date].collected+paidOf(e));});
+ Object.values(byDay).forEach(x=>x.profit=money(x.income-x.expense));
  const custs=await syncedCustomers(),stockList=await stock.list(),svc=await serviceStats(list);
  res.json({from,to,summary:summarize(list),
   byDay:Object.values(byDay).sort((a,b)=>a.date.localeCompare(b.date)),
