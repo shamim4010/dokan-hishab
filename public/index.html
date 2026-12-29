@@ -797,6 +797,11 @@ body.dark .dash-mini.due .val{color:#FBBF24}
 .dash-item .lbl{font-size:15.5px;font-weight:700;color:var(--muted);line-height:1.45}
 .dash-item .val{font-size:clamp(25px,3vw,32px);font-weight:800;line-height:1.3;margin-top:3px;overflow-wrap:anywhere}
 .dash-item .sub{font-size:13.5px;color:var(--muted);line-height:1.45;margin-top:2px}
+.received-split{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:stretch;gap:5px;margin-top:9px}
+.received-part{border:1px solid var(--border);border-radius:10px;background:var(--bg);padding:7px 8px;min-width:0}
+.received-part .part-lbl{font-size:11.5px;font-weight:700;color:var(--muted);line-height:1.35}
+.received-part .part-val{font-size:16px;font-weight:800;line-height:1.3;margin-top:1px;overflow-wrap:anywhere}
+.received-plus{align-self:center;font-size:15px;font-weight:800;color:var(--muted)}
 @media(max-width:640px){
  .dash-hero{padding:17px 18px;border-radius:16px}
  .dash-hero .lbl{font-size:15px}
@@ -1654,11 +1659,17 @@ function daySlideHtml(day,totalDue){
  // শূন্য হলেও card থাকবে, যাতে পরিষ্কার বোঝা যায় ওই দিনে বাকি যায় নাই।
  const bakiGeche=Number(day.bakiGeche)||0;
  const bakiLabel=day.daysAgo===0?'আজকে বাকি গেছে':day.daysAgo===1?'গতকাল বাকি গেছে':'ওই দিনে বাকি গেছে';
+ // হাতে পেয়েছি = বিক্রি থেকে জমা + বাকি আদায়। দুইটা ছোট box এ
+ // আলাদা করে দেখানো হয়, যাতে কোনটা কোনটা মিলে total বোঝা যায়।
+ const bakiCollected=Number(day.bakiCollected)||0;
+ const salesCollected=day.salesCollected!==undefined&&day.salesCollected!==null
+  ?Number(day.salesCollected)||0
+  :Math.round(((Number(day.collected)||0)-bakiCollected)*100)/100;
  return `<div class="day-slide">
   <div class="day-slide-head"><span class="day-badge">${badge}</span><span class="day-date">${dateLabel}</span><span class="day-ago">${ago}</span></div>
   <div class="dash-breakdown">
    <div class="dash-item sales"><div class="lbl">বিক্রয় হয়েছে</div><div class="val">${bn(day.sales)}</div></div>
-   <div class="dash-item received"><div class="lbl">হাতে পেয়েছি</div><div class="val green">${bn(day.collected)}</div><div class="sub">বাকি আদায়সহ</div></div>
+   <div class="dash-item received"><div class="lbl">হাতে পেয়েছি</div><div class="val green">${bn(day.collected)}</div><div class="received-split"><div class="received-part"><div class="part-lbl">বিক্রি থেকে জমা</div><div class="part-val">${bn(salesCollected)}</div></div><div class="received-plus" aria-hidden="true">+</div><div class="received-part"><div class="part-lbl">বাকি আদায়</div><div class="part-val">${bn(bakiCollected)}</div></div></div></div>
    <div class="dash-item baki"><div class="lbl">${bakiLabel}</div><div class="val amber">${bn(bakiGeche)}</div><div class="sub">${bakiGeche>0?'ওই দিনের বিক্রির বাকি অংশ':'ওই দিনে কোনো বাকি যায় নাই'}</div></div>
    <div class="dash-item expense"><div class="lbl">মোট খরচ</div><div class="val red">${bn(day.expense)}</div><div class="sub">ওই দিনের সব খরচ</div></div>
    ${day.personWithdrawn>0?`<div class="dash-item owner"><div class="lbl">ব্যবসা থেকে নেওয়া</div><div class="val">${bn(day.personWithdrawn)}</div><div class="sub">ক্যাশ কমেছে, পাওনা বেড়েছে</div></div>`:''}
@@ -1710,7 +1721,7 @@ async function vDash(){
  // দিন অনুযায়ী হিসাব: আজ প্রথমে, পাশে scroll করলে গতকাল, তার আগের দিন... মোট ৭ দিন।
  const dayList=(Array.isArray(d.last7Days)&&d.last7Days.length?d.last7Days:(Array.isArray(x.last7Days)?x.last7Days:[]));
  const days=dayList.length?dayList:[{date:x.date||new Date().toISOString().slice(0,10),daysAgo:0,
-  sales:todaySales,collected:todayCollected,bakiGeche:todayBaki,bakiOutstanding:todayBakiOutstanding,bakiCollected:x.todayBakiCollected||0,
+  sales:todaySales,collected:todayCollected,salesCollected:x.todaySalesCollected,bakiGeche:todayBaki,bakiOutstanding:todayBakiOutstanding,bakiCollected:x.todayBakiCollected||0,
   expense:todayExpense,profit:todayProfit}];
  // সব হিসাব (all-time) popup এর জন্য রেখে দেওয়া।
  window._dashAll={grandTotal,cashInHand:x.cashInHand,totalDue:x.totalDue,dueCount:x.dueCount,
