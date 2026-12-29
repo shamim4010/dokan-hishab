@@ -760,6 +760,45 @@ body.dark .due-preview.is-error{background:#2A1111}
 .recentgroup.payment>h3 .dot{background:#2563EB}
 .recentgroup>h3 .gsum{margin-left:auto;font-size:16px;color:var(--muted);font-weight:700;white-space:nowrap}
 @media(max-width:640px){.recenttabs{width:100%}.recenttabs .chip{flex:1 1 21%;padding:8px 6px;font-size:15px}}
+
+/* ===== v31: simple dashboard - cash/pawna top, few totals below ===== */
+.dash-top{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dash-mini{border:1.5px solid var(--border);border-radius:16px;padding:15px 18px;background:var(--surface);box-shadow:var(--shadow);min-width:0}
+.dash-mini.cash{border-color:rgba(11,138,95,.28);background:linear-gradient(145deg,rgba(11,138,95,.08),var(--surface) 62%)}
+.dash-mini.due{border-color:rgba(217,119,6,.3);background:linear-gradient(145deg,rgba(217,119,6,.09),var(--surface) 62%)}
+body.dark .dash-mini.cash{background:linear-gradient(145deg,rgba(11,138,95,.16),var(--surface) 65%)}
+body.dark .dash-mini.due{background:linear-gradient(145deg,rgba(217,119,6,.17),var(--surface) 65%)}
+.dash-mini .lbl{font-size:15px;font-weight:700;color:var(--muted);line-height:1.4}
+.dash-mini .val{font-size:clamp(25px,4vw,34px);font-weight:800;line-height:1.25;margin-top:3px;letter-spacing:-.4px;overflow-wrap:anywhere}
+.dash-mini.cash .val{color:var(--success)}
+.dash-mini.cash .val.red{color:var(--danger)}
+.dash-mini.due .val{color:#B45309}
+body.dark .dash-mini.due .val{color:#FBBF24}
+.dash-mini .sub{font-size:13.5px;color:var(--muted);margin-top:2px;line-height:1.45}
+.dash-total{padding:20px 22px}
+.dash-total-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:8px}
+.dash-total-head h2{margin:0}
+.dash-total-head small{color:var(--muted);font-size:13.5px;white-space:nowrap}
+.dash-breakdown{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.dash-item{padding:14px 18px;min-width:0}
+.dash-item:first-child{padding-left:0}
+.dash-item+.dash-item{border-left:1px solid var(--border)}
+.dash-item .lbl{font-size:15.5px;font-weight:700;color:var(--muted);line-height:1.45}
+.dash-item .val{font-size:clamp(24px,3vw,31px);font-weight:800;line-height:1.3;margin-top:2px;overflow-wrap:anywhere}
+.dash-item .sub{font-size:13.5px;color:var(--muted);line-height:1.45;margin-top:2px}
+@media(max-width:640px){
+ .dash-top{gap:9px}
+ .dash-mini{padding:13px 14px;border-radius:14px}
+ .dash-mini .lbl{font-size:14px}
+ .dash-mini .val{font-size:24px}
+ .dash-mini .sub{font-size:12.5px}
+ .dash-total{padding:17px 18px}
+ .dash-breakdown{grid-template-columns:1fr}
+ .dash-item{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px 0}
+ .dash-item+.dash-item{border-left:0;border-top:1px solid var(--border)}
+ .dash-item .val{font-size:25px;text-align:right;flex:none}
+ .dash-item .sub{text-align:left}
+}
 </style></head><body>
 <div id="offlineBar">ইন্টারনেট নাই, হিসাব সেভ হবে না। সংযোগ ফিরলে আবার চেষ্টা করো।</div>
 <div id="loginScreen"><div class="loginbox">
@@ -783,7 +822,7 @@ body.dark .due-preview.is-error{background:#2A1111}
  <div class="sidebar-foot"><span class="foot-avatar">DH</span><span><b>দোকান হিসাব</b><small>Business workspace</small></span></div>
 </aside>
 <main>
- <div class="topbar"><div class="page-heading"><h1 id="pageTitle">ড্যাশবোর্ড</h1><small id="pageSub">আজকের ব্যবসার সারসংক্ষেপ</small></div>
+ <div class="topbar"><div class="page-heading"><h1 id="pageTitle">ড্যাশবোর্ড</h1><small id="pageSub">ক্যাশ, পাওনা আর মোট বিক্রি এক নজরে</small></div>
  <div class="row" style="flex:0"><span class="pill" id="netPill">অনলাইন</span><button class="iconbtn" onclick="openSearch()" title="খুঁজো (Ctrl+K)" aria-label="খুঁজো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4"/></svg></button>
  <button class="iconbtn hidden" id="installBtn" onclick="installApp()" title="App install করো">Install</button>
  <button class="iconbtn" onclick="toggleDark()" title="Dark mode" aria-label="Dark mode"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14A8 8 0 0110 4a8 8 0 1010 10z"/></svg></button>
@@ -936,7 +975,7 @@ document.addEventListener('keydown',e=>{
  if(e.key.toLowerCase()==='n'){e.preventDefault();go('add')}
 });
 const TABS=[
- ['dash','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>','ড্যাশবোর্ড','আজকের ব্যবসার সারসংক্ষেপ'],
+ ['dash','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>','ড্যাশবোর্ড','ক্যাশ, পাওনা আর মোট বিক্রি এক নজরে'],
  ['add','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>','নতুন হিসাব','আয় বা খরচ যোগ করো'],
  ['income','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>','আয়ের হিসাব','সব আয়ের এন্ট্রি'],
  ['expense','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>','খরচের হিসাব','সব খরচের এন্ট্রি'],
@@ -1124,19 +1163,25 @@ function renderRecentTab(tab){
 async function vDash(){
  const d=await api('/api/dashboard');
  $('storage').textContent='ডেটা: '+d.storage;
- const prevDay=d.last30[d.last30.length-2]||{};
- const pct=(now,old)=>{if(!old||old<0)return '';const p=Math.round((now-old)/old*100);return `<span class="delta ${p<0?'down':'up'}">${p>0?'+':''}${p}%</span>`};
- const stat=(icon,label,val,badge)=>`<div class="card stat"><div class="stat-top"><span class="stat-ic">${TABS.find(t=>t[0]===icon)[1]}</span>${badge||''}</div><div class="lbl">${label}</div><div class="val">${bn(val)}</div></div>`;
- const week=d.last30.slice(-7),max=Math.max(1,...week.map(x=>x.income));
+ const all=d.all||{};
+ const x=d.simple||{
+  cashInHand:(all.collected||0)-(all.expensePaid||0),
+  totalDue:d.totalDue||0,dueCount:(d.dueReminders||[]).length,
+  totalSales:all.sales||0,cashReceived:all.collected||0,
+  bakiGeche:Math.max(0,(all.sales||0)-(all.collected||0))};
  $('view').innerHTML=`
- <div class="cards">
-  ${stat('income','আজকের বিক্রি',d.today.sales,pct(d.today.sales,prevDay.income))}
-  ${stat('cash','আজ হাতে পাওয়া',d.today.collected)}
-  ${stat('expense','আজকের খরচ',d.today.expense)}
-  ${stat('report','আজকের লাভ',d.today.profit,pct(d.today.profit,prevDay.profit))}
-  ${stat('due','মোট বাকি পাওনা',d.totalDue)}
+ <div class="dash-top">
+  <div class="dash-mini cash"><div class="lbl">ক্যাশে এখন আছে</div><div class="val${x.cashInHand<0?' red':''}">${bn(x.cashInHand)}</div><div class="sub">খরচ বাদ দিয়ে</div></div>
+  <div class="dash-mini due"><div class="lbl">গ্রাহকের কাছে পাওনা</div><div class="val">${bn(x.totalDue)}</div><div class="sub">${x.dueCount?num(x.dueCount)+' জন গ্রাহকের বাকি':'কারো বাকি নাই'}</div></div>
  </div>
- <section><h2>বিক্রি: শেষ ৭ দিন</h2><div class="bars">${week.map(x=>`<div class="bar" title="${x.date}: ${bn(x.income)}"><span>${x.income?bn(x.income):''}</span><div><i style="height:${Math.max(0,x.income/max*100)}%"></i></div><small>${x.date.slice(8)}/${x.date.slice(5,7)}</small></div>`).join('')}</div></section>
+ <section class="dash-total">
+  <div class="dash-total-head"><h2>মোট হিসাব</h2><small>সব মিলিয়ে</small></div>
+  <div class="dash-breakdown">
+   <div class="dash-item"><div><div class="lbl">মোট বিক্রি হয়েছে</div></div><div class="val">${bn(x.totalSales)}</div></div>
+   <div class="dash-item"><div><div class="lbl">হাতে পেয়েছি</div><div class="sub">বাকি আদায়সহ</div></div><div class="val green">${bn(x.cashReceived)}</div></div>
+   <div class="dash-item"><div><div class="lbl">বাকিতে গেছে</div><div class="sub">এখনো পাওনা ${bn(x.totalDue)}</div></div><div class="val amber">${bn(x.bakiGeche)}</div></div>
+  </div>
+ </section>
  <section><div class="recent-head"><h2>সাম্প্রতিক লেনদেন</h2><div class="recenttabs" id="recentTabs"></div></div><div id="recentBody"></div></section>`;
  window._recentByType=d.recentByType||{all:d.recent||[],
   income:(d.recent||[]).filter(e=>e.type==='income'&&!e.isCustomerPayment),

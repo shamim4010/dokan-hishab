@@ -524,14 +524,27 @@ app.get('/api/dashboard',async(req,res)=>{
  const best=Object.entries(monthSum.byCat).sort((a,b)=>b[1]-a[1])[0]||null;
  const custs=await syncedCustomers();
  const dueList=custs.filter(c=>(c.dueAmount||0)>0).sort((a,b)=>(b.dueAmount||0)-(a.dueAmount||0));
+ const allSum=summarize(list);
+ const adjustmentTotal=money((await adjustments.list()).reduce((t,a)=>t+money(a.amount),0));
+ const totalDue=money(custs.reduce((t,c)=>t+(c.dueAmount||0),0));
+ // Dashboard simple totals: cash in hand is collected money minus paid expenses
+ // (plus owner cash adjustments). Baki joma is collection, never new sales.
+ const simple={
+  cashInHand:money(allSum.collected-allSum.expensePaid+adjustmentTotal),
+  totalDue,dueCount:dueList.length,
+  totalSales:allSum.sales,
+  cashReceived:allSum.collected,
+  bakiGeche:money(list.filter(isRevenue).reduce((t,e)=>t+entryDueOf(e),0)),
+  bakiCollected:money(list.filter(e=>e.isCustomerPayment).reduce((t,e)=>t+paidOf(e),0)),
+  expensePaid:allSum.expensePaid,adjustmentTotal};
  const stockList=await stock.list();
  const goal=await getSetting('monthlyGoal',30000);
  const prevD=new Date();prevD.setDate(1);prevD.setMonth(prevD.getMonth()-1);
  const prevMonth=summarize(list.filter(e=>e.date.startsWith(prevD.toISOString().slice(0,7))));
- res.json({today:summarize(list.filter(e=>e.date===today)),month:monthSum,prevMonth,all:summarize(list),
+ res.json({simple,today:summarize(list.filter(e=>e.date===today)),month:monthSum,prevMonth,all:allSum,
   last30,months,catIncome:monthSum.byCat,catExpense:monthSum.expByCat,
   bestService:best?{name:best[0],amount:best[1]}:null,
-  totalDue:money(custs.reduce((s,c)=>s+(c.dueAmount||0),0)),
+  totalDue,
   totalCollection:money(list.filter(e=>e.isCustomerPayment).reduce((s,e)=>s+paidOf(e),0)),
   dueReminders:dueList.slice(0,10),
   recent:list.slice(0,10),
