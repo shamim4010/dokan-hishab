@@ -584,6 +584,79 @@ aside nav button{font-size:16px}
 .adminentry .ae-amt{font-size:20px;font-weight:700;white-space:nowrap}
 .adminentry .ae-meta{color:var(--muted);font-size:13.5px;margin-top:4px}
 .adminactions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+
+/* ===== v23: advanced clean polish, consistent all pages ===== */
+:root{--radius:18px;--shadow:0 1px 2px rgba(16,42,67,.04),0 14px 34px -24px rgba(16,42,67,.28);--shadow-hover:0 16px 36px -24px rgba(16,42,67,.34)}
+html{-webkit-text-size-adjust:100%}
+body{font-size:16.5px;line-height:1.55}
+main{padding-top:26px}
+#view{max-width:1120px;margin:0 auto}
+#view>section:first-child,#view>.cards:first-child{margin-top:0}
+section{padding:22px;margin-top:16px;border-radius:var(--radius)}
+h2{font-size:21px;line-height:1.35;margin:0 0 16px;letter-spacing:-.2px}
+h3{font-size:17.5px;line-height:1.4;margin:20px 0 10px}
+p{margin:0 0 12px}
+label{font-size:14.5px;line-height:1.4;margin-bottom:7px}
+input,textarea,.csel-btn{min-height:52px;border-radius:14px}
+textarea{line-height:1.55;resize:vertical}
+textarea.note-big{min-height:104px;padding:14px 16px}
+.full-field{grid-column:1/-1}
+form.grid{gap:16px;align-items:start}
+.btn{min-height:50px;border-radius:14px;padding:12px 20px;line-height:1.3}
+.btn.small{min-height:40px;padding:8px 13px;border-radius:11px}
+.iconbtn{border-radius:13px}
+.cards{gap:14px}
+.card{padding:20px;border-radius:var(--radius)}
+.card .lbl{font-size:14.5px;line-height:1.4}
+.card .val{font-size:29px;line-height:1.25;margin-top:8px;overflow-wrap:anywhere}
+.chip{min-height:46px;display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1.35}
+.svcchips .chip{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:56px}
+.methodchips .chip{flex:1 1 auto}
+.checkline{min-height:56px;align-items:center;padding:12px 14px;line-height:1.4}
+.checkline.baki-check{background:#FFF7ED;border-color:#F3D3AE}
+body.dark .checkline.baki-check{background:#33240F;border-color:#6B4A1E}
+#duePreview{display:block;margin-top:9px;font-weight:700;line-height:1.45}
+.baki-cust-box{grid-column:1/-1;border:1.5px solid #F3D3AE;background:#FFFBF4;border-radius:16px;padding:16px}
+body.dark .baki-cust-box{background:#241A0D;border-color:#6B4A1E}
+.baki-cust-box>label{font-size:16px}
+.newcust{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.custinfo:empty{display:none}
+.tblwrap{border-radius:14px}
+th,td{padding:12px}
+.empty{padding:30px 18px;line-height:1.6}
+.txnlist{gap:14px}
+.txncard{border-radius:var(--radius);padding:17px 17px 14px 21px}
+.duecard,.pricecard,.adminentry{border-radius:var(--radius)}
+.duecard{padding:18px}
+.modal .box{border-radius:20px;padding:24px}
+.picker-sheet{padding-left:18px;padding-right:18px}
+.picker-opt{min-height:56px;border-radius:14px}
+.admintabs{padding-bottom:12px}
+.admintab{min-height:44px}
+.moremenu{gap:10px}
+.moremenu button{min-height:58px;border-radius:15px;line-height:1.4}
+.bottomnav button{line-height:1.35}
+aside nav button{min-height:44px;border-radius:12px}
+.loginbox{border-radius:22px}
+details.more{margin-top:16px}
+details.more>summary{border-radius:var(--radius);padding:17px 20px;line-height:1.4}
+details.more>section{margin-top:12px}
+@media(max-width:820px){
+ main{padding:16px 14px calc(122px + env(safe-area-inset-bottom))}
+ section{padding:19px 16px;margin-top:14px}
+ h2{font-size:20px}h3{font-size:17px}
+ .cards{gap:11px}.card{padding:17px 15px;min-height:104px}.card .val{font-size:26px}
+ form.grid{gap:14px 12px}
+ textarea.note-big{min-height:96px}
+ .btn{min-height:52px}.btn.small{min-height:42px}
+ .modal .box{padding:22px 17px calc(22px + env(safe-area-inset-bottom))}
+}
+@media(max-width:520px){
+ .svcchips{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .newcust{grid-template-columns:1fr}
+ .baki-cust-box{padding:14px}
+ .txn-main{gap:10px}
+}
 </style></head><body>
 <div id="offlineBar">ইন্টারনেট নাই, হিসাব সেভ হবে না। সংযোগ ফিরলে আবার চেষ্টা করো।</div>
 <div id="loginScreen"><div class="loginbox">
@@ -911,6 +984,8 @@ function editEntry(e){if(!canEditEntry(e))return alert('🔒 ১ মিনিট
  if(known){$('fCustSel').value=known.id}
  else if(e.customerName){$('fCustSel').value='__new__';$('fCust').value=e.customerName;$('fCustPhone').value=e.customerPhone||''}
  else $('fCustSel').value='';
+ if(e.customerName){$('fCustSel').dataset.preserve='1';
+  if($('fBaki')&&!e.fullyReceived){$('fBaki').checked=true;$('fBaki').dataset.manual='1'}}
  toggleCustomerFields();
  if($('fFrom'))$('fFrom').value=e.dateFrom||e.date;if($('fTo'))$('fTo').value=e.dateTo||e.date;toggleTotalFields();
  $('fMethod').value=e.paymentMethod||'নগদ';syncMethodChips();
@@ -952,7 +1027,7 @@ function fillCats(extra){
  const cats=$('fType').value==='income'
   ?[...new Set([...(svc.length?svc:meta.incomeCats.filter(c=>c!==TOTAL_CAT)),'অন্যান্য আয়',TOTAL_CAT])]
   :meta.expenseCats;
- if(extra&&!cats.includes(extra))cats.push(extra);
+ if(typeof extra==='string'&&extra&&!cats.includes(extra))cats.push(extra);
  if(!cats.includes($('fCat').value))$('fCat').value=cats[0]||'';
  renderSvcChips(cats);applyRate();toggleTotalFields();
 }
@@ -970,10 +1045,26 @@ function syncMethodChips(){const v=$('fMethod')?$('fMethod').value:'';
 function pickMethod(m){$('fMethod').value=m;syncMethodChips()}
 function toggleCustomerFields(){const sel=$('fCustSel');if(!sel)return;
  const isNew=sel.value==='__new__';
- $('newCustBox').classList.toggle('hidden',!isNew);
+ if($('newCustBox'))$('newCustBox').classList.toggle('hidden',!isNew);
  const c=(window._entryCusts||[]).find(x=>x.id===sel.value);
- $('custInfo').textContent=c?((c.phone?'মোবাইল: '+c.phone:'মোবাইল নম্বর নাই')+(c.dueAmount>0?' • আগের বাকি '+bn(c.dueAmount):' • আগের বাকি নাই')):isNew?'নাম আর মোবাইল দিলে গ্রাহকের তালিকায় সেভ হয়ে থাকবে':'';
- if(isNew)setTimeout(()=>$('fCust')&&$('fCust').focus(),30);}
+ if($('custInfo'))$('custInfo').textContent=c?((c.phone?'মোবাইল: '+c.phone:'মোবাইল নম্বর নাই')+(c.dueAmount>0?' • আগের বাকি '+bn(c.dueAmount):' • আগের বাকি নাই')):isNew?'নাম আর মোবাইল দিলে গ্রাহকের তালিকায় সেভ হয়ে থাকবে':'';
+ const box=$('bakiCustBox');
+ if(isNew&&box&&!box.classList.contains('hidden'))setTimeout(()=>$('fCust')&&$('fCust').focus(),30);}
+function syncBakiBox(){
+ const box=$('bakiCustBox'),tick=$('fBaki'),row=$('bakiBox');
+ if(!box||!tick)return false;
+ const isItemIncome=$('fType')&&$('fType').value==='income'&&$('fCat')&&$('fCat').value!==TOTAL_CAT;
+ const amt=Number($('fAmt')&&$('fAmt').value)||0,paid=Number($('fPaid')&&$('fPaid').value)||0;
+ const full=$('fFull')&&$('fFull').checked;
+ if(row)row.classList.toggle('hidden',!isItemIncome);
+ if(!isItemIncome||full){tick.checked=false;delete tick.dataset.manual;box.classList.add('hidden');return false}
+ const hasDue=amt>0&&amt>paid;
+ if(hasDue)tick.checked=true;
+ else if(!tick.dataset.manual)tick.checked=false;
+ const show=!!tick.checked;
+ box.classList.toggle('hidden',!show);
+ return show;
+}
 const normBdPhoneClient=v=>{let x=String(v||'').replace(/[\s()\-]/g,'');if(!x)return'';if(x.startsWith('+880'))x='0'+x.slice(4);else if(x.startsWith('880'))x='0'+x.slice(3);return /^01[3-9]\d{8}$/.test(x)?x:null};
 function syncSvcChips(){const v=$('fCat')?$('fCat').value:'';
  document.querySelectorAll('#svcChips .chip').forEach(ch=>ch.classList.toggle('sel',ch.dataset.cat===v))}
@@ -984,6 +1075,8 @@ function toggleTotalFields(){syncSvcChips();
  document.querySelectorAll('.totalOnly').forEach(el=>el.classList.toggle('hidden',!isTotal));
  document.querySelectorAll('.itemOnly').forEach(el=>el.classList.toggle('hidden',!!isTotal||!!isExpense));
  document.querySelectorAll('.incomeOnly').forEach(el=>el.classList.toggle('hidden',!!isExpense));
+ document.querySelectorAll('.notTotal').forEach(el=>el.classList.toggle('hidden',!!isTotal));
+ if($('paidBox'))$('paidBox').classList.toggle('hidden',!!isExpense||!!isTotal);
  document.querySelectorAll('.expenseOnly').forEach(el=>el.classList.toggle('hidden',!isExpense));
  if($('amtLabel'))$('amtLabel').textContent=isExpense?'কয় টাকা খরচ হইলো (৳) *':'মোট পরিমাণ (৳) *';
  if($('noteLabel'))$('noteLabel').textContent=isExpense?'খরচের বিবরণ (কিসের জন্য খরচ)':'বিবরণ (কিসের জন্য আয়)';
@@ -1000,7 +1093,8 @@ function applyRate(){const p=prices.find(x=>x.service===$('fCat').value);
  if(p&&$('fType').value==='income'){$('fRate').value=p.rate;calcAmt()}}
 function calcAmt(){const q=Number($('fQty').value),r=Number($('fRate').value);
  if(q>0&&r>0){$('fAmt').value=q*r;if(!$('fPaid').dataset.touched)$('fPaid').value=q*r}updateDuePreview()}
-function updateDuePreview(){const a=Number($('fAmt').value)||0,p=Number($('fPaid').value)||0;
+function updateDuePreview(){syncBakiBox();
+ const a=Number($('fAmt').value)||0,p=Number($('fPaid').value)||0;
  const el=$('duePreview');if(!el)return;
  const full=$('fFull')&&$('fFull').checked&&$('fType')&&$('fType').value==='income';
  el.className=full?'green':'red';
@@ -1013,21 +1107,25 @@ async function vAdd(){
  <section><h2 id="formTitle">+ নতুন আয় / খরচ</h2>
  <form class="grid" id="entryForm">
   <div style="grid-column:1/-1"><label>ধরন</label><select id="fType"><option value="income">আয়</option><option value="expense">খরচ</option></select></div>
-  <div style="grid-column:1/-1"><label id="svcLabel">সার্ভিস বেছে নাও</label><input type="hidden" id="fCat">
+  <div class="full-field"><label id="noteLabel">বিবরণ (কিসের জন্য আয়)</label>
+   <textarea id="fNote" class="note-big" rows="3" placeholder="যেমন: NID ফটোকপি ৪০ পৃষ্ঠা"></textarea></div>
+  <div class="full-field"><label id="svcLabel">সার্ভিস বেছে নাও</label><input type="hidden" id="fCat">
    <div class="svcchips" id="svcChips"></div></div>
   <div class="itemOnly"><label>পরিমাণ (কয়টা/পৃষ্ঠা)</label><input id="fQty" type="number" min="0" step="any" placeholder="যেমন ২০"></div>
   <div class="itemOnly"><label>একক দাম (৳)</label><input id="fRate" type="number" min="0" step="any"></div>
   <div class="totalOnly hidden"><label>কোন তারিখ থেকে *</label><input id="fFrom" type="date" value="${today()}"></div>
   <div class="totalOnly hidden"><label>কোন তারিখ পর্যন্ত *</label><input id="fTo" type="date" value="${today()}"></div>
   <div><label id="amtLabel">মোট পরিমাণ (৳) *</label><input id="fAmt" type="number" min="0.01" step="any" required></div>
-  <div class="incomeOnly"><label>জমা পাওয়া (৳)</label><input id="fPaid" type="number" min="0" step="any">
+  <div id="paidBox"><label>জমা পাওয়া (৳)</label><input id="fPaid" type="number" min="0" step="any">
+   <label class="checkline baki-check" id="bakiBox"><input type="checkbox" id="fBaki">
+    <span>বাকি থাকবে<small>টিক দিলে গ্রাহকের নাম/মোবাইল দেওয়ার ঘর আসবে</small></span></label>
    <label class="checkline" id="fullBox"><input type="checkbox" id="fFull">
     <span>সম্পূর্ণ টাকা রিসিভ<small>কম টাকাটা ছাড়, বাকির খাতায় উঠবে না</small></span></label>
    <small id="duePreview" class="red"></small></div>
   <div><label id="methodLabel">পেমেন্ট মাধ্যম</label><input type="hidden" id="fMethod" value="${esc(meta.paymentMethods[0]||'নগদ')}">
    <div class="methodchips" id="methodChips"></div></div>
-  <div><label>তারিখ</label><input id="fDate" type="date" required value="${today()}"><small class="expenseOnly hidden" style="color:var(--muted)">সময় সেভ করার সময় automatic উঠে যাবে</small></div>
-  <div class="itemOnly"><label>গ্রাহক</label><select id="fCustSel">
+  <div class="notTotal"><label>তারিখ</label><input id="fDate" type="date" required value="${today()}"><small class="expenseOnly hidden" style="color:var(--muted)">সময় সেভ করার সময় automatic উঠে যাবে</small></div>
+  <div class="baki-cust-box hidden" id="bakiCustBox"><label>বাকির গ্রাহক</label><select id="fCustSel">
     <option value="">গ্রাহক নাই / নাম ছাড়া</option>
     <option value="__new__">+ নতুন গ্রাহক</option>
     ${custs.map(c=>`<option value="${esc(c.id)}" data-hint="${esc([c.phone||'',c.dueAmount>0?'বাকি '+bn(c.dueAmount):''].filter(Boolean).join(' • '))}">${esc(c.name)}</option>`).join('')}
@@ -1036,15 +1134,23 @@ async function vAdd(){
     <input id="fCust" placeholder="নতুন গ্রাহকের নাম *">
     <input id="fCustPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="মোবাইল নম্বর (01XXXXXXXXX)">
    </div></div>
-  <div><label id="noteLabel">বিবরণ (কিসের জন্য আয়)</label><input id="fNote" placeholder="যেমন: NID ফটোকপি ৪০ পৃষ্ঠা"></div>
   <div><label>হিসাব উঠবে যার নামে</label>
    <input value="${esc(currentUser?currentUser.name:'')}" readonly tabindex="-1"
     style="background:var(--primary-soft);font-weight:600"></div>
   <div style="align-self:end"><button class="btn" id="saveBtn">সেভ করো</button>
    <button class="btn gray hidden" type="button" id="cancelEdit" onclick="editId=null;if(window._editReturn==='admin'){window._editReturn='';window._adminTab='entries';go('admin')}else render()">বাতিল</button></div>
  </form></section>
- <section><h2>নিয়মিত খরচ</h2><div id="recurringBox">লোড হচ্ছে...</div></section>`;
- $('fType').onchange=fillCats;$('fFull').onchange=updateDuePreview;$('fCustSel').onchange=toggleCustomerFields;renderMethodChips();toggleCustomerFields();
+ <details class="more"><summary>নিয়মিত খরচ</summary><section><div id="recurringBox">লোড হচ্ছে...</div></section></details>`;
+ $('fType').onchange=fillCats;
+ $('fFull').onchange=()=>{if($('fFull').checked){$('fBaki').checked=false;delete $('fBaki').dataset.manual;delete $('fCustSel').dataset.preserve}updateDuePreview()};
+ $('fBaki').onchange=()=>{const b=$('fBaki');
+  if(b.checked){b.dataset.manual='1';$('fFull').checked=false;updateDuePreview();
+   const box=$('bakiCustBox');if(box)setTimeout(()=>box.scrollIntoView({behavior:'smooth',block:'nearest'}),60)}
+  else{delete b.dataset.manual;delete $('fCustSel').dataset.preserve;
+   const a=Number($('fAmt').value)||0,p=Number($('fPaid').value)||0;
+   if($('fType').value==='income'&&$('fCat').value!==TOTAL_CAT&&a>p)$('fFull').checked=true;
+   updateDuePreview()}};
+ $('fCustSel').onchange=toggleCustomerFields;renderMethodChips();toggleCustomerFields();
  $('fQty').oninput=calcAmt;$('fRate').oninput=calcAmt;
  $('fAmt').oninput=()=>{if(!$('fPaid').dataset.touched)$('fPaid').value=$('fAmt').value;updateDuePreview()};
  $('fPaid').oninput=()=>{$('fPaid').dataset.touched=1;updateDuePreview()};
@@ -1052,14 +1158,16 @@ async function vAdd(){
  $('entryForm').onsubmit=async e=>{e.preventDefault();
   const isExpense=$('fType').value==='expense';
   const isTotal=$('fType').value==='income'&&$('fCat').value===TOTAL_CAT;
-  const selCust=(isTotal||isExpense)?'':$('fCustSel').value;
+  const bakiVisible=syncBakiBox();
+  const preserveCust=!!editId&&$('fCustSel').dataset.preserve==='1';
+  const selCust=(isTotal||isExpense||(!bakiVisible&&!preserveCust))?'':$('fCustSel').value;
   const known=(window._entryCusts||[]).find(c=>c.id===selCust);
   const newName=selCust==='__new__'?$('fCust').value.trim():'';
   const phone=selCust==='__new__'?normBdPhoneClient($('fCustPhone').value):(known?(known.phone||''):'');
   if(selCust==='__new__'&&!newName)return alert('নতুন গ্রাহকের নাম দাও');
   if(phone===null)return alert('মোবাইল নম্বর ঠিক নাই, 01 দিয়ে ১১ ডিজিটের নম্বর দাও');
   const dueNow=Number($('fAmt').value||0)-Number($('fPaid').value||0);
-  if(!isTotal&&$('fType').value==='income'&&!$('fFull').checked&&dueNow>0&&!known&&!newName)
+  if(!isTotal&&$('fType').value==='income'&&!$('fFull').checked&&(dueNow>0||bakiVisible)&&!known&&!newName)
    return alert('বাকি থাকলে গ্রাহক বেছে নাও, অথবা নতুন গ্রাহকের নাম দাও');
   const body={type:$('fType').value,category:$('fCat').value,amount:$('fAmt').value,
    paidAmount:(isTotal||isExpense)?$('fAmt').value:$('fPaid').value,fullyReceived:!isTotal&&$('fType').value==='income'&&$('fFull').checked,
@@ -1119,7 +1227,7 @@ async function vList(type){
   <div><button class="btn" onclick="loadList('${type}')">দেখাও</button></div>
   <div><button class="btn gray" onclick="exportCsv()">CSV</button></div>
  </div><div id="listBox" style="margin-top:12px"></div></section>
- <section><h2>ঠিক/মোছার ইতিহাস (Audit)</h2><div id="historyList"></div></section>`;
+ <details class="more"><summary>ঠিক/মোছার ইতিহাস (Audit)</summary><section><div id="historyList"></div></section></details>`;
  loadList(type);loadHistory();
 }
 async function loadList(type){
