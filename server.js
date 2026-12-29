@@ -1482,14 +1482,24 @@ app.post('/api/cash/adjust',requireAdmin,async(req,res)=>{
 });
 app.delete('/api/cash/adjust/:id',requireAdmin,async(req,res)=>{if(!await guardLock(req,res,'delete'))return;const old=(await adjustments.list()).find(a=>a.id===req.params.id);const ok=await adjustments.remove(req.params.id);await logHistory('মোছা','cash-adjustment',req.params.id,old?`৳${old.amount} ${old.note||''}`:'',{operator:operatorOf(req)});res.json({ok})});
 app.get('/api/closings',async(req,res)=>res.json((await closings.list()).sort((a,b)=>String(b.date).localeCompare(String(a.date)))));
-app.post('/api/closings',async(req,res)=>{
- const date=req.body.date||todayStr();
- if(!validDate(date))return res.status(400).json({error:'তারিখ ঠিক নাই'});
- const openingCash=money(req.body.openingCash),closingCash=money(req.body.closingCash);
+// Shared by closing save and live preview, so both always use the same calculation.
+async function dayCash(date,openingCash){
  const day=(await liveEntries()).filter(e=>e.date===date&&(e.paymentMethod||'নগদ')==='নগদ');
  const incomeCash=money(day.filter(e=>e.type==='income').reduce((s,e)=>s+paidOf(e),0));
  const expenseCash=money(day.filter(e=>e.type==='expense').reduce((s,e)=>s+paidOf(e),0));
  const expectedCash=money(openingCash+incomeCash-expenseCash);
+ return{incomeCash,expenseCash,expectedCash};
+}
+app.get('/api/closings/preview',async(req,res)=>{
+ const date=req.query.date||todayStr();
+ if(!validDate(date))return res.status(400).json({error:'তারিখ ঠিক নাই'});
+ res.json(await dayCash(date,money(req.query.openingCash)));
+});
+app.post('/api/closings',async(req,res)=>{
+ const date=req.body.date||todayStr();
+ if(!validDate(date))return res.status(400).json({error:'তারিখ ঠিক নাই'});
+ const openingCash=money(req.body.openingCash),closingCash=money(req.body.closingCash);
+ const {incomeCash,expenseCash,expectedCash}=await dayCash(date,openingCash);
  const c=await closings.add({date,openingCash,incomeCash,expenseCash,expectedCash,closingCash,
   difference:money(closingCash-expectedCash),note:str(req.body.note),operator:operatorOf(req)});
  await logHistory('Cash closing','closing',c.id,`${date} difference ৳${c.difference}`,{operator:operatorOf(req)});

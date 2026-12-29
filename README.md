@@ -257,3 +257,8 @@ Drive folder link রেখে manually JSON upload করার fallback থা
 
 ## v56 Pro UI
 Uploaded Pro UI layer applied: page transitions, count-up amounts, ripple, loading bar, cash note counter (৳ টাকা গোনা), keyboard shortcuts. Backend/features unchanged.
+
+## v57 Pro Final
+Uploaded Dokan_Hishab_Pro_Final zip applied: dashboard analytics charts (local Chart.js vendor, Tailwind utility layer), quick-action menu, customer/due overview with aging buckets and reminder message, cash-closing live preview (`GET /api/closings/preview`, same server calculation as closing save), report income/expense comparison + chart + top services, stock search/filter/reorder list, notifications, income/expense list breakdown/sort/paging/CSV, business insights, light/dark/system theme.
+User rules preserved: no profit/loss anywhere (zip's লাভ-ক্ষতি panel and সম্ভাব্য লাভ stat removed), customer mobile masked in baki CSV, backend accounting/security/data unchanged apart from the read-only preview endpoint, runtime dependencies unchanged (prebuilt tw.css + vendored chart, tailwind config kept for rebuild).
+Backup before this upgrade: git tag `backup-before-pro-final-v56` (commit 3d8da2e) and `dokan-hishab-before-pro-final-v56.zip`. Revert: restore files from that tag/zip and push, data in MongoDB untouched.
