@@ -1385,7 +1385,7 @@ function openNewMember(){
    closeModal();
    toast(u.merged?'আগের খাতাতেই বাকি যোগ হয়েছে, মোট বাকি '+bn(u.dueAmount):'নতুন মেম্বার যোগ হয়েছে');
    // Dynamic update: no page reload / no full render, just refresh the visible list.
-   if($('custBox')&&$('cq'))await loadCustomers(!!window._custDueOnly);
+   if($('custBox')&&$('cq')){$('cq').value='';window._custArea='';await loadCustomers(!!window._custDueOnly);}
    else if(currentTab==='due'||currentTab==='customers')render();
   }catch(ex){show(ex.message);btn.disabled=false;btn.textContent='+ মেম্বার যোগ করো'}};
 }
@@ -1393,11 +1393,11 @@ async function vCustomers(dueOnly=false){
  window._custPageId=null;window._custDueOnly=dueOnly;window._custArea='';
  const addSection=`
  <section><h2>নতুন মেম্বার যোগ</h2>
- <p style="color:var(--muted)">${dueOnly?'নতুন গ্রাহক যোগ করার জায়গা আলাদা রাখা হয়েছে। বাকির হিসাব পেজে শুধু যাদের বাকি আছে তাদেরই দেখাবে।':'নাম, মোবাইল, ঠিকানা আর শুরুর বাকিসহ নতুন মেম্বার যোগ করো।'}</p>
+ <p style="color:var(--muted)">${dueOnly?'নতুন গ্রাহক যোগ করার জায়গা আলাদা রাখা হয়েছে। শূন্য বাকি মেম্বারও বাকির হিসাব পেজের নিচে দেখাবে।':'নাম, মোবাইল, ঠিকানা আর শুরুর বাকিসহ নতুন মেম্বার যোগ করো।'}</p>
  <button class="btn" onclick="openNewMember()">+ নতুন মেম্বার যোগ করো</button></section>`;
  $('view').innerHTML=addSection+`
  <section><h2>${dueOnly?'বাকির হিসাব':'সব কাস্টমার খাতা'}</h2>
- <p style="color:var(--muted)">${dueOnly?'এখানে শুধু বাকি আছে এমন গ্রাহকরাই থাকবে।':'বাকি শূন্য হলেও খাতা এখানে থাকবে, ওই খাতায় নতুন বাকি যোগ করা যাবে।'} গ্রাহকের নামে click করলে তার নিজের খাতা খুলবে।</p>
+ <p style="color:var(--muted)">${dueOnly?'বাকি আছে এমন গ্রাহক উপরে, শূন্য বাকি মেম্বার নিচে আলাদা করে থাকবে।':'বাকি শূন্য হলেও খাতা এখানে থাকবে, ওই খাতায় নতুন বাকি যোগ করা যাবে।'} গ্রাহকের নামে click করলে তার নিজের খাতা খুলবে।</p>
  <div><input id="cq" type="search" placeholder="নাম অথবা মোবাইল নম্বর দিয়ে খুঁজো..." oninput="debounceLoadCustomers(${dueOnly})"></div>
  <div id="areaChips" class="methodchips" style="margin-top:10px"></div>
  <div id="custBox" style="margin-top:10px"></div></section>`;
@@ -1417,23 +1417,24 @@ async function loadCustomers(dueOnly){
  if(!$('cq')||!$('custBox'))return;
  const seq=(window._custSeq=(window._custSeq||0)+1),q=$('cq').value;
  const area=window._custArea||'';
+ // বাকির পেজেও সব মেম্বার আনি: বাকি আছে এমনরা উপরে, শূন্য বাকি নিচে আলাদা section এ।
+ // মোট বাকি পাওনা শুধু বাকি আছে এমনদের থেকেই গোনা হয়।
  const [listRaw,areas]=await Promise.all([
-  api('/api/customers?'+(dueOnly?'due=1&':'')+'q='+encodeURIComponent(q)+(area?'&area='+encodeURIComponent(area):'')),
-  api('/api/customers/areas'+(dueOnly?'?due=1':'')).catch(()=>[])]);
- let list=listRaw.sort((a,b)=>(b.dueAmount||0)-(a.dueAmount||0));
+  api('/api/customers?q='+encodeURIComponent(q)+(area?'&area='+encodeURIComponent(area):'')),
+  api('/api/customers/areas').catch(()=>[])]);
+ let list=listRaw.sort((a,b)=>(b.dueAmount||0)-(a.dueAmount||0)||String(a.name||'').localeCompare(String(b.name||'')));
  if(seq!==window._custSeq||!$('custBox'))return; // newer keystroke already loading
  renderAreaChips(areas);
- if(dueOnly)list=list.filter(c=>(c.dueAmount||0)>0);
  window._custList=list;
- const totalDue=list.reduce((s,c)=>s+(c.dueAmount||0),0);
- const aging={};list.forEach(c=>Object.entries(c.aging||{}).forEach(([k,v])=>aging[k]=(aging[k]||0)+v));
- $('custBox').innerHTML=`<p><b>মোট বাকি পাওনা: <span class="red">${bn(totalDue)}</span></b> • ${num(list.filter(c=>c.dueAmount>0).length)} জন দেনাদার ${dueOnly?'':' • '+num(list.length)+'টা খাতা'}</p>
- ${totalDue>0?`<div class="agingrow">${Object.entries(aging).filter(([,v])=>v>0).map(([k,v])=>`<span class="badge ${k==='৯০+ দিন'||k==='৩১-৯০ দিন'?'due':k==='৮-৩০ দিন'?'partial':'paid'}">${k}: ${bn(v)}</span>`).join('')}</div>`:''}`+
- (list.length?`<div class="duegrid">${list.map(c=>`<article class="duecard">
+ const dueList=list.filter(c=>(c.dueAmount||0)>0);
+ const zeroList=list.filter(c=>(c.dueAmount||0)<=0);
+ const totalDue=dueList.reduce((s,c)=>s+(c.dueAmount||0),0);
+ const aging={};dueList.forEach(c=>Object.entries(c.aging||{}).forEach(([k,v])=>aging[k]=(aging[k]||0)+v));
+ const card=c=>`<article class="duecard">
   <div class="top"><div><div class="name"><button class="link" style="font-size:inherit;font-weight:800" onclick="openCustomerPage(\'${c.id}\')" title="খাতা খোলো">${esc(c.name)} ›</button></div>
    <div class="sub">${c.phone?`<a class="callbtn" href="tel:${esc(c.phone)}">📞 ${esc(c.phone)}</a>`:'মোবাইল নাই'}${c.address?' • '+esc(c.address):''}</div>
    </div>
-  <div class="dueamt"><span>মোট বাকি</span><b>${bn(c.dueAmount)}</b></div></div>
+  <div class="dueamt"><span>${c.dueAmount>0?'মোট বাকি':'শূন্য বাকি'}</span><b${c.dueAmount>0?'':' style="color:var(--success)"'}>${bn(Math.max(c.dueAmount||0,0))}</b></div></div>
   <div class="duemeta"><div><span>মোট কেনাকাটা</span><b>${bn(c.totalPurchases)}</b></div>
    <div><span>কেনার সময় জমা</span><b class="green">${bn(c.paidAtSale)}</b></div>
    <div><span>পরে বাকি জমা</span><b class="green">${bn(c.collectedDue)}</b></div></div>
@@ -1441,9 +1442,22 @@ async function loadCustomers(dueOnly){
    ${c.dueAmount>0?`<button class="btn small greenb" onclick="payDue('${c.id}')">জমা নাও</button>`:''}
    <button class="btn small gray" onclick="addDue('${c.id}')">+ বাকি</button>
    <button class="btn small ghost" onclick="openCustomerPage('${c.id}')">খাতা খোলো</button>
-  </div></article>`).join('')}</div>`
- :(q||area)?'<div class="empty">'+(area?'📍 '+esc(area)+' এলাকায় ':'')+(q?'"'+esc(q)+'" দিয়ে ':'')+'কোনো গ্রাহক পাওয়া যায় নাই</div>'
- :dueOnly?'<div class="empty">কারো বাকি নাই 🎉</div>':'<div class="empty">কোনো গ্রাহকের খাতা নাই, নতুন মেম্বার যোগ বাটনে click করো</div>');
+  </div></article>`;
+ const grid=arr=>`<div class="duegrid">${arr.map(card).join('')}</div>`;
+ let body='';
+ if(!list.length){
+  body=(q||area)?'<div class="empty">'+(area?'📍 '+esc(area)+' এলাকায় ':'')+(q?'"'+esc(q)+'" দিয়ে ':'')+'কোনো গ্রাহক পাওয়া যায় নাই</div>'
+   :'<div class="empty">কোনো গ্রাহকের খাতা নাই, নতুন মেম্বার যোগ বাটনে click করো</div>';
+ }else if(dueOnly){
+  body=(dueList.length?`<h3 style="margin:14px 0 0">বাকি আছে (${num(dueList.length)} জন)</h3>`+grid(dueList)
+        :'<div class="empty">কারো বাকি নাই 🎉</div>')
+   +(zeroList.length?`<h3 style="margin:22px 0 0">শূন্য বাকি মেম্বার (${num(zeroList.length)} জন)</h3>
+     <p style="color:var(--muted);margin:4px 0 0">এদের এখন কোনো বাকি নাই, চাইলে ওই খাতাতেই নতুন বাকি যোগ করা যাবে।</p>`+grid(zeroList):'');
+ }else{
+  body=grid(list);
+ }
+ $('custBox').innerHTML=`<p><b>মোট বাকি পাওনা: <span class="red">${bn(totalDue)}</span></b> • ${num(dueList.length)} জন দেনাদার${zeroList.length?' • '+num(zeroList.length)+' জন শূন্য বাকি':''}${dueOnly?'':' • '+num(list.length)+'টা খাতা'}</p>
+ ${totalDue>0?`<div class="agingrow">${Object.entries(aging).filter(([,v])=>v>0).map(([k,v])=>`<span class="badge ${k==='৯০+ দিন'||k==='৩১-৯০ দিন'?'due':k==='৮-৩০ দিন'?'partial':'paid'}">${k}: ${bn(v)}</span>`).join('')}</div>`:''}`+body;
 }
 const custById=id=>(window._custPage&&window._custPage.id===id?window._custPage:(window._custList||[]).find(c=>c.id===id))||{};
 function payDue(id){const _c=custById(id),name=_c.name||'',due=_c.dueAmount||0;
