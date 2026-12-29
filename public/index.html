@@ -783,9 +783,12 @@ body.dark .dash-mini.due .val{color:#FBBF24}
 .dash-total-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:11px}
 .dash-total-head h2{margin:0}
 .dash-total-head small{color:var(--muted);font-size:13.5px;white-space:nowrap}
+.dash-top.single{grid-template-columns:1fr}
 .dash-breakdown{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
 .dash-item{grid-column:span 2;border:1px solid var(--border);border-top:4px solid var(--primary);border-radius:16px;padding:16px 18px;background:var(--surface);box-shadow:var(--shadow);min-width:0}
 .dash-item:nth-child(4),.dash-item:nth-child(5){grid-column:span 3}
+/* ক্লোজ বাকির card নাই: ৪টা card ২x২ করে সাজানো থাকে */
+.dash-breakdown.no-baki .dash-item{grid-column:span 3}
 .dash-item.sales{border-top-color:#2563EB}
 .dash-item.received{border-top-color:#0B8A5F}
 .dash-item.baki{border-top-color:#D97706}
@@ -808,6 +811,7 @@ body.dark .dash-mini.due .val{color:#FBBF24}
  .dash-breakdown{grid-template-columns:1fr 1fr;gap:9px}
  .dash-item,.dash-item:nth-child(4){grid-column:span 1;padding:14px}
  .dash-item:nth-child(5){grid-column:span 2}
+ .dash-breakdown.no-baki .dash-item{grid-column:span 1}
  .dash-item .lbl{font-size:14.5px}
  .dash-item .val{font-size:24px}
  .dash-item .sub{font-size:12.5px}
@@ -1276,12 +1280,11 @@ function openAllHisab(){
  openModal(`<div class="allhisab-head"><h2>সব হিসাব</h2><p>শুরু থেকে এখন পর্যন্ত সব মিলিয়ে</p></div>
  <div class="allhisab-sec">সব সময়ের হিসাব<small>শুরু থেকে এখন পর্যন্ত</small></div>
  <div class="allhisab-grid">
-  ${item('total','সব মিলিয়ে মোট টাকা',x.grandTotal,`ক্যাশ ${bn(x.cashInHand)} + পাওনা ${bn(x.totalDue)}`)}
+  ${item('total','সব মিলিয়ে মোট টাকা',x.grandTotal,x.totalDue>0?`ক্যাশ ${bn(x.cashInHand)} + পাওনা ${bn(x.totalDue)}`:'শুধু ক্যাশ, কারো বাকি নাই')}
   ${item('cash','ক্যাশে এখন আছে',x.cashInHand,'খরচ বাদ দিয়ে',x.cashInHand<0?'red':'green')}
-  ${item('due','গ্রাহকের কাছে পাওনা',x.totalDue,x.dueCount?num(x.dueCount)+' জন গ্রাহকের বাকি':'কারো বাকি নাই','amber')}
+  ${x.totalDue>0?item('due','গ্রাহকের কাছে পাওনা',x.totalDue,num(x.dueCount)+' জন গ্রাহকের বাকি','amber'):''}
   ${item('sales','মোট বিক্রি হয়েছে',x.totalSales,'')}
   ${item('received','হাতে পেয়েছি',x.cashReceived,'বাকি আদায়সহ','green')}
-  ${item('baki','বাকিতে গেছে',x.bakiGeche,'এখনো পাওনা '+bn(x.totalDue),'amber')}
   ${item('expense','মোট খরচ',x.totalExpense,'সব খরচ মিলিয়ে','red')}
   ${item('profit',x.totalProfit<0?'মোট ক্ষতি':'মোট লাভ',Math.abs(x.totalProfit),'বিক্রি থেকে খরচ বাদে',x.totalProfit<0?'red':'green')}
  </div>
@@ -1297,12 +1300,14 @@ function daySlideHtml(day,totalDue){
  const badge=day.daysAgo===0?'আজকে':day.daysAgo===1?'গতকাল':weekday;
  const ago=day.daysAgo===0?weekday:day.daysAgo===1?weekday:bnNumText(day.daysAgo)+' দিন আগে';
  const profit=Number(day.profit)||0;
+ // ক্লোজ হয়ে যাওয়া বাকির card থাকবে না, শুধু এখনো পাওনা থাকলেই card আসবে।
+ const bakiOutstanding=Number(day.bakiOutstanding!==undefined&&day.bakiOutstanding!==null?day.bakiOutstanding:day.bakiGeche)||0;
  return `<div class="day-slide">
   <div class="day-slide-head"><span class="day-badge">${badge}</span><span class="day-date">${dateLabel}</span><span class="day-ago">${ago}</span></div>
-  <div class="dash-breakdown">
+  <div class="dash-breakdown${bakiOutstanding>0?'':' no-baki'}">
    <div class="dash-item sales"><div class="lbl">বিক্রয় হয়েছে</div><div class="val">${bn(day.sales)}</div></div>
    <div class="dash-item received"><div class="lbl">হাতে পেয়েছি</div><div class="val green">${bn(day.collected)}</div><div class="sub">বাকি আদায়সহ</div></div>
-   <div class="dash-item baki"><div class="lbl">বাকিতে গেছে</div><div class="val amber">${bn(day.bakiGeche)}</div><div class="sub">বাকি আদায় ${bn(day.bakiCollected)}${day.daysAgo===0?' • এখনো মোট পাওনা '+bn(totalDue):''}</div></div>
+   ${bakiOutstanding>0?`<div class="dash-item baki"><div class="lbl">এখনো বাকি আছে</div><div class="val amber">${bn(bakiOutstanding)}</div><div class="sub">ওই দিনের বাকি থেকে এখনো পাওনা</div></div>`:''}
    <div class="dash-item expense"><div class="lbl">মোট খরচ</div><div class="val red">${bn(day.expense)}</div><div class="sub">ওই দিনের সব খরচ</div></div>
    <div class="dash-item profit"><div class="lbl">${profit<0?'ক্ষতি':'লাভ'}</div><div class="val ${profit<0?'red':'green'}">${bn(Math.abs(profit))}</div><div class="sub">বিক্রি থেকে খরচ বাদে</div></div>
   </div>
@@ -1339,29 +1344,29 @@ async function vDash(){
   cashInHand:(all.collected||0)-(all.expensePaid||0),
   totalDue:d.totalDue||0,dueCount:(d.dueReminders||[]).length,
   totalSales:all.sales||0,cashReceived:all.collected||0,
-  bakiGeche:Math.max(0,(all.sales||0)-(all.collected||0))};
+  bakiGeche:d.totalDue||0,bakiOutstanding:d.totalDue||0};
  const grandTotal=x.grandTotal!==undefined&&x.grandTotal!==null?x.grandTotal:(Number(x.cashInHand)||0)+(Number(x.totalDue)||0);
  const totalExpense=x.totalExpense!==undefined&&x.totalExpense!==null?x.totalExpense:(all.expense!==undefined?all.expense:(x.expensePaid||0));
  const totalProfit=x.totalProfit!==undefined&&x.totalProfit!==null?x.totalProfit:(all.profit!==undefined?all.profit:(Number(x.totalSales)||0)-(Number(totalExpense)||0));
  const td=d.today||{};
  const todaySales=x.todaySales!==undefined&&x.todaySales!==null?x.todaySales:(td.sales||0);
  const todayCollected=x.todayCollected!==undefined&&x.todayCollected!==null?x.todayCollected:(td.collected||0);
- const todayBaki=x.todayBakiGeche!==undefined&&x.todayBakiGeche!==null?x.todayBakiGeche:0;
+ const todayBaki=x.todayBakiOutstanding!==undefined&&x.todayBakiOutstanding!==null?x.todayBakiOutstanding:(x.todayBakiGeche||0);
  const todayExpense=x.todayExpense!==undefined&&x.todayExpense!==null?x.todayExpense:(td.expense||0);
  const todayProfit=x.todayProfit!==undefined&&x.todayProfit!==null?x.todayProfit:(td.profit!==undefined?td.profit:todaySales-todayExpense);
  // দিন অনুযায়ী হিসাব: আজ প্রথমে, পাশে scroll করলে গতকাল, তার আগের দিন... মোট ৭ দিন।
  const dayList=(Array.isArray(d.last7Days)&&d.last7Days.length?d.last7Days:(Array.isArray(x.last7Days)?x.last7Days:[]));
  const days=dayList.length?dayList:[{date:x.date||new Date().toISOString().slice(0,10),daysAgo:0,
-  sales:todaySales,collected:todayCollected,bakiGeche:todayBaki,bakiCollected:x.todayBakiCollected||0,
+  sales:todaySales,collected:todayCollected,bakiGeche:todayBaki,bakiOutstanding:todayBaki,bakiCollected:x.todayBakiCollected||0,
   expense:todayExpense,profit:todayProfit}];
  // সব হিসাব (all-time) popup এর জন্য রেখে দেওয়া।
  window._dashAll={grandTotal,cashInHand:x.cashInHand,totalDue:x.totalDue,dueCount:x.dueCount,
   totalSales:x.totalSales,cashReceived:x.cashReceived,bakiGeche:x.bakiGeche,totalExpense,totalProfit};
  $('view').innerHTML=`
- <div class="dash-hero"><div class="lbl">সব মিলিয়ে মোট টাকা</div><div class="val">${bn(grandTotal)}</div><div class="sub">ক্যাশ ${bn(x.cashInHand)} + পাওনা ${bn(x.totalDue)}</div></div>
- <div class="dash-top">
+ <div class="dash-hero"><div class="lbl">সব মিলিয়ে মোট টাকা</div><div class="val">${bn(grandTotal)}</div><div class="sub">${x.totalDue>0?`ক্যাশ ${bn(x.cashInHand)} + পাওনা ${bn(x.totalDue)}`:'শুধু ক্যাশ, কারো বাকি নাই'}</div></div>
+ <div class="dash-top${x.totalDue>0?'':' single'}">
   <div class="dash-mini cash"><div class="lbl">ক্যাশে এখন আছে</div><div class="val${x.cashInHand<0?' red':''}">${bn(x.cashInHand)}</div><div class="sub">খরচ বাদ দিয়ে</div></div>
-  <div class="dash-mini due"><div class="lbl">গ্রাহকের কাছে পাওনা</div><div class="val">${bn(x.totalDue)}</div><div class="sub">${x.dueCount?num(x.dueCount)+' জন গ্রাহকের বাকি':'কারো বাকি নাই'}</div></div>
+  ${x.totalDue>0?`<div class="dash-mini due"><div class="lbl">গ্রাহকের কাছে পাওনা</div><div class="val">${bn(x.totalDue)}</div><div class="sub">${num(x.dueCount)} জন গ্রাহকের বাকি</div></div>`:''}
  </div>
  <section class="dash-total">
   <div class="dash-total-head"><div class="head-l"><h2>দিনের হিসাব</h2><small>আজ থেকে আগের ৭ দিন</small></div><button type="button" class="btn gray dash-all-btn" onclick="openAllHisab()">সব হিসাব দেখো ›</button></div>

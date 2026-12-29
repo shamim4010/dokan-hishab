@@ -530,19 +530,52 @@ app.get('/api/dashboard',async(req,res)=>{
  const custs=await syncedCustomers();
  const dueList=custs.filter(c=>(c.dueAmount||0)>0).sort((a,b)=>(b.dueAmount||0)-(a.dueAmount||0));
  const allSum=summarize(list);
+ // ক্লোজ হয়ে যাওয়া বাকি dashboard card এ থাকবে না: শুধু এখনো পাওনা
+ // (জমা/মাফ FIFO তে বাদ দেওয়ার পর remaining) দেখাবে, দিন অনুযায়ী ভাগ করে।
+ const outstandingByDate={},matchedDueIds=new Set();
+ custs.forEach(c=>{
+  (c.dueEntries||[]).forEach(it=>{if(it.id&&it.id!=='opening')matchedDueIds.add(it.id);});
+  (c.remainingDueEntries||[]).forEach(it=>{
+   if(it.remaining>0)outstandingByDate[it.date]=money((outstandingByDate[it.date]||0)+it.remaining);});
+ });
+ // খাতা ছাড়া (গ্রাহক মোছা/legacy) বাকি entry থাকলে সেটাও এখনো পাওনা,
+ // তবে ওই খাতার বাকি জমা FIFO তে বাদ দিয়ে, ক্লোজ অংশ ফিরে আসবে না।
+ let unmatchedDue=0;const unmatchedNames=new Set();
+ const custIds=new Set(custs.map(c=>c.id));
+ const refKey=e=>e.customerId||(normCustName(e.customerName)+'|'+(normBdPhone(e.customerPhone)||''));
+ const unmatchedGroups=new Map();
+ list.forEach(e=>{
+  if(entryDueOf(e)>0&&!matchedDueIds.has(e.id)){
+   const k=refKey(e);if(!unmatchedGroups.has(k))unmatchedGroups.set(k,{dues:[],credit:0});
+   unmatchedGroups.get(k).dues.push(e);}
+  if(e.isCustomerPayment&&!custIds.has(e.customerId)){
+   const k=refKey(e);if(!unmatchedGroups.has(k))unmatchedGroups.set(k,{dues:[],credit:0});
+   unmatchedGroups.get(k).credit=money(unmatchedGroups.get(k).credit+paidOf(e));}
+ });
+ unmatchedGroups.forEach(g=>{
+  let credit=g.credit;
+  g.dues.sort(byDateAsc).forEach(e=>{
+   const used=Math.min(credit,entryDueOf(e));credit=money(credit-used);
+   const remaining=money(entryDueOf(e)-used);
+   if(remaining>0){unmatchedDue=money(unmatchedDue+remaining);
+    outstandingByDate[e.date]=money((outstandingByDate[e.date]||0)+remaining);
+    unmatchedNames.add(normCustName(e.customerName)||e.id);}});});
+ const outstandingOn=date=>money(outstandingByDate[date]||0);
  // আজকের হিসাব: শুধু ঢাকার আজকের তারিখের (e.date===today) entry, গতকালেরটা ঢুকবে না।
  const todayList=list.filter(e=>e.date===today),todaySum=summarize(todayList);
  // শেষ ৭ দিন আলাদা আলাদা দিন হিসেবে (আজ প্রথমে, তারপর গতকাল...):
  // dashboard এ scroll করে প্রতিদিনের হিসাব দেখা যায়, ৭ দিনের মোট একসাথে নয়।
+ // বাকির card শুধু ওই দিনের বাকি এখনো পাওনা থাকলেই আসবে (frontend এ hide)।
  const last7Days=[];
  for(let i=0;i<7;i++){
   const date=shiftDateStr(today,-i),s=summarize(list.filter(e=>e.date===date));
+  const bakiOutstanding=outstandingOn(date);
   last7Days.push({date,daysAgo:i,sales:s.sales,collected:s.collected,
-   bakiGeche:s.bakiGeche,bakiCollected:s.bakiCollected,
+   bakiGeche:bakiOutstanding,bakiOutstanding,bakiCollected:s.bakiCollected,
    expense:s.expense,profit:s.profit,count:s.count});
  }
  const adjustmentTotal=money((await adjustments.list()).reduce((t,a)=>t+money(a.amount),0));
- const totalDue=money(custs.reduce((t,c)=>t+(c.dueAmount||0),0));
+ const totalDue=money(custs.reduce((t,c)=>t+(c.dueAmount||0),0)+unmatchedDue);
  // Dashboard simple totals: cash in hand is collected money minus paid expenses
  // (plus owner cash adjustments). Baki joma is collection, never new sales.
  const cashInHand=money(allSum.collected-allSum.expensePaid+adjustmentTotal);
@@ -550,10 +583,11 @@ app.get('/api/dashboard',async(req,res)=>{
   // Top box: cash in hand + customer pawna, exactly as shown on dashboard.
   grandTotal:money(cashInHand+totalDue),
   cashInHand,
-  totalDue,dueCount:dueList.length,
+  totalDue,dueCount:dueList.length+unmatchedNames.size,
   totalSales:allSum.sales,
   cashReceived:allSum.collected,
-  bakiGeche:money(list.filter(isRevenue).reduce((t,e)=>t+entryDueOf(e),0)),
+  // Dashboard এ বাকি মানে শুধু এখনো পাওনা; ক্লোজ হয়ে যাওয়া বাকির অঙ্ক নয়।
+  bakiGeche:totalDue,bakiOutstanding:totalDue,
   bakiCollected:money(list.filter(e=>e.isCustomerPayment).reduce((t,e)=>t+paidOf(e),0)),
   totalExpense:allSum.expense,
   totalProfit:allSum.profit,
@@ -562,7 +596,7 @@ app.get('/api/dashboard',async(req,res)=>{
   date:today,
   todaySales:todaySum.sales,
   todayCollected:todaySum.collected,
-  todayBakiGeche:money(todayList.filter(isRevenue).reduce((t,e)=>t+entryDueOf(e),0)),
+  todayBakiGeche:outstandingOn(today),todayBakiOutstanding:outstandingOn(today),
   todayBakiCollected:money(todayList.filter(e=>e.isCustomerPayment).reduce((t,e)=>t+paidOf(e),0)),
   todayExpense:todaySum.expense,
   todayProfit:todaySum.profit,last7Days};
