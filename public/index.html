@@ -463,6 +463,18 @@ select.csel-native{display:none!important}
 .chip.sel{background:var(--brand);border-color:var(--brand);color:#fff}
 .chip.sel small{color:rgba(255,255,255,.85)}
 .chip.total{border-style:dashed}
+.svcchips{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:9px}
+.svcchips .chip{position:relative;text-align:left;padding:13px 34px 13px 14px;border-radius:16px;line-height:1.35;background:var(--surface);box-shadow:0 2px 8px rgba(16,42,67,.05)}
+.svcchips .chip small{display:block;margin-top:2px}
+.svcchips .chip.sel{background:linear-gradient(135deg,var(--brand2),var(--brand));border-color:transparent;color:#fff;box-shadow:0 8px 18px -8px rgba(11,110,93,.65)}
+.svcchips .chip.sel::after{content:'✓';position:absolute;right:10px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.22);font-weight:800}
+.methodchips{display:flex;flex-wrap:wrap;gap:8px}
+.checkline{display:flex;align-items:flex-start;gap:9px;margin-top:9px;padding:11px 12px;border:1.5px solid var(--border);border-radius:14px;background:var(--primary-soft);cursor:pointer;font-weight:700;color:var(--text)}
+.checkline input{width:22px;height:22px;flex:none;accent-color:var(--brand);margin:0}
+.checkline small{display:block;color:var(--muted);font-weight:500;margin-top:1px}
+.custinfo{margin-top:7px;color:var(--muted);font-size:14px}
+.newcust{display:grid;gap:9px;margin-top:9px}
+@media(max-width:520px){.svcchips{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:820px){
  .bottomnav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));border-radius:22px;border:1px solid var(--border);box-shadow:0 14px 36px rgba(16,42,67,.18);padding:8px}
  .bottomnav button.active .ic{background:var(--primary-soft)}
@@ -672,15 +684,15 @@ function render(){
 }
 const statCard=(lbl,val,cls='navy')=>`<div class="card"><div class="lbl">${lbl}</div><div class="val ${cls}">${val}</div></div>`;
 const statusBadge=e=>{const s=e.paymentStatus||'paid';
- return `<span class="badge ${s}">${s==='paid'?'জমা হয়েছে':s==='partial'?'আংশিক':'বাকি'}</span>`};
+ return `<span class="badge ${s}">${e.fullyReceived?'সম্পূর্ণ রিসিভ':s==='paid'?'জমা হয়েছে':s==='partial'?'আংশিক':'বাকি'}</span>`};
 function entryRow(e,actions=true){
  const paid=e.paidAmount!==undefined?e.paidAmount:e.amount;
  return `<tr><td>${entryRange(e)}<br><small style="color:var(--muted)">${esc(e.txnId||'')}</small>${fmtSaved(e)?`<br><small style="color:var(--muted)">সেভ: ${fmtSaved(e)}</small>`:''}</td>
  <td class="${e.type==='income'?'green':'red'}"><b>${e.isCustomerPayment?'বাকি জমা':e.type==='income'?'আয়':'খরচ'}</b></td>
  <td>${esc(e.category)}${e.isTotalEntry?' <span class="badge partial">মোট বিক্রি</span>':''}<br><small>${esc(e.paymentMethod||'নগদ')}</small></td>
  <td>${e.quantity?num(e.quantity)+' × '+bn(e.rate):'—'}</td>
- <td><b>${bn(e.amount)}</b>${paid<e.amount?`<br><small>জমা ${bn(paid)} • বাকি ${bn(e.amount-paid)}</small>`:''}</td>
- <td>${statusBadge(e)}<br><small>${esc([e.customerName,e.note].filter(Boolean).join(' — '))}</small>
+ <td><b>${bn(e.amount)}</b>${e.waivedAmount?`<br><small>হিসাব ${bn(e.grossAmount??e.amount)} • জমা ${bn(paid)} • ছাড় ${bn(e.waivedAmount)}</small>`:paid<e.amount?`<br><small>জমা ${bn(paid)} • বাকি ${bn(e.amount-paid)}</small>`:''}</td>
+ <td>${statusBadge(e)}<br><small>${esc([e.customerName,e.customerPhone,e.note].filter(Boolean).join(' — '))}</small>
  ${e.operator?`<br><small style="color:var(--muted)">${esc(e.operator)}${e.editedCount?' • '+num(e.editedCount)+' বার বদল':''}</small>`:''}</td>
  ${actions?`<td style="white-space:nowrap">
   <button class="btn small ghost" onclick='printReceipt(${JSON.stringify(e).replace(/'/g,"\\'")})' title="রসিদ" aria-label="রসিদ"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg></button>
@@ -698,10 +710,10 @@ function printReceipt(e){
   ${settings.logo?`<img src="${settings.logo}" style="max-height:64px">`:''}
   <h2 style="margin:4px 0">${esc(settings.shopName||'দোকান হিসাব')}</h2>
   <div>${esc(settings.address||'')} ${settings.phone?'• '+esc(settings.phone):''}</div><hr>
-  <p style="text-align:left">রসিদ: ${esc(e.txnId||'')}<br>তারিখ: ${entryRange(e)}${fmtSaved(e)?'<br>সেভের সময়: '+fmtSaved(e):''}<br>গ্রাহক: ${esc(e.customerName||'—')}<br>
+  <p style="text-align:left">রসিদ: ${esc(e.txnId||'')}<br>তারিখ: ${entryRange(e)}${fmtSaved(e)?'<br>সেভের সময়: '+fmtSaved(e):''}<br>গ্রাহক: ${esc(e.customerName||'—')}${e.customerPhone?' • '+esc(e.customerPhone):''}<br>
   সার্ভিস: ${esc(e.category)}<br>${e.quantity?'পরিমাণ: '+num(e.quantity)+' × '+bn(e.rate)+'<br>':''}
   মাধ্যম: ${esc(e.paymentMethod||'নগদ')}${e.note?'<br>নোট: '+esc(e.note):''}</p><hr>
-  <h3>মোট: ${bn(e.amount)} &nbsp; জমা: ${bn(paid)} &nbsp; বাকি: ${bn(e.amount-paid)}</h3>
+  <h3>মোট: ${bn(e.grossAmount??e.amount)} &nbsp; জমা: ${bn(paid)}${e.waivedAmount?' &nbsp; ছাড়: '+bn(e.waivedAmount):''} &nbsp; বাকি: ${bn(e.dueAmount!==undefined?e.dueAmount:e.amount-paid)}</h3>
   <p>ধন্যবাদ! আবার আসবেন </p></div>`);
 }
 async function delEntry(id){
@@ -712,13 +724,20 @@ async function delEntry(id){
  try{await api('/api/entries/'+id,{method:'DELETE',
   body:JSON.stringify({note})});toast('মুছে গেছে');render()}
  catch(e){alert(e.message)}}
-function editEntry(e){editId=e.id;go('add');setTimeout(()=>{
- $('fType').value=e.type;fillCats();$('fCat').value=e.category;
- $('fQty').value=e.quantity||'';$('fRate').value=e.rate||'';$('fAmt').value=e.amount;
- $('fPaid').value=e.paidAmount!==undefined?e.paidAmount:e.amount;
- $('fDate').value=e.date;$('fCust').value=e.customerName||'';$('fNote').value=e.note||'';
+function editEntry(e){editId=e.id;go('add');const wait=setInterval(()=>{
+ if(!$('fCat')||!window._entryCusts)return;clearInterval(wait);
+ $('fType').value=e.type;fillCats();$('fCat').value=e.category;syncSvcChips();
+ $('fQty').value=e.quantity||'';$('fRate').value=e.rate||'';$('fAmt').value=e.grossAmount??e.amount;
+ $('fPaid').value=e.paidAmount!==undefined?e.paidAmount:e.amount;$('fPaid').dataset.touched=1;
+ if($('fFull'))$('fFull').checked=!!e.fullyReceived;
+ $('fDate').value=e.date;$('fNote').value=e.note||'';
+ const known=window._entryCusts.find(c=>c.id===e.customerId||(e.customerName&&c.name===e.customerName));
+ if(known){$('fCustSel').value=known.id}
+ else if(e.customerName){$('fCustSel').value='__new__';$('fCust').value=e.customerName;$('fCustPhone').value=e.customerPhone||''}
+ else $('fCustSel').value='';
+ toggleCustomerFields();
  if($('fFrom'))$('fFrom').value=e.dateFrom||e.date;if($('fTo'))$('fTo').value=e.dateTo||e.date;toggleTotalFields();
- $('fMethod').value=e.paymentMethod||'নগদ';
+ $('fMethod').value=e.paymentMethod||'নগদ';syncMethodChips();
  $('formTitle').textContent='এন্ট্রি ঠিক করো';$('saveBtn').textContent='আপডেট করো';
  $('cancelEdit').classList.remove('hidden');updateDuePreview();
 },60)}
@@ -797,49 +816,81 @@ function fillCats(){
  const cats=$('fType').value==='income'
   ?[...new Set([...(svc.length?svc:meta.incomeCats.filter(c=>c!==TOTAL_CAT)),'অন্যান্য আয়',TOTAL_CAT])]
   :meta.expenseCats;
- $('fCat').innerHTML=cats.map(c=>`<option>${esc(c)}</option>`).join('');renderSvcChips(cats);applyRate();toggleTotalFields();
+ if(!cats.includes($('fCat').value))$('fCat').value=cats[0]||'';
+ renderSvcChips(cats);applyRate();toggleTotalFields();
 }
 function renderSvcChips(cats){
  const box=$('svcChips');if(!box)return;
- if($('fType').value!=='income'){box.innerHTML='';return}
+ const lbl=$('svcLabel');if(lbl)lbl.textContent=$('fType').value==='income'?'সার্ভিস বেছে নাও':'খরচের খাত বেছে নাও';
  box.innerHTML=cats.map(c=>{const p=prices.find(x=>x.service===c);
-  return `<button type="button" class="chip${c===TOTAL_CAT?' total':''}" data-cat="${esc(c)}" onclick="pickSvc(this.dataset.cat)">${esc(c)}${p?' <small>'+bn(p.rate)+'</small>':''}</button>`}).join('');
+  return `<button type="button" class="chip${c===TOTAL_CAT?' total':''}" data-cat="${esc(c)}" onclick="pickSvc(this.dataset.cat)">${esc(c)}${p?'<small>'+bn(p.rate)+' / '+esc(p.unit||'টা')+'</small>':''}</button>`}).join('');
  syncSvcChips();
 }
+function renderMethodChips(){const box=$('methodChips');if(!box)return;
+ box.innerHTML=meta.paymentMethods.map(m=>`<button type="button" class="chip" data-m="${esc(m)}" onclick="pickMethod(this.dataset.m)">${esc(m)}</button>`).join('');syncMethodChips()}
+function syncMethodChips(){const v=$('fMethod')?$('fMethod').value:'';
+ document.querySelectorAll('#methodChips .chip').forEach(ch=>ch.classList.toggle('sel',ch.dataset.m===v))}
+function pickMethod(m){$('fMethod').value=m;syncMethodChips()}
+function toggleCustomerFields(){const sel=$('fCustSel');if(!sel)return;
+ const isNew=sel.value==='__new__';
+ $('newCustBox').classList.toggle('hidden',!isNew);
+ const c=(window._entryCusts||[]).find(x=>x.id===sel.value);
+ $('custInfo').textContent=c?((c.phone?'মোবাইল: '+c.phone:'মোবাইল নম্বর নাই')+(c.dueAmount>0?' • আগের বাকি '+bn(c.dueAmount):' • আগের বাকি নাই')):isNew?'নাম আর মোবাইল দিলে গ্রাহকের তালিকায় সেভ হয়ে থাকবে':'';
+ if(isNew)setTimeout(()=>$('fCust')&&$('fCust').focus(),30);}
+const normBdPhoneClient=v=>{let x=String(v||'').replace(/[\s()\-]/g,'');if(!x)return'';if(x.startsWith('+880'))x='0'+x.slice(4);else if(x.startsWith('880'))x='0'+x.slice(3);return /^01[3-9]\d{8}$/.test(x)?x:null};
 function syncSvcChips(){const v=$('fCat')?$('fCat').value:'';
  document.querySelectorAll('#svcChips .chip').forEach(ch=>ch.classList.toggle('sel',ch.dataset.cat===v))}
-function pickSvc(cat){$('fCat').value=cat;$('fCat').dispatchEvent(new Event('change'));syncSvcChips()}
+function pickSvc(cat){$('fCat').value=cat;applyRate();toggleTotalFields();syncSvcChips()}
 function toggleTotalFields(){syncSvcChips();
  const isTotal=$('fType')&&$('fType').value==='income'&&$('fCat')&&$('fCat').value===TOTAL_CAT;
  document.querySelectorAll('.totalOnly').forEach(el=>el.classList.toggle('hidden',!isTotal));
  document.querySelectorAll('.itemOnly').forEach(el=>el.classList.toggle('hidden',!!isTotal));
+ const showFull=$('fType')&&$('fType').value==='income'&&!isTotal;
+ if($('fullBox'))$('fullBox').classList.toggle('hidden',!showFull);
+ if(!showFull&&$('fFull'))$('fFull').checked=false;
  if(isTotal){const a=$('fAmt').value;if(a)$('fPaid').value=a;}
+ updateDuePreview();
 }
 function applyRate(){const p=prices.find(x=>x.service===$('fCat').value);
  if(p&&$('fType').value==='income'){$('fRate').value=p.rate;calcAmt()}}
 function calcAmt(){const q=Number($('fQty').value),r=Number($('fRate').value);
  if(q>0&&r>0){$('fAmt').value=q*r;if(!$('fPaid').dataset.touched)$('fPaid').value=q*r}updateDuePreview()}
 function updateDuePreview(){const a=Number($('fAmt').value)||0,p=Number($('fPaid').value)||0;
- const el=$('duePreview');if(el)el.textContent=a>0?`বাকি থাকবে: ${bn(Math.max(0,a-p))}`:''}
+ const el=$('duePreview');if(!el)return;
+ const full=$('fFull')&&$('fFull').checked&&$('fType')&&$('fType').value==='income';
+ el.className=full?'green':'red';
+ el.textContent=a>0?(full?(a>p?`ছাড় হবে: ${bn(a-p)} • বাকি থাকবে না, বিক্রি/জমা গোনা হবে ${bn(p)}`:'সম্পূর্ণ টাকা রিসিভ, বাকি থাকবে না')
+  :(a>p?`বাকি থাকবে: ${bn(a-p)}`:'বাকি থাকবে না')):''}
 async function vAdd(){
  prices=await api('/api/prices');
- const custs=await api('/api/customers').catch(()=>[]);
+ const custs=await api('/api/customers').catch(()=>[]);window._entryCusts=custs;
  $('view').innerHTML=`
  <section><h2 id="formTitle">+ নতুন আয় / খরচ</h2>
  <form class="grid" id="entryForm">
-  <div><label>ধরন</label><select id="fType"><option value="income">আয়</option><option value="expense">খরচ</option></select></div>
-  <div><label>সার্ভিস / ক্যাটাগরি</label><select id="fCat"></select></div>
-  <div style="grid-column:1/-1"><div class="svcchips" id="svcChips"></div></div>
+  <div style="grid-column:1/-1"><label>ধরন</label><select id="fType"><option value="income">আয়</option><option value="expense">খরচ</option></select></div>
+  <div style="grid-column:1/-1"><label id="svcLabel">সার্ভিস বেছে নাও</label><input type="hidden" id="fCat">
+   <div class="svcchips" id="svcChips"></div></div>
   <div class="itemOnly"><label>পরিমাণ (কয়টা/পৃষ্ঠা)</label><input id="fQty" type="number" min="0" step="any" placeholder="যেমন ২০"></div>
   <div class="itemOnly"><label>একক দাম (৳)</label><input id="fRate" type="number" min="0" step="any"></div>
   <div class="totalOnly hidden"><label>কোন তারিখ থেকে *</label><input id="fFrom" type="date" value="${today()}"></div>
   <div class="totalOnly hidden"><label>কোন তারিখ পর্যন্ত *</label><input id="fTo" type="date" value="${today()}"></div>
   <div><label>মোট পরিমাণ (৳) *</label><input id="fAmt" type="number" min="0.01" step="any" required></div>
-  <div><label>জমা পাওয়া (৳)</label><input id="fPaid" type="number" min="0" step="any"><small id="duePreview" class="red"></small></div>
-  <div><label>পেমেন্ট মাধ্যম</label><select id="fMethod">${meta.paymentMethods.map(m=>`<option>${m}</option>`).join('')}</select></div>
+  <div><label>জমা পাওয়া (৳)</label><input id="fPaid" type="number" min="0" step="any">
+   <label class="checkline" id="fullBox"><input type="checkbox" id="fFull">
+    <span>সম্পূর্ণ টাকা রিসিভ<small>কম টাকাটা ছাড়, বাকির খাতায় উঠবে না</small></span></label>
+   <small id="duePreview" class="red"></small></div>
+  <div><label>পেমেন্ট মাধ্যম</label><input type="hidden" id="fMethod" value="${esc(meta.paymentMethods[0]||'নগদ')}">
+   <div class="methodchips" id="methodChips"></div></div>
   <div><label>তারিখ</label><input id="fDate" type="date" required value="${today()}"></div>
-  <div class="itemOnly"><label>গ্রাহকের নাম</label><input id="fCust" list="custList" placeholder="বাকি থাকলে নাম দাও">
-   <datalist id="custList">${custs.map(c=>`<option value="${esc(c.name)}">`).join('')}</datalist></div>
+  <div class="itemOnly"><label>গ্রাহক</label><select id="fCustSel">
+    <option value="">গ্রাহক নাই / নাম ছাড়া</option>
+    <option value="__new__">+ নতুন গ্রাহক</option>
+    ${custs.map(c=>`<option value="${esc(c.id)}" data-hint="${esc([c.phone||'',c.dueAmount>0?'বাকি '+bn(c.dueAmount):''].filter(Boolean).join(' • '))}">${esc(c.name)}</option>`).join('')}
+   </select><div class="custinfo" id="custInfo"></div>
+   <div class="newcust hidden" id="newCustBox">
+    <input id="fCust" placeholder="নতুন গ্রাহকের নাম *">
+    <input id="fCustPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="মোবাইল নম্বর (01XXXXXXXXX)">
+   </div></div>
   <div><label>নোট</label><input id="fNote" placeholder="বিবরণ"></div>
   <div><label>হিসাব উঠবে যার নামে</label>
    <input value="${esc(currentUser?currentUser.name:'')}" readonly tabindex="-1"
@@ -847,53 +898,36 @@ async function vAdd(){
   <div style="align-self:end"><button class="btn" id="saveBtn">সেভ করো</button>
    <button class="btn gray hidden" type="button" id="cancelEdit" onclick="editId=null;render()">বাতিল</button></div>
  </form></section>
- <section><h2>সার্ভিস থেকে দ্রুত যোগ</h2><div class="pricegrid">
-  ${prices.filter(p=>p.enabled!==false).map(p=>`<div class="pricecard" onclick="quickAdd('${esc(p.service).replace(/'/g,"\\'")}',${p.rate})">
-   <b>${esc(p.service)}</b><br><span class="green" style="font-size:19px">${bn(p.rate)}</span> / ${esc(p.unit||'টা')}</div>`).join('')}
- </div></section>
  <section><h2>নিয়মিত খরচ</h2><div id="recurringBox">লোড হচ্ছে...</div></section>`;
- $('fType').onchange=fillCats;$('fCat').onchange=()=>{applyRate();toggleTotalFields()};
+ $('fType').onchange=fillCats;$('fFull').onchange=updateDuePreview;$('fCustSel').onchange=toggleCustomerFields;renderMethodChips();toggleCustomerFields();
  $('fQty').oninput=calcAmt;$('fRate').oninput=calcAmt;
  $('fAmt').oninput=()=>{if(!$('fPaid').dataset.touched)$('fPaid').value=$('fAmt').value;updateDuePreview()};
  $('fPaid').oninput=()=>{$('fPaid').dataset.touched=1;updateDuePreview()};
  fillCats();
  $('entryForm').onsubmit=async e=>{e.preventDefault();
   const isTotal=$('fType').value==='income'&&$('fCat').value===TOTAL_CAT;
+  const selCust=isTotal?'':$('fCustSel').value;
+  const known=(window._entryCusts||[]).find(c=>c.id===selCust);
+  const newName=selCust==='__new__'?$('fCust').value.trim():'';
+  const phone=selCust==='__new__'?normBdPhoneClient($('fCustPhone').value):(known?(known.phone||''):'');
+  if(selCust==='__new__'&&!newName)return alert('নতুন গ্রাহকের নাম দাও');
+  if(phone===null)return alert('মোবাইল নম্বর ঠিক নাই, 01 দিয়ে ১১ ডিজিটের নম্বর দাও');
+  const dueNow=Number($('fAmt').value||0)-Number($('fPaid').value||0);
+  if(!isTotal&&$('fType').value==='income'&&!$('fFull').checked&&dueNow>0&&!known&&!newName)
+   return alert('বাকি থাকলে গ্রাহক বেছে নাও, অথবা নতুন গ্রাহকের নাম দাও');
   const body={type:$('fType').value,category:$('fCat').value,amount:$('fAmt').value,
-   paidAmount:isTotal?$('fAmt').value:$('fPaid').value,quantity:isTotal?'':$('fQty').value,rate:isTotal?'':$('fRate').value,
+   paidAmount:isTotal?$('fAmt').value:$('fPaid').value,fullyReceived:!isTotal&&$('fType').value==='income'&&$('fFull').checked,
+   quantity:isTotal?'':$('fQty').value,rate:isTotal?'':$('fRate').value,
    date:isTotal?$('fTo').value:$('fDate').value,isTotalEntry:isTotal,
    dateFrom:isTotal?$('fFrom').value:'',dateTo:isTotal?$('fTo').value:'',
-   customerName:isTotal?'':$('fCust').value,note:$('fNote').value,paymentMethod:$('fMethod').value};
+   customerId:known?known.id:'',customerName:isTotal?'':(known?known.name:newName),customerPhone:isTotal?'':phone,
+   note:$('fNote').value,paymentMethod:$('fMethod').value};
   try{
    if(editId){await api('/api/entries/'+editId,{method:'PUT',body:JSON.stringify(body)});toast('আপডেট হয়েছে');editId=null;go('income')}
    else{const r=await api('/api/entries',{method:'POST',body:JSON.stringify(body)});
     toast('সেভ হয়েছে '+r.txnId+(fmtSaved(r)?' • '+fmtSaved(r):''));render()}
   }catch(err){alert(err.message)}};
  loadRecurring();
-}
-function quickAdd(cat,rate){$('fType').value='income';fillCats();$('fCat').value=cat;
- $('fRate').value=rate;$('fQty').value=1;delete $('fPaid').dataset.touched;calcAmt();$('fQty').focus();$('fQty').select()}
-async function loadRecurring(){
- const list=await api('/api/recurring');
- const expCats=[...new Set([...meta.expenseCats,...list.map(r=>r.category).filter(Boolean)])];
- $('recurringBox').innerHTML=`
- <form class="grid" id="recForm">
-  <div><label>খরচের খাত</label><select id="rCat">${expCats.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div>
-  <div><label>বিবরণ</label><input id="rDesc" placeholder="যেমন দোকান ভাড়া"></div>
-  <div><label>পরিমাণ (৳)</label><input id="rAmt" type="number" min="1" step="any" required></div>
-  <div><label>মাসের কোন তারিখে</label><input id="rDay" type="number" min="1" max="28" value="1"></div>
-  <div style="align-self:end"><button class="btn">+ নিয়মিত খরচ যোগ</button></div>
- </form>
- <div style="margin-top:10px"><button class="btn greenb" onclick="genRecurring()">▶️ এই মাসের নিয়মিত খরচ তৈরি করো</button>
- <small style="color:var(--muted)"> একই মাসে দুইবার তৈরি হবে না</small></div>
- ${list.length?`<div class="tblwrap"><table><thead><tr><th>খাত</th><th>বিবরণ</th><th>পরিমাণ</th><th>তারিখ</th><th>শেষ তৈরি</th><th></th></tr></thead>
- <tbody>${list.map(r=>`<tr><td>${esc(r.category)}</td><td>${esc(r.description||'')}</td><td><b>${bn(r.amount)}</b></td>
- <td>${num(r.dayOfMonth)} তারিখ</td><td>${esc(r.lastGenerated||'—')}</td>
- <td><button class="btn small red" onclick="delRecurring('${r.id}')" aria-label="মুছো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></td></tr>`).join('')}</tbody></table></div>`
- :'<div class="empty">নিয়মিত খরচ নাই, ভাড়া/বিদ্যুৎ/ইন্টারনেট যোগ করো</div>'}`;
- $('recForm').onsubmit=async e=>{e.preventDefault();
-  await api('/api/recurring',{method:'POST',body:JSON.stringify({category:$('rCat').value,description:$('rDesc').value,amount:$('rAmt').value,dayOfMonth:$('rDay').value})});
-  toast('যোগ হয়েছে');loadRecurring()};
 }
 async function genRecurring(){const r=await api('/api/recurring/generate',{method:'POST',body:'{}'});
  toast(r.created?`${num(r.created)}টা খরচ তৈরি হয়েছে`:'এই মাসে আগেই তৈরি করা আছে');loadRecurring()}
@@ -941,7 +975,7 @@ async function vCustomers(dueOnly=false){
  $('view').innerHTML=`<section><h2>${dueOnly?'বাকির খাতা':'কাস্টমার'}</h2>
  <form class="grid" id="custForm">
   <div><label>নাম *</label><input id="cName" required></div>
-  <div><label>মোবাইল</label><input id="cPhone" placeholder="01XXXXXXXXX"></div>
+  <div><label>মোবাইল</label><input id="cPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX"></div>
   <div><label>ঠিকানা</label><input id="cAddr"></div>
   <div><label>শুরুর বাকি (৳)</label><input id="cDue" type="number" min="0" step="any" value="0"></div>
   <div><label>নোট</label><input id="cNote"></div>
@@ -950,7 +984,8 @@ async function vCustomers(dueOnly=false){
  <div style="margin-top:12px"><input id="cq" placeholder="গ্রাহক খুঁজো..." oninput="loadCustomers(${dueOnly})"></div>
  <div id="custBox" style="margin-top:10px"></div></section>`;
  $('custForm').onsubmit=async e=>{e.preventDefault();
-  await api('/api/customers',{method:'POST',body:JSON.stringify({name:$('cName').value,phone:$('cPhone').value,
+  const ph=normBdPhoneClient($('cPhone').value);if(ph===null)return alert('মোবাইল নম্বর ঠিক নাই, 01 দিয়ে ১১ ডিজিটের নম্বর দাও');
+  await api('/api/customers',{method:'POST',body:JSON.stringify({name:$('cName').value,phone:ph,
    address:$('cAddr').value,dueAmount:$('cDue').value,note:$('cNote').value})});
   toast('গ্রাহক যোগ হয়েছে');render()};
  loadCustomers(dueOnly);
@@ -1661,7 +1696,7 @@ function labelTables(){document.querySelectorAll('#view table,#modalBox table').
     const b=document.createElement('button');b.type='button';
     b.className='picker-opt'+(o.value===sel.value?' sel':'');
     let hint='';
-    if(sel.id==='fCat'&&typeof prices!=='undefined'){const p=prices.find(x=>x.service===o.value);if(p)hint=bn(p.rate)+' / '+(p.unit||'টা');}
+    hint=o.dataset.hint||'';
     const av=sel.id==='loginUser'?'<span class="avatar">'+esc(o.textContent.trim().charAt(0).toUpperCase())+'</span>':'';
     b.innerHTML=av+'<span class="opt-main"></span>'+(hint?'<small></small>':'')+'<span class="tick">✓</span>';
     b.querySelector('.opt-main').textContent=o.textContent;

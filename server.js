@@ -33,6 +33,7 @@ const todayStr=()=>new Date().toISOString().slice(0,10);
 const money=n=>Math.round((Number(n)||0)*100)/100;
 const str=(v,max=200)=>String(v??'').trim().slice(0,max);
 const validDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'')&&!isNaN(Date.parse(d));
+const normBdPhone=v=>{let x=str(v,24).replace(/[\s()\-]/g,'');if(!x)return'';if(x.startsWith('+880'))x='0'+x.slice(4);else if(x.startsWith('880'))x='0'+x.slice(3);return /^01[3-9]\d{8}$/.test(x)?x:null;};
 let txnSeq=0;
 const txnId=()=>'DH-'+todayStr().replace(/-/g,'')+'-'+(++txnSeq).toString().padStart(4,'0')+'-'+crypto.randomBytes(2).toString('hex').toUpperCase();
 
@@ -43,7 +44,7 @@ async function initDb(){
    const mongoose=require('mongoose');
    await mongoose.connect(uri,{serverSelectionTimeoutMS:8000});
    const S=mongoose.Schema,Mixed=S.Types.Mixed;
-   models.Entry=mongoose.model('Entry',new S({type:{type:String,enum:['income','expense'],required:true},category:String,amount:{type:Number,required:true},paidAmount:Number,dueAmount:Number,paymentStatus:String,quantity:Number,rate:Number,costAmount:Number,note:String,customerName:String,customerId:String,paymentMethod:String,date:{type:String,required:true},txnId:String,operator:String,editedCount:Number,lastEditedBy:String,lastEditedAt:Date,discountAmount:Number,listAmount:Number,serviceId:String,recurringId:String,isCustomerPayment:Boolean,isTotalEntry:Boolean,dateFrom:String,dateTo:String,savedAt:Date,deletedAt:Date,createdAt:{type:Date,default:Date.now},updatedAt:Date},{strict:false}));
+   models.Entry=mongoose.model('Entry',new S({type:{type:String,enum:['income','expense'],required:true},category:String,amount:{type:Number,required:true},paidAmount:Number,dueAmount:Number,paymentStatus:String,quantity:Number,rate:Number,costAmount:Number,note:String,customerName:String,customerId:String,customerPhone:String,fullyReceived:Boolean,grossAmount:Number,waivedAmount:Number,paymentMethod:String,date:{type:String,required:true},txnId:String,operator:String,editedCount:Number,lastEditedBy:String,lastEditedAt:Date,discountAmount:Number,listAmount:Number,serviceId:String,recurringId:String,isCustomerPayment:Boolean,isTotalEntry:Boolean,dateFrom:String,dateTo:String,savedAt:Date,deletedAt:Date,createdAt:{type:Date,default:Date.now},updatedAt:Date},{strict:false}));
    models.Customer=mongoose.model('Customer',new S({name:{type:String,required:true},phone:String,address:String,dueAmount:{type:Number,default:0},note:String,lastDueDate:String,payments:[Mixed],createdAt:{type:Date,default:Date.now}},{strict:false}));
    models.Price=mongoose.model('Price',new S({service:String,unit:String,rate:Number,cost:Number,category:String,enabled:{type:Boolean,default:true}},{strict:false}));
    models.Closing=mongoose.model('Closing',new S({date:String,openingCash:Number,incomeCash:Number,expenseCash:Number,expectedCash:Number,closingCash:Number,difference:Number,note:String,createdAt:{type:Date,default:Date.now}},{strict:false}));
@@ -77,7 +78,7 @@ const entries=coll('entries','Entry'),customers=coll('customers','Customer'),pri
  closings=coll('closings','Closing'),stock=coll('stock','Stock'),history=coll('history','History'),
  recurring=coll('recurring','Recurring'),adjustments=coll('adjustments','Adjustment'),users=coll('users','User'),
  snapshots=coll('snapshots','Snapshot');
-const snap=e=>e?{type:e.type,category:e.category,amount:e.amount,paidAmount:e.paidAmount,dueAmount:e.dueAmount,date:e.date,customerName:e.customerName||'',paymentMethod:e.paymentMethod||'',note:e.note||'',operator:e.operator||'',txnId:e.txnId||'',isTotalEntry:!!e.isTotalEntry,dateFrom:e.dateFrom||'',dateTo:e.dateTo||'',savedAt:e.savedAt||e.createdAt||null,deletedAt:e.deletedAt||null}:null;
+const snap=e=>e?{type:e.type,category:e.category,amount:e.amount,paidAmount:e.paidAmount,dueAmount:e.dueAmount,date:e.date,customerName:e.customerName||'',customerId:e.customerId||'',customerPhone:e.customerPhone||'',fullyReceived:!!e.fullyReceived,grossAmount:e.grossAmount,discountAmount:e.discountAmount,waivedAmount:e.waivedAmount,paymentMethod:e.paymentMethod||'',note:e.note||'',operator:e.operator||'',txnId:e.txnId||'',isTotalEntry:!!e.isTotalEntry,dateFrom:e.dateFrom||'',dateTo:e.dateTo||'',savedAt:e.savedAt||e.createdAt||null,deletedAt:e.deletedAt||null}:null;
 async function logHistory(action,entity,entityId,detail,extra={}){try{await history.add({action,entity,entityId:String(entityId||''),detail:detail||'',operator:str(extra.operator,60),before:extra.before||null,after:extra.after||null,at:new Date()});}catch{}}
 async function getSetting(key,def){if(usingMongo){const d=await models.Setting.findOne({key});return d?d.value:def;}return key in mem.settings?mem.settings[key]:def;}
 async function setSetting(key,value){if(usingMongo)await models.Setting.findOneAndUpdate({key},{key,value},{upsert:true});else mem.settings[key]=value;return value;}
@@ -273,17 +274,26 @@ function validateEntry(b){
  if(!validDate(date))return{error:'তারিখ ঠিক নাই'};
  let paid=isTotal?amount:(b.paidAmount===undefined||b.paidAmount==='' ? amount : money(b.paidAmount));
  if(paid<0||paid>amount)return{error:'জমা মোটের বেশি হতে পারবে না'};
+ const fullyReceived=!isTotal&&b.type==='income'&&(b.fullyReceived===true||b.fullyReceived==='true'||b.fullyReceived==='on');
+ const grossAmount=amount, waivedAmount=fullyReceived?money(amount-paid):0;
+ const effAmount=fullyReceived?paid:amount; // tick: sales/cash count only received, rest is discount, never baki
+ const customerName=isTotal?'':str(b.customerName,80), customerId=isTotal?'':str(b.customerId,80);
+ const customerPhone=isTotal?'':normBdPhone(b.customerPhone);
+ if(customerPhone===null)return{error:'মোবাইল নম্বর ঠিক নাই, 01 দিয়ে ১১ ডিজিটের নম্বর দাও'};
+ if(!isTotal&&b.type==='income'&&!fullyReceived&&money(amount-paid)>0&&!customerName&&!customerId)
+  return{error:'বাকি থাকলে গ্রাহক বেছে নাও, অথবা নতুন গ্রাহকের নাম দাও'};
  const method=METHODS.includes(b.paymentMethod)?b.paymentMethod:'নগদ';
- return{value:{type:isTotal?'income':b.type,category:isTotal?TOTAL_ENTRY_CAT:(str(b.category,80)||'অন্যান্য'),amount,paidAmount:paid,
-  dueAmount:money(amount-paid),paymentStatus:paid>=amount?'paid':paid>0?'partial':'due',
+ return{value:{type:isTotal?'income':b.type,category:isTotal?TOTAL_ENTRY_CAT:(str(b.category,80)||'অন্যান্য'),amount:effAmount,paidAmount:paid,
+  grossAmount,waivedAmount:waivedAmount||undefined,fullyReceived,
+  dueAmount:fullyReceived?0:money(amount-paid),paymentStatus:fullyReceived||paid>=amount?'paid':paid>0?'partial':'due',
   quantity:qty||undefined,rate:rate||undefined,costAmount:isTotal?undefined:(money(b.costAmount)||undefined),
-  note:str(b.note),customerName:isTotal?'':str(b.customerName,80),customerId:isTotal?'':str(b.customerId,80),
+  note:str(b.note),customerName,customerId,customerPhone,
   serviceId:isTotal?'':str(b.serviceId,80),paymentMethod:method,date,operator:'',
   isTotalEntry:isTotal,dateFrom:dateFrom||undefined,dateTo:dateTo||undefined}};
 }
 async function discountCheck(req,res,v){
- const list=money((v.quantity||0)*(v.rate||0));
- const discount=list>v.amount?money(list-v.amount):0;
+ const list=money(Math.max((v.quantity||0)*(v.rate||0),v.fullyReceived?(v.grossAmount||0):0));
+ const discount=list>v.amount?money(list-v.amount):money(v.waivedAmount||0);
  const pct=list>0?discount/list*100:0;
  const c=await getControls();
  if(v.type==='income'&&pct>c.maxDiscountPct&&!isAdminReq(req)){
@@ -291,32 +301,44 @@ async function discountCheck(req,res,v){
   return null;}
  return{listAmount:list||undefined,discountAmount:discount||undefined};
 }
+async function resolveEntryCustomer(v){
+ if(v.isTotalEntry||(!v.customerId&&!v.customerName))return{customer:null};
+ const custs=await customers.list();let c=null;
+ if(v.customerId){c=custs.find(x=>x.id===v.customerId);if(!c)return{error:'বেছে নেওয়া গ্রাহক পাওয়া যায় নাই, আবার বেছে নাও'};}
+ if(!c&&v.customerPhone)c=custs.find(x=>normBdPhone(x.phone)===v.customerPhone);
+ if(!c&&v.customerName)c=custs.find(x=>x.name===v.customerName&&(!v.customerPhone||!x.phone||normBdPhone(x.phone)===v.customerPhone));
+ if(!c)c=await customers.add({name:v.customerName,phone:v.customerPhone||'',address:'',dueAmount:0,note:'',payments:[],lastDueDate:v.dueAmount>0?v.date:''});
+ else if(v.customerPhone&&normBdPhone(c.phone)!==v.customerPhone)c=await customers.update(c.id,{phone:v.customerPhone});
+ v.customerId=c.id;v.customerName=c.name;v.customerPhone=normBdPhone(c.phone)||v.customerPhone||'';
+ return{customer:c};}
+async function adjustCustomerDue(entry,sign){
+ if(!entry||entry.isCustomerPayment||entry.type!=='income'||!(entry.dueAmount>0))return;
+ let c=entry.customerId?await customers.get(entry.customerId):null;
+ if(!c&&entry.customerName)c=(await customers.list()).find(x=>x.name===entry.customerName);
+ if(c)await customers.update(c.id,{dueAmount:money(Math.max(0,(c.dueAmount||0)+sign*entry.dueAmount)),lastDueDate:sign>0?entry.date:(c.lastDueDate||entry.date)});}
 app.post('/api/entries',async(req,res)=>{
  const v=validateEntry(req.body);if(v.error)return res.status(400).json({error:v.error});
  const dc=await discountCheck(req,res,v.value);if(!dc)return;
+ const rc=await resolveEntryCustomer(v.value);if(rc.error)return res.status(400).json({error:rc.error});
  v.value.operator=operatorOf(req);
  const savedAt=new Date();const e=await entries.add({...v.value,...dc,txnId:txnId(),editedCount:0,savedAt,createdAt:savedAt});
- // income with due + named customer: add to baki khata
- if(e.type==='income'&&e.dueAmount>0&&e.customerName){
-  const custs=await customers.list();
-  let c=e.customerId?custs.find(x=>x.id===e.customerId):custs.find(x=>x.name===e.customerName);
-  if(!c)c=await customers.add({name:e.customerName,phone:str(req.body.customerPhone,20),address:'',dueAmount:0,note:'',payments:[],lastDueDate:e.date});
-  await customers.update(c.id,{dueAmount:money((c.dueAmount||0)+e.dueAmount),lastDueDate:e.date});
-  await entries.update(e.id,{customerId:c.id});e.customerId=c.id;
- }
- await logHistory(e.isTotalEntry?'মোট বিক্রি যোগ':'যোগ','entry',e.id,`${e.txnId} ${e.isTotalEntry?'[মোট বিক্রি '+e.dateFrom+' থেকে '+e.dateTo+'] ':''}${e.category} ৳${e.amount} জমা ৳${e.paidAmount}`,{operator:e.operator,after:snap(e)});
+ await adjustCustomerDue(e,1); // tick/full-received has due 0, so nothing enters baki khata
+ await logHistory(e.isTotalEntry?'মোট বিক্রি যোগ':'যোগ','entry',e.id,`${e.txnId} ${e.isTotalEntry?'[মোট বিক্রি '+e.dateFrom+' থেকে '+e.dateTo+'] ':''}${e.category} হিসাব ৳${e.grossAmount??e.amount} জমা/বিক্রি ৳${e.amount}${e.waivedAmount?' ছাড় ৳'+e.waivedAmount+' (সম্পূর্ণ রিসিভ, বাকি নাই)':e.dueAmount?' বাকি ৳'+e.dueAmount:''}${e.customerName?' গ্রাহক '+e.customerName+(e.customerPhone?' '+e.customerPhone:''):''}`,{operator:e.operator,after:snap(e)});
  res.status(201).json(e);
 });
 app.put('/api/entries/:id',async(req,res)=>{
  if(!await guardLock(req,res,'edit'))return;
  const old=await entries.get(req.params.id);
  if(!old||old.deletedAt)return res.status(404).json({error:'pawa jay ni'});
- const v=validateEntry({...old,...req.body});if(v.error)return res.status(400).json({error:v.error});
+ const v=validateEntry({...old,...req.body,amount:req.body.amount!==undefined?req.body.amount:(old.grossAmount??old.amount)});if(v.error)return res.status(400).json({error:v.error});
  const dc=await discountCheck(req,res,v.value);if(!dc)return;
+ const rc=await resolveEntryCustomer(v.value);if(rc.error)return res.status(400).json({error:rc.error});
  const editor=operatorOf(req);
+ await adjustCustomerDue(old,-1);
  const u=await entries.update(req.params.id,{...v.value,...dc,operator:old.operator||editor,
   editedCount:(old.editedCount||0)+1,lastEditedBy:editor,lastEditedAt:new Date(),updatedAt:new Date()});
- await logHistory('ঠিক','entry',u.id,`${old.category} ৳${old.amount} → ${u.category} ৳${u.amount}`,
+ await adjustCustomerDue(u,1);
+ await logHistory('ঠিক','entry',u.id,`${old.category} ৳${old.amount} → ${u.category} ৳${u.amount}${u.waivedAmount?' ছাড় ৳'+u.waivedAmount+' (সম্পূর্ণ রিসিভ, বাকি নাই)':u.dueAmount?' বাকি ৳'+u.dueAmount:''}`, 
   {operator:editor,before:snap(old),after:snap(u)});
  res.json(u);
 });
@@ -327,6 +349,7 @@ app.delete('/api/entries/:id',async(req,res)=>{ // soft delete
  const c=await getControls(),note=str((req.body&&req.body.note)||req.query.note||'');
  if(c.requireDeleteNote&&!note&&!isAdminReq(req))
   return res.status(400).json({error:'মোছার কারণ লিখতে হবে (অ্যাডমিন নিয়ম)'});
+ await adjustCustomerDue(old,-1);
  await entries.update(req.params.id,{deletedAt:new Date(),deletedBy:operatorOf(req),deleteNote:note});
  await logHistory('মোছা (soft)','entry',req.params.id,
   `${old.txnId||''} ${old.category} ৳${old.amount}${note?' — কারণ: '+note:''}`,
@@ -558,9 +581,9 @@ app.get('/api/search',async(req,res)=>{
 app.get('/api/export.csv',async(req,res)=>{
  const list=(await liveEntries()).filter(e=>inRange(e,req.query.from,req.query.to));
  const esc=v=>`"${String(v??'').replace(/"/g,'""')}"`;
- const rows=[['Txn ID','তারিখ','সেভের সময় (ঢাকা)','ধরন','ক্যাটাগরি','মোট বিক্রি কিনা','তারিখ থেকে','তারিখ পর্যন্ত','পরিমাণ','রেট','মোট বিক্রি (৳)','জমা (৳)','বাকি (৳)','পেমেন্ট মাধ্যম','গ্রাহক','অপারেটর','নোট'],
+ const rows=[['Txn ID','তারিখ','সেভের সময় (ঢাকা)','ধরন','ক্যাটাগরি','মোট বিক্রি কিনা','তারিখ থেকে','তারিখ পর্যন্ত','পরিমাণ','রেট','হিসাবের মোট (৳)','বিক্রি/জমা (৳)','জমা (৳)','ছাড় (৳)','বাকি (৳)','পেমেন্ট মাধ্যম','গ্রাহক','গ্রাহকের মোবাইল','অপারেটর','নোট'],
   ...list.map(e=>[e.txnId||'',e.date,(e.savedAt||e.createdAt)?new Date(e.savedAt||e.createdAt).toLocaleString('en-GB',{timeZone:'Asia/Dhaka'}):'',e.isCustomerPayment?'বাকি জমা':e.type==='income'?'আয়':'খরচ',e.category,
-   e.isTotalEntry?'হ্যাঁ':'',e.dateFrom||'',e.dateTo||'',e.quantity||'',e.rate||'',e.amount,paidOf(e),money(money(e.amount)-paidOf(e)),e.paymentMethod||'নগদ',e.customerName||'',e.operator||'',e.note||''])];
+   e.isTotalEntry?'হ্যাঁ':'',e.dateFrom||'',e.dateTo||'',e.quantity||'',e.rate||'',e.grossAmount??e.amount,e.amount,paidOf(e),e.discountAmount||e.waivedAmount||0,e.dueAmount!==undefined?e.dueAmount:money(money(e.amount)-paidOf(e)),e.paymentMethod||'নগদ',e.customerName||'',e.customerPhone||'',e.operator||'',e.note||''])];
  res.setHeader('Content-Type','text/csv; charset=utf-8');
  res.setHeader('Content-Disposition','attachment; filename="dokan-hishab.csv"');
  res.send('\uFEFF'+rows.map(r=>r.map(esc).join(',')).join('\n'));
@@ -1017,15 +1040,18 @@ app.get('/api/customers',async(req,res)=>{
 });
 app.post('/api/customers',async(req,res)=>{
  if(!str(req.body.name))return res.status(400).json({error:'name lagbe'});
- res.status(201).json(await customers.add({name:str(req.body.name,80),phone:str(req.body.phone,20),
+ const phone=normBdPhone(req.body.phone);if(phone===null)return res.status(400).json({error:'মোবাইল নম্বর ঠিক নাই, 01 দিয়ে ১১ ডিজিটের নম্বর দাও'});
+ res.status(201).json(await customers.add({name:str(req.body.name,80),phone,
   address:str(req.body.address),dueAmount:money(req.body.dueAmount),note:str(req.body.note),
   payments:[],lastDueDate:money(req.body.dueAmount)>0?todayStr():''}));
 });
 app.put('/api/customers/:id',async(req,res)=>{
  if(!await guardLock(req,res,'edit'))return;
  const old=await customers.get(req.params.id);if(!old)return res.status(404).json({error:'pawa jay ni'});
+ const phone=req.body.phone!==undefined?normBdPhone(req.body.phone):old.phone;
+ if(phone===null)return res.status(400).json({error:'মোবাইল নম্বর ঠিক নাই, 01 দিয়ে ১১ ডিজিটের নম্বর দাও'});
  const u=await customers.update(req.params.id,{name:str(req.body.name,80)||old.name,
-  phone:req.body.phone!==undefined?str(req.body.phone,20):old.phone,
+  phone,
   address:req.body.address!==undefined?str(req.body.address):old.address||'',
   dueAmount:req.body.dueAmount!==undefined?money(req.body.dueAmount):old.dueAmount,
   note:req.body.note!==undefined?str(req.body.note):old.note});
@@ -1259,7 +1285,7 @@ async function gormilList(from,to){
    if(h<controls.shopOpenHour||h>=controls.shopCloseHour)
     push('outside-hours','medium','দোকানের সময়ের বাইরে এন্ট্রি',
      `${e.category} ৳${e.amount}, তোলা হয়েছে রাত/ভোর ${h}টার দিকে (ঢাকা সময়)`,e);}
-  const list=money(e.listAmount||((e.quantity||0)*(e.rate||0)));
+  const list=money(Math.max(e.listAmount||0,(e.quantity||0)*(e.rate||0),e.fullyReceived?(e.grossAmount||0):0));
   if(e.type==='income'&&list>e.amount){
    const pct=Math.round((list-e.amount)/list*100);
    if(pct>controls.maxDiscountPct)push('discount','high','বেশি ছাড়',
