@@ -50,6 +50,7 @@ form.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
 input,select,textarea{width:100%;padding:11px 13px;border:1px solid var(--border);border-radius:11px;font-size:15px;font-family:inherit;background:var(--bg);color:var(--text);transition:border-color .15s,box-shadow .15s}
 body.dark input,body.dark select,body.dark textarea{background:var(--bg)}
 input:focus,select:focus,textarea:focus{outline:none;border-color:#93A5D8;box-shadow:0 0 0 3px rgba(23,37,84,.09);background:var(--surface)}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:.42;font-weight:400}
 label{font-size:12.5px;font-weight:500;color:var(--muted);display:block;margin-bottom:5px}
 /* buttons: one primary, rest quiet */
 .btn{background:var(--primary);color:#fff;border:1px solid var(--primary);padding:10px 18px;border-radius:11px;font-size:15px;font-weight:500;cursor:pointer;font-family:inherit;transition:opacity .15s,background .15s}
@@ -418,7 +419,6 @@ select,select.csel-native{display:none!important} /* native dropdown কখন�
 .chip.total{border-style:dashed}
 .svcchips{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:9px}
 .svcchips .chip{position:relative;text-align:left;padding:13px 34px 13px 14px;border-radius:16px;line-height:1.35;background:var(--surface);box-shadow:0 2px 8px rgba(16,42,67,.05)}
-.svcchips .chip small{display:block;margin-top:2px}
 .svcchips .chip.sel{background:linear-gradient(135deg,var(--brand2),var(--brand));border-color:transparent;color:#fff;box-shadow:0 8px 18px -8px rgba(11,110,93,.65)}
 .svcchips .chip.sel::after{content:'✓';position:absolute;right:10px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.22);font-weight:800}
 .methodchips{display:flex;flex-wrap:wrap;gap:8px}
@@ -1013,7 +1013,6 @@ body.dark .dash-item.cashleft{background:linear-gradient(145deg,rgba(11,138,95,.
 .entry-section label{margin-bottom:6px}
 .entry-section .svcchips{gap:8px}
 .entry-section .svcchips .chip{min-height:54px;padding:10px 32px 10px 13px;font-size:15.5px!important;line-height:1.3}
-.entry-section .svcchips .chip small{font-size:12.5px;margin-top:1px}
 .entry-section .methodchips .chip{min-height:48px}
 .entry-section .due-preview{padding:11px 13px;font-size:16px;line-height:1.55}
 @media(max-width:640px){
@@ -1739,8 +1738,8 @@ function fillCats(extra){
 function renderSvcChips(cats){
  const box=$('svcChips');if(!box)return;
  const lbl=$('svcLabel');if(lbl)lbl.textContent=$('fType').value==='income'?'সার্ভিস':'খরচের ধরন';
- box.innerHTML=cats.map(c=>{const p=prices.find(x=>x.service===c);
-  return `<button type="button" class="chip${c===TOTAL_CAT?' total':''}" data-cat="${esc(c)}" onclick="pickSvc(this.dataset.cat)">${esc(c)}${p?'<small>'+bn(p.rate)+' / '+esc(p.unit||'টা')+'</small>':''}</button>`}).join('');
+ box.innerHTML=cats.map(c=>
+  `<button type="button" class="chip${c===TOTAL_CAT?' total':''}" data-cat="${esc(c)}" onclick="pickSvc(this.dataset.cat)">${esc(c)}</button>`).join('');
  syncSvcChips();
 }
 function renderMethodChips(){const box=$('methodChips');if(!box)return;
