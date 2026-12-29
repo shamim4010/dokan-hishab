@@ -6,6 +6,7 @@ app.use(cors());app.use(express.json({limit:'5mb'}));
 app.use(express.static(path.join(__dirname,'public')));
 const INCOME_CATS=['ফটোকপি','প্রিন্ট (সাদা-কালো)','প্রিন্ট (কালার)','ছবি / পাসপোর্ট সাইজ','ছবি এডিটিং','চাকরির আবেদন','অনলাইন ফর্ম','ল্যামিনেশন','স্ক্যানিং','স্পাইরাল বাইন্ডিং','কম্পিউটার সার্ভিস','অন্যান্য আয়'];
 const EXPENSE_CATS=['কাগজ','কালি / টোনার','বিদ্যুৎ বিল','দোকান ভাড়া','ইন্টারনেট','রক্ষণাবেক্ষণ','কর্মচারী বেতন','যন্ত্রপাতি কেনা','যাতায়াত','অন্যান্য খরচ'];
+const TOTAL_ENTRY_CAT='মোট বিক্রি (একসাথে)';
 const METHODS=['নগদ','bKash','Nagad','ব্যাংক','অন্যান্য'];
 const DEFAULT_PRICES=[
  {service:'ফটোকপি',unit:'পৃষ্ঠা',rate:2,cost:1,category:'প্রিন্ট',enabled:true},
@@ -42,7 +43,7 @@ async function initDb(){
    const mongoose=require('mongoose');
    await mongoose.connect(uri,{serverSelectionTimeoutMS:8000});
    const S=mongoose.Schema,Mixed=S.Types.Mixed;
-   models.Entry=mongoose.model('Entry',new S({type:{type:String,enum:['income','expense'],required:true},category:String,amount:{type:Number,required:true},paidAmount:Number,dueAmount:Number,paymentStatus:String,quantity:Number,rate:Number,costAmount:Number,note:String,customerName:String,customerId:String,paymentMethod:String,date:{type:String,required:true},txnId:String,operator:String,editedCount:Number,lastEditedBy:String,lastEditedAt:Date,discountAmount:Number,listAmount:Number,serviceId:String,recurringId:String,isCustomerPayment:Boolean,deletedAt:Date,createdAt:{type:Date,default:Date.now},updatedAt:Date},{strict:false}));
+   models.Entry=mongoose.model('Entry',new S({type:{type:String,enum:['income','expense'],required:true},category:String,amount:{type:Number,required:true},paidAmount:Number,dueAmount:Number,paymentStatus:String,quantity:Number,rate:Number,costAmount:Number,note:String,customerName:String,customerId:String,paymentMethod:String,date:{type:String,required:true},txnId:String,operator:String,editedCount:Number,lastEditedBy:String,lastEditedAt:Date,discountAmount:Number,listAmount:Number,serviceId:String,recurringId:String,isCustomerPayment:Boolean,isTotalEntry:Boolean,dateFrom:String,dateTo:String,savedAt:Date,deletedAt:Date,createdAt:{type:Date,default:Date.now},updatedAt:Date},{strict:false}));
    models.Customer=mongoose.model('Customer',new S({name:{type:String,required:true},phone:String,address:String,dueAmount:{type:Number,default:0},note:String,lastDueDate:String,payments:[Mixed],createdAt:{type:Date,default:Date.now}},{strict:false}));
    models.Price=mongoose.model('Price',new S({service:String,unit:String,rate:Number,cost:Number,category:String,enabled:{type:Boolean,default:true}},{strict:false}));
    models.Closing=mongoose.model('Closing',new S({date:String,openingCash:Number,incomeCash:Number,expenseCash:Number,expectedCash:Number,closingCash:Number,difference:Number,note:String,createdAt:{type:Date,default:Date.now}},{strict:false}));
@@ -66,7 +67,7 @@ async function initDb(){
 const norm=d=>{const o=d.toObject?d.toObject():{...d};o.id=String(o._id||o.id);delete o._id;delete o.__v;return o;};
 function coll(name,modelName){return{
  async list(sort){if(usingMongo)return(await models[modelName].find().sort(sort||{createdAt:-1})).map(norm);return[...mem[name]];},
- async add(obj){if(usingMongo)return norm(await models[modelName].create(obj));const n={...obj,id:uid(),createdAt:new Date()};mem[name].push(n);return n;},
+ async add(obj){const now=new Date();const withTime=name==='entries'?{...obj,savedAt:obj.savedAt||now,createdAt:obj.createdAt||now}:obj;if(usingMongo)return norm(await models[modelName].create(withTime));const n={...withTime,id:uid(),createdAt:withTime.createdAt||now};mem[name].push(n);return n;},
  async get(id){if(usingMongo){try{const d=await models[modelName].findById(id);return d&&norm(d);}catch{return null;}}return mem[name].find(x=>x.id===id)||null;},
  async update(id,obj){if(usingMongo){try{const d=await models[modelName].findByIdAndUpdate(id,obj,{new:true});return d&&norm(d);}catch{return null;}}const i=mem[name].findIndex(x=>x.id===id);if(i<0)return null;mem[name][i]={...mem[name][i],...obj};return mem[name][i];},
  async remove(id){if(usingMongo){try{return!!(await models[modelName].findByIdAndDelete(id));}catch{return false;}}const n=mem[name].length;mem[name]=mem[name].filter(x=>x.id!==id);return mem[name].length<n;},
@@ -76,7 +77,7 @@ const entries=coll('entries','Entry'),customers=coll('customers','Customer'),pri
  closings=coll('closings','Closing'),stock=coll('stock','Stock'),history=coll('history','History'),
  recurring=coll('recurring','Recurring'),adjustments=coll('adjustments','Adjustment'),users=coll('users','User'),
  snapshots=coll('snapshots','Snapshot');
-const snap=e=>e?{type:e.type,category:e.category,amount:e.amount,paidAmount:e.paidAmount,dueAmount:e.dueAmount,date:e.date,customerName:e.customerName||'',paymentMethod:e.paymentMethod||'',note:e.note||'',operator:e.operator||'',txnId:e.txnId||'',deletedAt:e.deletedAt||null}:null;
+const snap=e=>e?{type:e.type,category:e.category,amount:e.amount,paidAmount:e.paidAmount,dueAmount:e.dueAmount,date:e.date,customerName:e.customerName||'',paymentMethod:e.paymentMethod||'',note:e.note||'',operator:e.operator||'',txnId:e.txnId||'',isTotalEntry:!!e.isTotalEntry,dateFrom:e.dateFrom||'',dateTo:e.dateTo||'',savedAt:e.savedAt||e.createdAt||null,deletedAt:e.deletedAt||null}:null;
 async function logHistory(action,entity,entityId,detail,extra={}){try{await history.add({action,entity,entityId:String(entityId||''),detail:detail||'',operator:str(extra.operator,60),before:extra.before||null,after:extra.after||null,at:new Date()});}catch{}}
 async function getSetting(key,def){if(usingMongo){const d=await models.Setting.findOne({key});return d?d.value:def;}return key in mem.settings?mem.settings[key]:def;}
 async function setSetting(key,value){if(usingMongo)await models.Setting.findOneAndUpdate({key},{key,value},{upsert:true});else mem.settings[key]=value;return value;}
@@ -222,7 +223,10 @@ app.post('/api/auth/logout',async(req,res)=>{
  await logHistory('লগআউট','user',req.user.id,req.user.username,{operator:operatorOf(req)});
  res.json({ok:true});});
 app.get('/api/meta',async(req,res)=>{const c=await getControls();
- res.json({incomeCats:INCOME_CATS,expenseCats:EXPENSE_CATS,paymentMethods:METHODS,
+ const svc=(await prices.list()).filter(x=>x.enabled!==false).map(x=>x.service).filter(Boolean);
+ const incomeCats=[...new Set([...(svc.length?svc:INCOME_CATS),'অন্যান্য আয়',TOTAL_ENTRY_CAT])];
+ const expSeen=[...new Set([...EXPENSE_CATS,...(await recurring.list()).map(x=>x.category).filter(Boolean)])];
+ res.json({incomeCats,expenseCats:expSeen,totalEntryCat:TOTAL_ENTRY_CAT,paymentMethods:METHODS,
  storage:usingMongo?'MongoDB Atlas':'Demo (memory)',pinRequired:false,version:7,user:publicUser(req.user),adminName:adminDisplayName(),
  operators:c.operators,lockEdit:c.lockEdit,lockDelete:c.lockDelete,requireDeleteNote:c.requireDeleteNote,
  maxDiscountPct:c.maxDiscountPct,adminConfigured:!!adminPassword()});});
@@ -256,19 +260,26 @@ app.get('/api/entries',async(req,res)=>{
  res.json(list);
 });
 function validateEntry(b){
- const qty=money(b.quantity),rate=money(b.rate);
+ const isTotal=b.isTotalEntry===true||b.isTotalEntry==='true'||str(b.category,80)===TOTAL_ENTRY_CAT;
+ const qty=isTotal?0:money(b.quantity),rate=isTotal?0:money(b.rate);
  const amount=money(b.amount)>0?money(b.amount):money(qty*rate);
- if(!['income','expense'].includes(b.type))return{error:'ধরন ঠিক নাই'};
+ if(!isTotal&&!['income','expense'].includes(b.type))return{error:'ধরন ঠিক নাই'};
  if(!(amount>0))return{error:'পরিমাণ ০ এর বেশি হতে হবে'};
- if(!validDate(b.date))return{error:'তারিখ ঠিক নাই'};
- let paid=b.paidAmount===undefined||b.paidAmount==='' ? amount : money(b.paidAmount);
+ const dateFrom=isTotal?(validDate(b.dateFrom)?b.dateFrom:(validDate(b.date)?b.date:'')):'';
+ const dateTo=isTotal?(validDate(b.dateTo)?b.dateTo:(validDate(b.date)?b.date:'')):'';
+ if(isTotal&&(!dateFrom||!dateTo))return{error:'মোট বিক্রির তারিখের range দাও (থেকে / পর্যন্ত)'};
+ if(isTotal&&dateFrom>dateTo)return{error:'শুরুর তারিখ শেষের তারিখের পরে হতে পারবে না'};
+ const date=isTotal?dateTo:b.date;
+ if(!validDate(date))return{error:'তারিখ ঠিক নাই'};
+ let paid=isTotal?amount:(b.paidAmount===undefined||b.paidAmount==='' ? amount : money(b.paidAmount));
  if(paid<0||paid>amount)return{error:'জমা মোটের বেশি হতে পারবে না'};
  const method=METHODS.includes(b.paymentMethod)?b.paymentMethod:'নগদ';
- return{value:{type:b.type,category:str(b.category,80)||'অন্যান্য',amount,paidAmount:paid,
+ return{value:{type:isTotal?'income':b.type,category:isTotal?TOTAL_ENTRY_CAT:(str(b.category,80)||'অন্যান্য'),amount,paidAmount:paid,
   dueAmount:money(amount-paid),paymentStatus:paid>=amount?'paid':paid>0?'partial':'due',
-  quantity:qty||undefined,rate:rate||undefined,costAmount:money(b.costAmount)||undefined,
-  note:str(b.note),customerName:str(b.customerName,80),customerId:str(b.customerId,80),
-  serviceId:str(b.serviceId,80),paymentMethod:method,date:b.date,operator:''}};
+  quantity:qty||undefined,rate:rate||undefined,costAmount:isTotal?undefined:(money(b.costAmount)||undefined),
+  note:str(b.note),customerName:isTotal?'':str(b.customerName,80),customerId:isTotal?'':str(b.customerId,80),
+  serviceId:isTotal?'':str(b.serviceId,80),paymentMethod:method,date,operator:'',
+  isTotalEntry:isTotal,dateFrom:dateFrom||undefined,dateTo:dateTo||undefined}};
 }
 async function discountCheck(req,res,v){
  const list=money((v.quantity||0)*(v.rate||0));
@@ -284,7 +295,7 @@ app.post('/api/entries',async(req,res)=>{
  const v=validateEntry(req.body);if(v.error)return res.status(400).json({error:v.error});
  const dc=await discountCheck(req,res,v.value);if(!dc)return;
  v.value.operator=operatorOf(req);
- const e=await entries.add({...v.value,...dc,txnId:txnId(),editedCount:0});
+ const savedAt=new Date();const e=await entries.add({...v.value,...dc,txnId:txnId(),editedCount:0,savedAt,createdAt:savedAt});
  // income with due + named customer: add to baki khata
  if(e.type==='income'&&e.dueAmount>0&&e.customerName){
   const custs=await customers.list();
@@ -293,7 +304,7 @@ app.post('/api/entries',async(req,res)=>{
   await customers.update(c.id,{dueAmount:money((c.dueAmount||0)+e.dueAmount),lastDueDate:e.date});
   await entries.update(e.id,{customerId:c.id});e.customerId=c.id;
  }
- await logHistory('যোগ','entry',e.id,`${e.txnId} ${e.category} ৳${e.amount} জমা ৳${e.paidAmount}`,{operator:e.operator,after:snap(e)});
+ await logHistory(e.isTotalEntry?'মোট বিক্রি যোগ':'যোগ','entry',e.id,`${e.txnId} ${e.isTotalEntry?'[মোট বিক্রি '+e.dateFrom+' থেকে '+e.dateTo+'] ':''}${e.category} ৳${e.amount} জমা ৳${e.paidAmount}`,{operator:e.operator,after:snap(e)});
  res.status(201).json(e);
 });
 app.put('/api/entries/:id',async(req,res)=>{
@@ -420,7 +431,7 @@ async function serviceStats(list){
  const svcList=await prices.list(),map={};
  svcList.forEach(p=>map[p.service]={service:p.service,rate:p.rate||0,cost:p.cost||0,enabled:p.enabled!==false,
   category:p.category||'',unit:p.unit||'',qty:0,sales:0,profit:0,count:0});
- list.filter(isRevenue).forEach(e=>{
+ list.filter(e=>isRevenue(e)&&!e.isTotalEntry).forEach(e=>{
   if(!map[e.category])map[e.category]={service:e.category,rate:e.rate||0,cost:0,enabled:true,category:'',unit:'',qty:0,sales:0,profit:0,count:0};
   const m=map[e.category],q=e.quantity||1;
   m.qty+=q;m.sales=money(m.sales+money(e.amount));m.count++;
@@ -547,9 +558,9 @@ app.get('/api/search',async(req,res)=>{
 app.get('/api/export.csv',async(req,res)=>{
  const list=(await liveEntries()).filter(e=>inRange(e,req.query.from,req.query.to));
  const esc=v=>`"${String(v??'').replace(/"/g,'""')}"`;
- const rows=[['Txn ID','তারিখ','ধরন','ক্যাটাগরি','পরিমাণ','রেট','মোট বিক্রি (৳)','জমা (৳)','বাকি (৳)','পেমেন্ট মাধ্যম','গ্রাহক','নোট'],
-  ...list.map(e=>[e.txnId||'',e.date,e.isCustomerPayment?'বাকি জমা':e.type==='income'?'আয়':'খরচ',e.category,
-   e.quantity||'',e.rate||'',e.amount,paidOf(e),money(money(e.amount)-paidOf(e)),e.paymentMethod||'নগদ',e.customerName||'',e.note||''])];
+ const rows=[['Txn ID','তারিখ','সেভের সময় (ঢাকা)','ধরন','ক্যাটাগরি','মোট বিক্রি কিনা','তারিখ থেকে','তারিখ পর্যন্ত','পরিমাণ','রেট','মোট বিক্রি (৳)','জমা (৳)','বাকি (৳)','পেমেন্ট মাধ্যম','গ্রাহক','অপারেটর','নোট'],
+  ...list.map(e=>[e.txnId||'',e.date,(e.savedAt||e.createdAt)?new Date(e.savedAt||e.createdAt).toLocaleString('en-GB',{timeZone:'Asia/Dhaka'}):'',e.isCustomerPayment?'বাকি জমা':e.type==='income'?'আয়':'খরচ',e.category,
+   e.isTotalEntry?'হ্যাঁ':'',e.dateFrom||'',e.dateTo||'',e.quantity||'',e.rate||'',e.amount,paidOf(e),money(money(e.amount)-paidOf(e)),e.paymentMethod||'নগদ',e.customerName||'',e.operator||'',e.note||''])];
  res.setHeader('Content-Type','text/csv; charset=utf-8');
  res.setHeader('Content-Disposition','attachment; filename="dokan-hishab.csv"');
  res.send('\uFEFF'+rows.map(r=>r.map(esc).join(',')).join('\n'));
@@ -1240,7 +1251,7 @@ async function gormilList(from,to){
   if((e.editedCount||0)>0)push('edited','medium','এডিট করা এন্ট্রি',
    `${e.category} ৳${e.amount}, ${e.editedCount} বার বদলানো, শেষে ${e.lastEditedBy||'—'}`,e);
   const createdDate=e.createdAt?new Date(e.createdAt).toISOString().slice(0,10):'';
-  if(createdDate&&e.date<createdDate)push('backdated','medium','পেছনের তারিখে এন্ট্রি',
+  if(!e.isTotalEntry&&createdDate&&e.date<createdDate)push('backdated','medium','পেছনের তারিখে এন্ট্রি',
    `${e.category} ৳${e.amount}, এন্ট্রির তারিখ ${e.date} কিন্তু তোলা ${createdDate}`,e);
   if(e.date>todayStr())push('future','medium','ভবিষ্যতের তারিখে এন্ট্রি',
    `${e.category} ৳${e.amount}, তারিখ ${e.date}`,e);
@@ -1271,7 +1282,7 @@ async function gormilList(from,to){
  // duplicates: same date+type+category+amount
  const groups={};
  all.filter(e=>!e.deletedAt).forEach(e=>{
-  const k=[e.date,e.type,e.category,e.amount].join('|');
+  const k=[e.date,e.dateFrom||'',e.dateTo||'',e.type,e.category,e.amount].join('|');
   (groups[k]=groups[k]||[]).push(e);});
  Object.values(groups).filter(g=>g.length>1).forEach(g=>
   push('duplicate','low','একই রকম এন্ট্রি বারবার',
