@@ -8,6 +8,7 @@
 - খরচ ক্যাটাগরি: কাগজ, কালি/টোনার, বিদ্যুৎ, ভাড়া, ইন্টারনেট, যাতায়াত, অন্যান্য
 - এন্ট্রি যোগ / ঠিক করা / মোছা, তারিখ ও লেখা দিয়ে খোঁজা
 - বাকি খাতা: গ্রাহকের নাম, মোবাইল, বাকি, টাকা জমা নেওয়া, বাকি বাড়ানো
+- **v17 clear transaction card:** সাম্প্রতিক/আয়/খরচ/রিপোর্ট/search সব জায়গায় table এর বদলে পরিষ্কার card (ধরন রং, বড় টাকা, সার্ভিস/কারণ, বিবরণ, তারিখ+সেভ সময়, মাধ্যম, operator, অবস্থা); card এ click করলেই popup এ সব detail (পরিমাণ×রেট, মোট/জমা/ছাড়/বাকি, গ্রাহক+মোবাইল, লেনদেন নম্বর) আর রসিদ/এডিট/মোছা button
 - **v15 simple খরচ:** খরচে শুধু কি জন্য খরচ (chip) + বিবরণ + কয় টাকা + তারিখ (আজ default, সময় save এ automatic) + কিভাবে দিলা; quantity/rate/জমা/বাকি/গ্রাহক নাই
 - **v15 logical বাকি:** বাকি entry থেকে derived (opening + entry due − জমা − মাফ), FIFO জমা, প্রতি এন্ট্রিতে বাকি/বয়স, aging bucket, overpayment block, edit/delete/restore এ sync, সম্পূর্ণ রিসিভ tick কখনো বাকিতে ওঠে না, বাকি জমা নতুন বিক্রি নয়
 - দৈনিক/মাসিক রিপোর্ট (তারিখ বেছে), CSV ডাউনলোড (Excel এ খোলে)
@@ -123,3 +124,8 @@ Drive folder link রেখে manually JSON upload করার fallback থা
 - Improved responsive behavior for desktop, tablet, and small mobile screens while preserving existing application routes and workflows.
 - Updated the PWA app icon and theme colors to match the new identity.
 - This release focuses on presentation and usability; existing backend APIs, MongoDB data models, and business logic are preserved.
+
+## v18 — Admin Panel গুছানো + সব হিসাব management
+- Admin Panel এখন tab এ ভাগ: সারসংক্ষেপ, সব হিসাব, ইউজার, গরমিল, মোছা এন্ট্রি, Audit Log, নিয়ন্ত্রণ, Backup ও Drive (snapshot/drive/write-off Backup tab এ)। একবারে এক অংশই দেখায়।
+- সব হিসাব tab: search/filter সহ যেকোনো entry এডিট, রিমুভ (soft, ফেরত আনা যায়), ফেরত আনা, আর চালু হিসাব থেকেও স্থায়ী মোছা (double confirm)। Edit শেষে Admin Panel এই ফেরে।
+- সব admin কাজ Audit Log এ থাকে, বাকি derived হিসেবে নিজে মিলে যায়। Admin login আগের মতোই।

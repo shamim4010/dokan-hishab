@@ -516,6 +516,64 @@ aside nav button{font-size:16px}
 .detail b{font-weight:700}.detail .muted{color:var(--muted)}
 .catname{font-size:17px;font-weight:700}
 @media(max-width:640px){body{font-size:16.5px}table{font-size:15.5px}.card .val{font-size:27px}h2{font-size:21px}}
+
+/* ===== v17: clear transaction cards + detail popup ===== */
+.txnlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px}
+.txncard{position:relative;background:var(--surface);border:1.5px solid var(--border);border-radius:18px;padding:16px 16px 13px 20px;cursor:pointer;overflow:hidden;transition:border-color .15s,box-shadow .15s,transform .15s;text-align:left;width:100%;font:inherit;color:var(--text)}
+.txncard::before{content:'';position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--brand)}
+.txncard.expense::before{background:var(--danger)}
+.txncard.payment::before{background:#2563EB}
+.txncard:hover{border-color:var(--brand);box-shadow:var(--shadow-hover);transform:translateY(-1px)}
+.txncard:active{transform:scale(.995)}
+.txn-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.typepill{display:inline-flex;align-items:center;gap:5px;font-size:13.5px;font-weight:800;padding:3px 11px;border-radius:99px;background:var(--primary-soft);color:var(--brand)}
+.txncard.expense .typepill{background:rgba(220,38,38,.1);color:var(--danger)}
+.txncard.payment .typepill{background:rgba(37,99,235,.1);color:#2563EB}
+.txn-date{margin-left:auto;color:var(--muted);font-size:13.5px;font-weight:600;white-space:nowrap}
+.txn-main{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-top:10px}
+.txn-service{font-size:19px;font-weight:800;line-height:1.35;overflow-wrap:anywhere}
+.txn-note{color:var(--muted);font-size:15px;margin-top:2px;overflow-wrap:anywhere}
+.txn-cust{font-size:14.5px;margin-top:5px;font-weight:600}
+.txn-amt{text-align:right;flex:none}
+.txn-amt b{font-size:27px;font-weight:800;letter-spacing:-.4px;color:var(--brand);white-space:nowrap}
+.txncard.expense .txn-amt b{color:var(--danger)}
+.txncard.payment .txn-amt b{color:#2563EB}
+.txn-amt small{display:block;color:var(--muted);font-size:13px;margin-top:1px;white-space:nowrap}
+.txn-amt small .due{color:var(--danger);font-weight:700}
+.txn-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:11px;padding-top:10px;border-top:1px dashed var(--border);color:var(--muted);font-size:13.5px}
+.txn-foot .who{font-weight:700;color:var(--text)}
+.txn-foot .more{margin-left:auto;color:var(--brand);font-weight:800;white-space:nowrap}
+.txn-actions{display:flex;gap:6px;margin-left:2px}
+.txn-actions .btn{padding:6px 10px}
+/* detail popup */
+.txndetail-head{border-radius:18px;padding:20px;color:#fff;background:linear-gradient(135deg,var(--brand2),var(--brand));margin:-6px -6px 16px}
+.txndetail-head.expense{background:linear-gradient(135deg,#991B1B,var(--danger))}
+.txndetail-head.payment{background:linear-gradient(135deg,#1E40AF,#2563EB)}
+.txndetail-head .typepill{background:rgba(255,255,255,.22);color:#fff}
+.txndetail-head .badge{background:rgba(255,255,255,.22);color:#fff}
+.txndetail-head .big{font-size:38px;font-weight:800;letter-spacing:-.6px;line-height:1.2;margin-top:8px}
+.txndetail-head .svc{font-size:20px;font-weight:800;margin-top:2px;overflow-wrap:anywhere}
+.txndetail-head .note{opacity:.92;font-size:15.5px;overflow-wrap:anywhere}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dgrid .ditem{background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:11px 13px;min-width:0}
+.dgrid .ditem span{display:block;color:var(--muted);font-size:13px;font-weight:600}
+.dgrid .ditem b{font-size:16.5px;overflow-wrap:anywhere}
+.dgrid .ditem.wide{grid-column:1/-1}
+.dgrid .ditem .due{color:var(--danger)}
+.txndetail-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+.txndetail-actions .btn{flex:1;min-width:110px}
+@media(max-width:520px){.txn-amt b{font-size:24px}.txn-service{font-size:18px}.dgrid{grid-template-columns:1fr 1fr;gap:8px}.txndetail-head .big{font-size:33px}}
+/* Admin Panel tabs (v18): grouped, one section at a time */
+.admintabs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;margin-top:14px;scrollbar-width:none}
+.admintabs::-webkit-scrollbar{display:none}
+.admintab{flex:none;border:1px solid var(--border);background:var(--surface);color:var(--muted);border-radius:99px;padding:9px 16px;font:inherit;font-size:15px;font-weight:600;cursor:pointer;white-space:nowrap}
+.admintab.active{background:var(--primary);border-color:var(--primary);color:#fff}
+.adminentry{border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin-top:10px;background:var(--surface)}
+.adminentry.deleted{opacity:.75;border-style:dashed}
+.adminentry .ae-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:start}
+.adminentry .ae-amt{font-size:20px;font-weight:700;white-space:nowrap}
+.adminentry .ae-meta{color:var(--muted);font-size:13.5px;margin-top:4px}
+.adminactions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 </style></head><body>
 <div id="offlineBar">ইন্টারনেট নাই, হিসাব সেভ হবে না। সংযোগ ফিরলে আবার চেষ্টা করো।</div>
 <div id="loginScreen"><div class="loginbox">
@@ -723,24 +781,80 @@ const statusBadge=e=>{const s=e.paymentStatus||'paid';
 const detailLine=e=>{
  const reason=e.isCustomerPayment?'বাকি জমা':e.type==='expense'?'খরচের কারণ':'সার্ভিস / আয়ের কারণ';
  return `<span class="detail"><span class="muted">${reason}:</span> <b>${esc(e.category||'—')}</b>${e.note?`<br><span class="muted">বিবরণ:</span> <b>${esc(e.note)}</b>`:''}${e.customerName?`<br><span class="muted">গ্রাহক:</span> ${esc(e.customerName)}${e.customerPhone?' • '+esc(e.customerPhone):''}`:''}</span>`};
-function entryRow(e,actions=true){
+const _entryReg={};
+const entryTypeLabel=e=>e.isCustomerPayment?'বাকি জমা':e.type==='income'?'আয়':'খরচ';
+const entryKind=e=>e.isCustomerPayment?'payment':e.type==='income'?'income':'expense';
+function entryCard(e,actions=true){
+ _entryReg[e.id]={e,actions};
  const paid=e.paidAmount!==undefined?e.paidAmount:e.amount;
- return `<tr><td>${entryRange(e)}<br><small style="color:var(--muted)">${esc(e.txnId||'')}</small>${fmtSaved(e)?`<br><small style="color:var(--muted)">সেভ: ${fmtSaved(e)}</small>`:''}</td>
- <td class="${e.type==='income'?'green':'red'}"><b>${e.isCustomerPayment?'বাকি জমা':e.type==='income'?'আয়':'খরচ'}</b></td>
- <td>${detailLine(e)}${e.isTotalEntry?' <span class="badge partial">মোট বিক্রি</span>':''}<br><small>মাধ্যম: ${esc(e.paymentMethod||'নগদ')}</small></td>
- <td>${e.quantity?num(e.quantity)+' × '+bn(e.rate):'—'}</td>
- <td><b>${bn(e.amount)}</b>${e.waivedAmount?`<br><small>হিসাব ${bn(e.grossAmount??e.amount)} • জমা ${bn(paid)} • ছাড় ${bn(e.waivedAmount)}</small>`:paid<e.amount?`<br><small>জমা ${bn(paid)} • বাকি ${bn(e.amount-paid)}</small>`:''}</td>
- <td>${statusBadge(e)}
- ${e.operator?`<br><small style="color:var(--muted)">${esc(e.operator)}${e.editedCount?' • '+num(e.editedCount)+' বার বদল':''}</small>`:''}</td>
- ${actions?`<td style="white-space:nowrap">
-  <button class="btn small ghost" onclick='printReceipt(${JSON.stringify(e).replace(/'/g,"\\'")})' title="রসিদ" aria-label="রসিদ"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg></button>
-  <button class="btn small ghost" onclick='editEntry(${JSON.stringify(e).replace(/'/g,"\\'")})' aria-label="এডিট"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button>
-  <button class="btn small red" onclick="delEntry('${e.id}')" aria-label="মুছো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></td>`:''}</tr>`;
+ const due=e.dueAmount!==undefined?e.dueAmount:Math.max(0,e.amount-paid);
+ const sub=e.waivedAmount?`হিসাব ${bn(e.grossAmount??e.amount)} • ছাড় ${bn(e.waivedAmount)}`
+   :due>0?`জমা ${bn(paid)} • <span class="due">বাকি ${bn(due)}</span>`
+   :e.quantity?`${num(e.quantity)} × ${bn(e.rate)}`:'';
+ return `<article class="txncard ${entryKind(e)}" role="button" tabindex="0" aria-label="বিস্তারিত দেখো"
+   onclick="openEntryDetail('${e.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openEntryDetail('${e.id}')}">
+  <div class="txn-top"><span class="typepill">${e.type==='income'?'↓':'↑'} ${entryTypeLabel(e)}</span>${statusBadge(e)}${e.isTotalEntry?'<span class="badge partial">মোট বিক্রি</span>':''}
+   <span class="txn-date">${esc(entryRange(e))}</span></div>
+  <div class="txn-main">
+   <div><div class="txn-service">${esc(e.category||'—')}</div>
+    ${e.note?`<div class="txn-note">বিবরণ: ${esc(e.note)}</div>`:''}
+    ${e.customerName?`<div class="txn-cust">${esc(e.customerName)}${e.customerPhone?' • '+esc(e.customerPhone):''}</div>`:''}</div>
+   <div class="txn-amt"><b>${e.type==='income'?'+':'−'} ${bn(e.amount)}</b>${sub?`<small>${sub}</small>`:''}</div>
+  </div>
+  <div class="txn-foot">
+   ${fmtSaved(e)?`<span>সেভ: ${fmtSaved(e)}</span>`:''}
+   <span>${esc(e.paymentMethod||'নগদ')}</span>
+   ${e.operator?`<span class="who">${esc(e.operator)}</span>`:''}
+   ${actions?`<span class="txn-actions" onclick="event.stopPropagation()">
+    <button class="btn small ghost" onclick="printReceipt(_entryReg['${e.id}'].e)" title="রসিদ" aria-label="রসিদ"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg></button>
+    <button class="btn small ghost" onclick="editEntry(_entryReg['${e.id}'].e)" aria-label="এডিট"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button>
+    <button class="btn small red" onclick="delEntry('${e.id}')" aria-label="মুছো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></span>`:''}
+   <span class="more">বিস্তারিত ›</span>
+  </div></article>`;
 }
 const entryTable=(list,actions=true)=>list.length?
- `<div class="tblwrap"><table><thead><tr><th>তারিখ</th><th>ধরন</th><th>কিসের জন্য / বিবরণ</th><th>পরিমাণ×রেট</th><th>মোট</th><th>অবস্থা</th>${actions?'<th></th>':''}</tr></thead>
- <tbody>${list.map(e=>entryRow(e,actions)).join('')}</tbody></table></div>`
+ `<div class="txnlist">${list.map(e=>entryCard(e,actions)).join('')}</div>`
  :'<div class="empty">কোনো এন্ট্রি নাই</div>';
+function openEntryDetail(id){
+ const reg=_entryReg[id];if(!reg)return;
+ const e=reg.e,actions=reg.actions;
+ const paid=e.paidAmount!==undefined?e.paidAmount:e.amount;
+ const due=e.dueAmount!==undefined?e.dueAmount:Math.max(0,e.amount-paid);
+ const reason=e.isCustomerPayment?'বাকি জমা':e.type==='expense'?'খরচের কারণ':'সার্ভিস / আয়ের কারণ';
+ const item=(label,val,wide=false)=>val===null||val===undefined||val===''?'':`<div class="ditem${wide?' wide':''}"><span>${label}</span><b>${val}</b></div>`;
+ openModal(`
+  <div class="txndetail-head ${entryKind(e)}">
+   <div class="txn-top"><span class="typepill">${e.type==='income'?'↓':'↑'} ${entryTypeLabel(e)}</span>${statusBadge(e)}${e.isTotalEntry?'<span class="badge">মোট বিক্রি (একসাথে)</span>':''}</div>
+   <div class="big">${e.type==='income'?'+':'−'} ${bn(e.amount)}</div>
+   <div class="svc">${esc(e.category||'—')}</div>
+   ${e.note?`<div class="note">বিবরণ: ${esc(e.note)}</div>`:''}
+  </div>
+  <div class="dgrid">
+   ${item(reason,esc(e.category||'—'))}
+   ${item('বিবরণ',e.note?esc(e.note):null)}
+   ${item('পরিমাণ × রেট',e.quantity?num(e.quantity)+' × '+bn(e.rate):null)}
+   ${item('হিসাবের মোট',e.grossAmount!==undefined&&e.grossAmount!==e.amount?bn(e.grossAmount):null)}
+   ${item('মোট টাকা',bn(e.amount))}
+   ${item('জমা পাওয়া',bn(paid))}
+   ${item('ছাড়',e.waivedAmount?bn(e.waivedAmount):null)}
+   ${item('বাকি',due>0?`<span class="due">${bn(due)}</span>`:'বাকি নাই')}
+   ${item('গ্রাহক',e.customerName?esc(e.customerName):null)}
+   ${item('মোবাইল',e.customerPhone?`<a class="callbtn" href="tel:${esc(e.customerPhone)}">📞 ${esc(e.customerPhone)}</a>`:null)}
+   ${item('পেমেন্ট মাধ্যম',esc(e.paymentMethod||'নগদ'))}
+   ${item('অবস্থা',e.fullyReceived?'সম্পূর্ণ রিসিভ':(e.paymentStatus==='partial'?'আংশিক জমা':e.paymentStatus==='due'?'পুরো বাকি':'জমা হয়েছে'))}
+   ${item('তারিখ',esc(entryRange(e)))}
+   ${item('সেভের সময়',fmtSaved(e)||null)}
+   ${item('হিসাব তুলেছে',e.operator?esc(e.operator):null)}
+   ${item('বদলানো হয়েছে',e.editedCount?num(e.editedCount)+' বার':null)}
+   ${item('লেনদেন নম্বর',e.txnId?esc(e.txnId):null,true)}
+  </div>
+  <div class="txndetail-actions">
+   <button class="btn gray" onclick="printReceipt(_entryReg['${e.id}'].e)">রসিদ প্রিন্ট</button>
+   ${actions?`<button class="btn" onclick="closeModal();editEntry(_entryReg['${e.id}'].e)">এডিট করো</button>
+   <button class="btn red" onclick="closeModal();delEntry('${e.id}')">মুছে ফেলো</button>`:''}
+   <button class="btn ghost" onclick="closeModal()">বন্ধ করো</button>
+  </div>`);
+}
 function printHtml(html){$('printArea').innerHTML=html;window.print()}
 function printReceipt(e){
  const paid=e.paidAmount!==undefined?e.paidAmount:e.amount;
@@ -943,7 +1057,7 @@ async function vAdd(){
    <input value="${esc(currentUser?currentUser.name:'')}" readonly tabindex="-1"
     style="background:var(--primary-soft);font-weight:600"></div>
   <div style="align-self:end"><button class="btn" id="saveBtn">সেভ করো</button>
-   <button class="btn gray hidden" type="button" id="cancelEdit" onclick="editId=null;render()">বাতিল</button></div>
+   <button class="btn gray hidden" type="button" id="cancelEdit" onclick="editId=null;if(window._editReturn==='admin'){window._editReturn='';window._adminTab='entries';go('admin')}else render()">বাতিল</button></div>
  </form></section>
  <section><h2>নিয়মিত খরচ</h2><div id="recurringBox">লোড হচ্ছে...</div></section>`;
  $('fType').onchange=fillCats;$('fFull').onchange=updateDuePreview;$('fCustSel').onchange=toggleCustomerFields;renderMethodChips();toggleCustomerFields();
@@ -971,7 +1085,7 @@ async function vAdd(){
    customerId:known?known.id:'',customerName:(isTotal||isExpense)?'':(known?known.name:newName),customerPhone:(isTotal||isExpense)?'':phone,
    note:$('fNote').value,paymentMethod:$('fMethod').value};
   try{
-   if(editId){await api('/api/entries/'+editId,{method:'PUT',body:JSON.stringify(body)});toast('আপডেট হয়েছে');editId=null;go(body.type)}
+   if(editId){await api('/api/entries/'+editId,{method:'PUT',body:JSON.stringify(body)});toast('আপডেট হয়েছে');editId=null;if(window._editReturn==='admin'){window._editReturn='';window._adminTab='entries';go('admin')}else go(body.type)}
    else{const r=await api('/api/entries',{method:'POST',body:JSON.stringify(body)});
     toast('সেভ হয়েছে '+r.txnId+(fmtSaved(r)?' • '+fmtSaved(r):''));render()}
   }catch(err){alert(err.message)}};
@@ -1404,7 +1518,7 @@ function vAdmin(){
    <p style="color:var(--muted)">এই প্যানেল শুধু অ্যাডমিনের জন্য।<br>
    তুমি <b>${esc(currentUser?currentUser.name:'')}</b> হিসেবে লগইন আছো।</p></section>`;
   return;}
- loadAdmin();
+ window._adminTab='overview';loadAdmin();
 }
 const sevBadge=s=>s==='high'?'<span class="badge due">জরুরি</span>'
  :s==='medium'?'<span class="badge partial">খেয়াল করো</span>'
@@ -1414,7 +1528,7 @@ const fmtBeforeAfter=h=>{
   o.dueAmount!==undefined?'বাকি ৳'+o.dueAmount:'',o.note?'বিবরণ: '+o.note:'',o.customerName||'',o.date||''].filter(Boolean).join(' ')):'';
  return(h.before||h.after)?`<br><small style="color:var(--muted)">${f(h.before)} → ${f(h.after)}</small>`:''};
 async function loadAdmin(date){
- date=date||today();
+ date=date||window._adminDate||today();window._adminDate=date;
  let d;try{d=await adminApi('/api/admin/overview?date='+date)}
  catch(e){$('view').innerHTML=`<section><div class="empty">${esc(e.message)}</div></section>`;return}
  const c=d.controls;
@@ -1424,25 +1538,44 @@ async function loadAdmin(date){
  const drive=await adminApi('/api/admin/drive/status').catch(()=>null);
  const driveBackups=(drive&&drive.connected)?await adminApi('/api/admin/drive/backups').catch(()=>null):null;
  const driveFolders=(drive&&drive.connected)?await adminApi('/api/admin/drive/folders').catch(()=>null):null;
+ const adminEntries=await adminApi('/api/admin/entries?status=all').catch(()=>[]);
+ window._adminEntries=adminEntries;
+ adminEntries.forEach(e=>{_entryReg[e.id]={e,actions:false}});
  $('view').innerHTML=`
- <div class="cards">
+ <div class="cards" data-atab="overview">
   ${statCard('গরমিল সন্দেহ',num(d.gormilCount)+'টা',d.gormilCount?'red':'green')}
   ${statCard('জরুরি গরমিল',num(d.gormilHigh)+'টা','red')}
   ${statCard('মোছা এন্ট্রি',num(d.deletedCount)+'টা','amber')}
   ${statCard('এডিট লক / ডিলিট লক',(c.lockEdit?'বন্ধ':'চালু')+' / '+(c.lockDelete?'বন্ধ':'চালু'))}
  </div>
- <section><h2>গরমিল ধরা (সন্দেহজনক হিসাব)</h2>
+ <nav class="admintabs" aria-label="অ্যাডমিন প্যানেলের অংশ">
+  ${[['overview','সারসংক্ষেপ'],['entries','সব হিসাব'],['users','ইউজার'],['gormil','গরমিল'],['deleted','মোছা এন্ট্রি'],['audit','Audit Log'],['controls','নিয়ন্ত্রণ'],['backup','Backup ও Drive']].map(t=>`<button type="button" class="admintab" data-atabbtn="${t[0]}" onclick="showAdminTab('${t[0]}')">${t[1]}</button>`).join('')}
+ </nav>
+ <section data-atab="entries"><h2>সব হিসাব (এডিট / রিমুভ / স্থায়ী মোছা)</h2>
+  <p style="color:var(--muted);margin-top:0">যেকোনো হিসাব এখান থেকে এডিট, রিমুভ (ফেরত আনা যাবে) বা স্থায়ীভাবে মোছা যাবে।
+  স্থায়ী মোছা আর ফেরত আসবে না। সব কাজ Audit Log এ থেকে যাবে, বাকির হিসাব নিজে নিজে মিলে যাবে।</p>
+  <div class="row">
+   <div><label>খুঁজো</label><input id="aeQ" placeholder="নাম, বিবরণ, সার্ভিস, লেনদেন নম্বর..." oninput="renderAdminEntries()"></div>
+   <div><label>কোনগুলা দেখাবা</label><select id="aeFilter" onchange="renderAdminEntries()">
+    <option value="all">সব হিসাব</option><option value="live">চালু হিসাব</option>
+    <option value="income">আয়</option><option value="expense">খরচ</option>
+    <option value="payment">বাকি জমা</option><option value="deleted">মোছা (রিমুভ করা)</option>
+   </select></div>
+  </div>
+  <div id="adminEntryBox"></div>
+ </section>
+ <section data-atab="gormil"><h2>গরমিল ধরা (সন্দেহজনক হিসাব)</h2>
   ${d.gormil.length?`<div class="tblwrap"><table>
    <thead><tr><th>গুরুত্ব</th><th>বিষয়</th><th>বিবরণ</th><th>কে</th><th>তারিখ</th></tr></thead>
    <tbody>${d.gormil.map(g=>`<tr><td>${sevBadge(g.severity)}</td>
-    <td><b>${esc(g.title)}</b>${g.txnId?'<br><small>'+esc(g.txnId)+'</small>':''}</td>
+    <td><b>${esc(g.title)}</b>${g.txnId?'<br><small>'+esc(g.txnId)+'</small>':''}${g.entryId&&_entryReg[g.entryId]?'<br><button class="btn small gray" onclick="openEntryDetail(\''+g.entryId+'\')">হিসাব দেখো</button>':''}</td>
     <td>${esc(g.detail)}</td><td>${esc(g.operator||'—')}</td><td>${esc(g.date||'')}</td></tr>`).join('')}
    </tbody></table></div>`
   :'<div class="empty">কোনো গরমিল পাওয়া যায় নাই</div>'}
   <p style="color:var(--muted);font-size:13px">এডিট, মোছা, পরিমাণ বদল, পেছনের তারিখ, একই এন্ট্রি বারবার,
   ক্যাশ পার্থক্য, দোকানের সময়ের বাইরের এন্ট্রি, বেশি ছাড়, রেট বদল আর বাকি মাফ এখানে ধরা পড়ে।</p>
  </section>
- <section><h2>ইউজার ম্যানেজমেন্ট (লগইন অ্যাকাউন্ট)</h2>
+ <section data-atab="users"><h2>ইউজার ম্যানেজমেন্ট (লগইন অ্যাকাউন্ট)</h2>
   <form class="grid" id="userForm">
    <div><label>ইউজারনেম (ইংরেজি) *</label><input id="uUsername" required placeholder="যেমন rahim"></div>
    <div><label>নাম (হিসাবে এই নাম উঠবে) *</label><input id="uName" required placeholder="যেমন রহিম"></div>
@@ -1468,7 +1601,7 @@ async function loadAdmin(date){
   <p style="color:var(--muted);font-size:13px">প্রত্যেকে নিজের নাম বেছে নিজের পাসওয়ার্ডে লগইন করবে,
   হিসাব তার নিজের নামেই উঠবে, অন্যের নামে তোলা যাবে না। বন্ধ করা ইউজার লগইন করতে পারবে না।</p>
  </section>
- <section><h2>অপারেটর অনুযায়ী হিসাব</h2>
+ <section data-atab="overview"><h2>অপারেটর অনুযায়ী হিসাব</h2>
   <div class="row"><div><label>তারিখ</label>
    <input id="opDate" type="date" value="${date}"></div>
    <div><button class="btn gray" onclick="loadAdmin($('opDate').value)">দেখাও</button></div></div>
@@ -1479,8 +1612,7 @@ async function loadAdmin(date){
     <td><b>${bn(o.profit)}</b></td><td>${o.edited?''+num(o.edited):'—'}</td></tr>`).join('')}
    </tbody></table></div>
  </section>
- <div class="grid2">
- <section><h2>নিয়ন্ত্রণ (Controls)</h2>
+ <section data-atab="controls"><h2>নিয়ন্ত্রণ (Controls)</h2>
   <form class="grid" id="controlsForm">
    <div><label><input type="checkbox" id="ctlLockEdit" style="width:auto" ${c.lockEdit?'checked':''}>
     এডিট লক (সাধারণ user বদলাতে পারবে না)</label></div>
@@ -1497,7 +1629,7 @@ async function loadAdmin(date){
    <div style="align-self:end"><button class="btn">নিয়ম সেভ করো</button></div>
   </form>
  </section>
- <section><h2>Backup / Restore (শুধু অ্যাডমিন)</h2>
+ <section data-atab="backup"><h2>Backup / Restore (শুধু অ্যাডমিন)</h2>
   ${snapData.status&&snapData.status.reminder?`<div class="alert" style="margin:0 0 12px"><b>৭ দিনের বেশি বাইরে backup নেওয়া হয় নাই।</b>
    এখনই JSON backup download করে মোবাইল/Google Drive/pen drive এ রাখো।</div>`:''}
   <p style="color:var(--muted)">বাইরে শেষ backup file: ${d.lastBackupAt?new Date(d.lastBackupAt).toLocaleString('bn-BD'):'কখনো না'}<br>
@@ -1592,8 +1724,7 @@ async function loadAdmin(date){
    <div style="align-self:end"><button class="btn red">বাকি মাফ করো</button></div></form>`
   :'<div class="empty">কারো বাকি নাই</div>'}
  </section>
- </div>
- <section><h2>মোছা এন্ট্রি (ফেরত আনা / স্থায়ী মোছা)</h2>
+ <section data-atab="deleted"><h2>মোছা এন্ট্রি (ফেরত আনা / স্থায়ী মোছা)</h2>
   ${d.deleted.length?`<div class="tblwrap"><table>
    <thead><tr><th>তারিখ</th><th>ক্যাটাগরি</th><th>পরিমাণ</th><th>কে মুছেছে</th><th>কারণ</th><th>কাজ</th></tr></thead>
    <tbody>${d.deleted.map(e=>`<tr><td>${e.date}<br><small>${esc(e.txnId||'')}</small></td>
@@ -1601,12 +1732,13 @@ async function loadAdmin(date){
     <td><b>${bn(e.amount)}</b></td><td>${esc(e.deletedBy||e.operator||'—')}</td>
     <td>${esc(e.deleteNote||'—')}</td>
     <td style="white-space:nowrap">
+     <button class="btn small gray" onclick="openEntryDetail('${e.id}')">বিস্তারিত</button>
      <button class="btn small greenb" onclick="adminRestore('${e.id}')">↩️ ফেরত আনো</button>
      <button class="btn small red" onclick="adminPermanent('${e.id}')">স্থায়ী মোছা</button></td></tr>`).join('')}
    </tbody></table></div>`
   :'<div class="empty">মোছা এন্ট্রি নাই</div>'}
  </section>
- <section><h2>Audit Log (কে, কী, কখন)</h2>
+ <section data-atab="audit"><h2>Audit Log (কে, কী, কখন)</h2>
   <div class="row">
    <div><label>খুঁজো</label><input id="auditQ" placeholder="নাম, কাজ, ক্যাটাগরি..."></div>
    <div><button class="btn gray" onclick="loadAudit()">দেখাও</button></div>
@@ -1630,6 +1762,52 @@ async function loadAdmin(date){
   try{await adminApi(`/api/admin/customers/${$('woCust').value}/write-off`,
    {method:'POST',body:JSON.stringify({amount:$('woAmt').value,note:$('woNote').value})});
    toast('বাকি মাফ হয়েছে');loadAdmin(date)}catch(err){alert(err.message)}};
+ renderAdminEntries();
+ showAdminTab(window._adminTab||'overview');
+}
+function showAdminTab(name){
+ window._adminTab=name;
+ document.querySelectorAll('[data-atab]').forEach(el=>{el.style.display=el.dataset.atab===name?'':'none'});
+ document.querySelectorAll('[data-atabbtn]').forEach(b=>b.classList.toggle('active',b.dataset.atabbtn===name));
+}
+function renderAdminEntries(){
+ const box=$('adminEntryBox');if(!box)return;
+ const q=($('aeQ')?$('aeQ').value:'').trim().toLowerCase();
+ const f=$('aeFilter')?$('aeFilter').value:'all';
+ let list=window._adminEntries||[];
+ if(f==='live')list=list.filter(e=>!e.deletedAt);
+ else if(f==='deleted')list=list.filter(e=>e.deletedAt);
+ else if(f==='payment')list=list.filter(e=>!e.deletedAt&&e.isCustomerPayment);
+ else if(f!=='all')list=list.filter(e=>!e.deletedAt&&e.type===f&&!e.isCustomerPayment);
+ if(q)list=list.filter(e=>JSON.stringify(e).toLowerCase().includes(q));
+ box.innerHTML=(list.length?list.slice(0,300).map(e=>`<div class="adminentry${e.deletedAt?' deleted':''}">
+   <div class="ae-top"><div>${detailLine(e)}
+    <div class="ae-meta">${esc(entryRange(e))}${fmtSaved(e)?' • সেভ: '+fmtSaved(e):''} • ${esc(e.paymentMethod||'নগদ')}
+    ${e.operator?' • তুলেছে: '+esc(e.operator):''}${e.txnId?' • '+esc(e.txnId):''}</div>
+    <div>${e.deletedAt?'<span class="badge due">মোছা</span>':statusBadge(e)}${e.isTotalEntry?' <span class="badge partial">মোট বিক্রি</span>':''}
+    ${e.deletedAt?`<small style="color:var(--muted)"> মুছেছে: ${esc(e.deletedBy||'—')}${e.deleteNote?' • কারণ: '+esc(e.deleteNote):''}</small>`:''}</div></div>
+   <div class="ae-amt ${e.type==='income'?'green':'red'}">${e.type==='income'?'+':'−'} ${bn(e.amount)}
+    ${e.dueAmount?`<div class="ae-meta red">বাকি ${bn(e.dueAmount)}</div>`:''}</div></div>
+   <div class="adminactions">
+    <button class="btn small gray" onclick="openEntryDetail('${e.id}')">বিস্তারিত</button>
+    ${e.deletedAt
+     ?`<button class="btn small greenb" onclick="adminRestore('${e.id}')">↩️ ফেরত আনো</button>`
+     :`<button class="btn small" onclick="adminEditEntry('${e.id}')">এডিট করো</button>
+       <button class="btn small gray" onclick="adminRemove('${e.id}')">রিমুভ করো</button>`}
+    <button class="btn small red" onclick="adminPermanent('${e.id}')">স্থায়ী মোছা</button>
+   </div></div>`).join('')
+  :'<div class="empty">এই খোঁজে কোনো হিসাব নাই</div>')
+  +(list.length>300?'<p style="color:var(--muted)">প্রথম ৩০০টা দেখাচ্ছি, খুঁজে ছোট করো</p>':'');
+}
+function adminEditEntry(id){
+ const reg=_entryReg[id];if(!reg||reg.e.deletedAt)return;
+ window._editReturn='admin';editEntry(reg.e);
+}
+async function adminRemove(id){
+ const note=prompt('রিমুভ করবা? ফেরত আনা যাবে, বাকির হিসাব থেকে সরে যাবে।\nকারণ লিখো (না লিখলেও চলবে):','');
+ if(note===null)return;
+ try{await adminApi(`/api/admin/entries/${id}/remove`,{method:'POST',body:JSON.stringify({note})});
+  toast('রিমুভ হয়েছে, মোছা এন্ট্রি থেকে ফেরত আনা যাবে');loadAdmin()}catch(err){alert(err.message)}
 }
 function auditTable(list){
  return list.length?`<div class="tblwrap"><table>
@@ -1644,10 +1822,13 @@ async function loadAudit(){
   $('auditBox').innerHTML=auditTable(list)}catch(e){alert(e.message)}
 }
 async function adminRestore(id){
+ if(!confirm('এই এন্ট্রি ফেরত আনবা? হিসাব আর বাকিতে আবার যোগ হবে।'))return;
  try{await adminApi(`/api/admin/entries/${id}/restore`,{method:'POST',body:'{}'});
   toast('এন্ট্রি ফেরত এসেছে');loadAdmin()}catch(e){alert(e.message)}}
 async function adminPermanent(id){
- if(!confirm('স্থায়ীভাবে মুছে ফেলবা? আর ফেরত আনা যাবে না।'))return;
+ const e=(_entryReg[id]||{}).e||{};
+ if(!confirm('স্থায়ীভাবে মুছে ফেলবা?\n'+(e.category||'')+' '+bn(e.amount||0)+(e.note?' — '+e.note:'')+'\nএটা আর কখনো ফেরত আনা যাবে না।'))return;
+ if(!confirm('শেষবার জিজ্ঞেস করতেছি: সত্যিই স্থায়ী মোছা?'))return;
  try{await adminApi(`/api/admin/entries/${id}/permanent`,{method:'DELETE'});
   toast('স্থায়ীভাবে মোছা হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
 async function createSnapshot(){

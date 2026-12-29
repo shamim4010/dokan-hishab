@@ -1331,6 +1331,31 @@ app.get('/api/admin/audit.csv',requireAdmin,async(req,res)=>{
 });
 app.get('/api/admin/deleted',requireAdmin,async(req,res)=>
  res.json((await allEntries()).filter(e=>e.deletedAt)));
+// Admin: ANY entry (live or deleted) can be managed from Admin Panel.
+app.get('/api/admin/entries',requireAdmin,async(req,res)=>{
+ let list=await allEntries();
+ const{status,q,type,from,to}=req.query;
+ if(status==='live')list=list.filter(e=>!e.deletedAt);
+ else if(status==='deleted')list=list.filter(e=>e.deletedAt);
+ if(type==='payment')list=list.filter(e=>e.isCustomerPayment);
+ else if(type)list=list.filter(e=>e.type===type&&!e.isCustomerPayment);
+ list=list.filter(e=>inRange(e,from,to));
+ if(q){const t=String(q).toLowerCase();list=list.filter(e=>JSON.stringify(e).toLowerCase().includes(t));}
+ res.json(list.slice(0,1000));
+});
+app.post('/api/admin/entries/:id/remove',requireAdmin,async(req,res)=>{ // soft delete, admin bypasses locks
+ const old=await entries.get(req.params.id);
+ if(!old)return res.status(404).json({error:'pawa jay ni'});
+ if(old.deletedAt)return res.status(400).json({error:'এই এন্ট্রি আগেই মোছা আছে'});
+ const note=str((req.body&&req.body.note)||'');
+ await syncCustomerByRef(old);
+ const u=await entries.update(req.params.id,{deletedAt:new Date(),deletedBy:operatorOf(req),deleteNote:note});
+ await syncCustomerByRef(old); // baki re-derived without this entry
+ await logHistory('রিমুভ (অ্যাডমিন)','entry',req.params.id,
+  `${old.txnId||''} ${old.category} ৳${old.amount}${old.customerName?' গ্রাহক '+old.customerName:''}${old.dueAmount?' বাকি ছিল ৳'+old.dueAmount:''}${note?' — কারণ: '+note:''}`,
+  {operator:operatorOf(req),before:snap(old),after:snap(u)});
+ res.json(u);
+});
 app.post('/api/admin/entries/:id/restore',requireAdmin,async(req,res)=>{
  const old=await entries.get(req.params.id);
  if(!old||!old.deletedAt)return res.status(404).json({error:'মোছা এন্ট্রি পাওয়া যায় নাই'});
@@ -1347,7 +1372,8 @@ app.delete('/api/admin/entries/:id/permanent',requireAdmin,async(req,res)=>{
  await entries.remove(req.params.id);
  await syncCustomerByRef(old);
  await logHistory('স্থায়ী মোছা (অ্যাডমিন)','entry',req.params.id,
-  `${old.txnId||''} ${old.category} ৳${old.amount}`,{operator:operatorOf(req),before:snap(old)});
+  `${old.txnId||''} ${old.category} ৳${old.amount}${old.note?' বিবরণ: '+old.note:''}${old.customerName?' গ্রাহক '+old.customerName:''}${old.dueAmount?' বাকি ছিল ৳'+old.dueAmount:''}${old.deletedAt?' (আগে রিমুভ করা ছিল)':' (চালু হিসাব থেকে সরাসরি)'}`,
+  {operator:operatorOf(req),before:snap(old)});
  res.json({ok:true});
 });
 app.post('/api/admin/customers/:id/write-off',requireAdmin,async(req,res)=>{
