@@ -532,12 +532,15 @@ app.get('/api/dashboard',async(req,res)=>{
  const allSum=summarize(list);
  // আজকের হিসাব: শুধু ঢাকার আজকের তারিখের (e.date===today) entry, গতকালেরটা ঢুকবে না।
  const todayList=list.filter(e=>e.date===today),todaySum=summarize(todayList);
- // শেষ ৭ দিন: আজসহ আগের ৬ দিন (ঢাকার তারিখ অনুযায়ী)
- const last7From=shiftDateStr(today,-6);
- const last7List=list.filter(e=>e.date>=last7From&&e.date<=today),last7Sum=summarize(last7List);
- const last7={from:last7From,to:today,sales:last7Sum.sales,collected:last7Sum.collected,
-  bakiGeche:last7Sum.bakiGeche,bakiCollected:last7Sum.bakiCollected,
-  expense:last7Sum.expense,profit:last7Sum.profit,count:last7Sum.count};
+ // শেষ ৭ দিন আলাদা আলাদা দিন হিসেবে (আজ প্রথমে, তারপর গতকাল...):
+ // dashboard এ scroll করে প্রতিদিনের হিসাব দেখা যায়, ৭ দিনের মোট একসাথে নয়।
+ const last7Days=[];
+ for(let i=0;i<7;i++){
+  const date=shiftDateStr(today,-i),s=summarize(list.filter(e=>e.date===date));
+  last7Days.push({date,daysAgo:i,sales:s.sales,collected:s.collected,
+   bakiGeche:s.bakiGeche,bakiCollected:s.bakiCollected,
+   expense:s.expense,profit:s.profit,count:s.count});
+ }
  const adjustmentTotal=money((await adjustments.list()).reduce((t,a)=>t+money(a.amount),0));
  const totalDue=money(custs.reduce((t,c)=>t+(c.dueAmount||0),0));
  // Dashboard simple totals: cash in hand is collected money minus paid expenses
@@ -562,12 +565,12 @@ app.get('/api/dashboard',async(req,res)=>{
   todayBakiGeche:money(todayList.filter(isRevenue).reduce((t,e)=>t+entryDueOf(e),0)),
   todayBakiCollected:money(todayList.filter(e=>e.isCustomerPayment).reduce((t,e)=>t+paidOf(e),0)),
   todayExpense:todaySum.expense,
-  todayProfit:todaySum.profit,last7};
+  todayProfit:todaySum.profit,last7Days};
  const stockList=await stock.list();
  const goal=await getSetting('monthlyGoal',30000);
  const prevD=new Date();prevD.setDate(1);prevD.setMonth(prevD.getMonth()-1);
  const prevMonth=summarize(list.filter(e=>e.date.startsWith(prevD.toISOString().slice(0,7))));
- res.json({simple,last7,today:todaySum,month:monthSum,prevMonth,all:allSum,
+ res.json({simple,last7Days,today:todaySum,month:monthSum,prevMonth,all:allSum,
   last30,months,catIncome:monthSum.byCat,catExpense:monthSum.expByCat,
   bestService:best?{name:best[0],amount:best[1]}:null,
   totalDue,
