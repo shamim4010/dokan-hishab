@@ -482,6 +482,23 @@ select.csel-native{display:none!important}
  main{padding-bottom:calc(128px + env(safe-area-inset-bottom))}
  .card{min-height:104px}
 }
+
+/* ===== v15: simple expense + logical baki khata ===== */
+.duegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-top:12px}
+.duecard{border:1.5px solid var(--border);border-radius:18px;padding:16px;background:var(--surface)}
+.duecard .top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.duecard .name{font-size:17px;font-weight:800}.duecard .sub{color:var(--muted);font-size:13px;margin-top:2px}
+.duecard .dueamt{text-align:right}.duecard .dueamt b{font-size:22px;color:var(--danger)}
+.duecard .dueamt span{display:block;color:var(--muted);font-size:12px}
+.duemeta{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.duemeta div{background:var(--bg);border-radius:12px;padding:9px 10px}.duemeta span{display:block;color:var(--muted);font-size:11px}
+.duemeta b{font-size:14px}.dueentries{border-top:1px solid var(--border);margin-top:10px}
+.dueentry{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px}
+.dueentry small{display:block;color:var(--muted)}.dueentry .rem{text-align:right;white-space:nowrap}.dueentry .rem b{color:var(--danger)}
+.dueactions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.dueactions .btn{flex:1}
+.callbtn{display:inline-flex;align-items:center;gap:6px;color:var(--brand);font-weight:700;text-decoration:none}
+.agingrow{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+@media(max-width:520px){.duegrid{grid-template-columns:1fr}.duemeta{grid-template-columns:repeat(3,1fr)}}
 </style></head><body>
 <div id="offlineBar">ইন্টারনেট নাই, হিসাব সেভ হবে না। সংযোগ ফিরলে আবার চেষ্টা করো।</div>
 <div id="loginScreen"><div class="loginbox">
@@ -821,7 +838,7 @@ function fillCats(){
 }
 function renderSvcChips(cats){
  const box=$('svcChips');if(!box)return;
- const lbl=$('svcLabel');if(lbl)lbl.textContent=$('fType').value==='income'?'সার্ভিস বেছে নাও':'খরচের খাত বেছে নাও';
+ const lbl=$('svcLabel');if(lbl)lbl.textContent=$('fType').value==='income'?'সার্ভিস বেছে নাও':'কি জন্য খরচ হইলো';
  box.innerHTML=cats.map(c=>{const p=prices.find(x=>x.service===c);
   return `<button type="button" class="chip${c===TOTAL_CAT?' total':''}" data-cat="${esc(c)}" onclick="pickSvc(this.dataset.cat)">${esc(c)}${p?'<small>'+bn(p.rate)+' / '+esc(p.unit||'টা')+'</small>':''}</button>`}).join('');
  syncSvcChips();
@@ -842,9 +859,17 @@ function syncSvcChips(){const v=$('fCat')?$('fCat').value:'';
  document.querySelectorAll('#svcChips .chip').forEach(ch=>ch.classList.toggle('sel',ch.dataset.cat===v))}
 function pickSvc(cat){$('fCat').value=cat;applyRate();toggleTotalFields();syncSvcChips()}
 function toggleTotalFields(){syncSvcChips();
+ const isExpense=$('fType')&&$('fType').value==='expense';
  const isTotal=$('fType')&&$('fType').value==='income'&&$('fCat')&&$('fCat').value===TOTAL_CAT;
  document.querySelectorAll('.totalOnly').forEach(el=>el.classList.toggle('hidden',!isTotal));
- document.querySelectorAll('.itemOnly').forEach(el=>el.classList.toggle('hidden',!!isTotal));
+ document.querySelectorAll('.itemOnly').forEach(el=>el.classList.toggle('hidden',!!isTotal||!!isExpense));
+ document.querySelectorAll('.incomeOnly').forEach(el=>el.classList.toggle('hidden',!!isExpense));
+ document.querySelectorAll('.expenseOnly').forEach(el=>el.classList.toggle('hidden',!isExpense));
+ if($('amtLabel'))$('amtLabel').textContent=isExpense?'কয় টাকা খরচ হইলো (৳) *':'মোট পরিমাণ (৳) *';
+ if($('noteLabel'))$('noteLabel').textContent=isExpense?'বিবরণ (যদি থাকে)':'নোট';
+ if($('fNote'))$('fNote').placeholder=isExpense?'যেমন: A4 কাগজ ১ রিম':'বিবরণ';
+ if($('methodLabel'))$('methodLabel').textContent=isExpense?'কিভাবে দিলা':'পেমেন্ট মাধ্যম';
+ if($('formTitle')&&!editId)$('formTitle').textContent=isExpense?'+ নতুন খরচ':'+ নতুন আয় / খরচ';
  const showFull=$('fType')&&$('fType').value==='income'&&!isTotal;
  if($('fullBox'))$('fullBox').classList.toggle('hidden',!showFull);
  if(!showFull&&$('fFull'))$('fFull').checked=false;
@@ -874,14 +899,14 @@ async function vAdd(){
   <div class="itemOnly"><label>একক দাম (৳)</label><input id="fRate" type="number" min="0" step="any"></div>
   <div class="totalOnly hidden"><label>কোন তারিখ থেকে *</label><input id="fFrom" type="date" value="${today()}"></div>
   <div class="totalOnly hidden"><label>কোন তারিখ পর্যন্ত *</label><input id="fTo" type="date" value="${today()}"></div>
-  <div><label>মোট পরিমাণ (৳) *</label><input id="fAmt" type="number" min="0.01" step="any" required></div>
-  <div><label>জমা পাওয়া (৳)</label><input id="fPaid" type="number" min="0" step="any">
+  <div><label id="amtLabel">মোট পরিমাণ (৳) *</label><input id="fAmt" type="number" min="0.01" step="any" required></div>
+  <div class="incomeOnly"><label>জমা পাওয়া (৳)</label><input id="fPaid" type="number" min="0" step="any">
    <label class="checkline" id="fullBox"><input type="checkbox" id="fFull">
     <span>সম্পূর্ণ টাকা রিসিভ<small>কম টাকাটা ছাড়, বাকির খাতায় উঠবে না</small></span></label>
    <small id="duePreview" class="red"></small></div>
-  <div><label>পেমেন্ট মাধ্যম</label><input type="hidden" id="fMethod" value="${esc(meta.paymentMethods[0]||'নগদ')}">
+  <div><label id="methodLabel">পেমেন্ট মাধ্যম</label><input type="hidden" id="fMethod" value="${esc(meta.paymentMethods[0]||'নগদ')}">
    <div class="methodchips" id="methodChips"></div></div>
-  <div><label>তারিখ</label><input id="fDate" type="date" required value="${today()}"></div>
+  <div><label>তারিখ</label><input id="fDate" type="date" required value="${today()}"><small class="expenseOnly hidden" style="color:var(--muted)">সময় সেভ করার সময় automatic উঠে যাবে</small></div>
   <div class="itemOnly"><label>গ্রাহক</label><select id="fCustSel">
     <option value="">গ্রাহক নাই / নাম ছাড়া</option>
     <option value="__new__">+ নতুন গ্রাহক</option>
@@ -891,7 +916,7 @@ async function vAdd(){
     <input id="fCust" placeholder="নতুন গ্রাহকের নাম *">
     <input id="fCustPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="মোবাইল নম্বর (01XXXXXXXXX)">
    </div></div>
-  <div><label>নোট</label><input id="fNote" placeholder="বিবরণ"></div>
+  <div><label id="noteLabel">নোট</label><input id="fNote" placeholder="বিবরণ"></div>
   <div><label>হিসাব উঠবে যার নামে</label>
    <input value="${esc(currentUser?currentUser.name:'')}" readonly tabindex="-1"
     style="background:var(--primary-soft);font-weight:600"></div>
@@ -905,8 +930,9 @@ async function vAdd(){
  $('fPaid').oninput=()=>{$('fPaid').dataset.touched=1;updateDuePreview()};
  fillCats();
  $('entryForm').onsubmit=async e=>{e.preventDefault();
+  const isExpense=$('fType').value==='expense';
   const isTotal=$('fType').value==='income'&&$('fCat').value===TOTAL_CAT;
-  const selCust=isTotal?'':$('fCustSel').value;
+  const selCust=(isTotal||isExpense)?'':$('fCustSel').value;
   const known=(window._entryCusts||[]).find(c=>c.id===selCust);
   const newName=selCust==='__new__'?$('fCust').value.trim():'';
   const phone=selCust==='__new__'?normBdPhoneClient($('fCustPhone').value):(known?(known.phone||''):'');
@@ -916,14 +942,14 @@ async function vAdd(){
   if(!isTotal&&$('fType').value==='income'&&!$('fFull').checked&&dueNow>0&&!known&&!newName)
    return alert('বাকি থাকলে গ্রাহক বেছে নাও, অথবা নতুন গ্রাহকের নাম দাও');
   const body={type:$('fType').value,category:$('fCat').value,amount:$('fAmt').value,
-   paidAmount:isTotal?$('fAmt').value:$('fPaid').value,fullyReceived:!isTotal&&$('fType').value==='income'&&$('fFull').checked,
-   quantity:isTotal?'':$('fQty').value,rate:isTotal?'':$('fRate').value,
+   paidAmount:(isTotal||isExpense)?$('fAmt').value:$('fPaid').value,fullyReceived:!isTotal&&$('fType').value==='income'&&$('fFull').checked,
+   quantity:(isTotal||isExpense)?'':$('fQty').value,rate:(isTotal||isExpense)?'':$('fRate').value,
    date:isTotal?$('fTo').value:$('fDate').value,isTotalEntry:isTotal,
    dateFrom:isTotal?$('fFrom').value:'',dateTo:isTotal?$('fTo').value:'',
-   customerId:known?known.id:'',customerName:isTotal?'':(known?known.name:newName),customerPhone:isTotal?'':phone,
+   customerId:known?known.id:'',customerName:(isTotal||isExpense)?'':(known?known.name:newName),customerPhone:(isTotal||isExpense)?'':phone,
    note:$('fNote').value,paymentMethod:$('fMethod').value};
   try{
-   if(editId){await api('/api/entries/'+editId,{method:'PUT',body:JSON.stringify(body)});toast('আপডেট হয়েছে');editId=null;go('income')}
+   if(editId){await api('/api/entries/'+editId,{method:'PUT',body:JSON.stringify(body)});toast('আপডেট হয়েছে');editId=null;go(body.type)}
    else{const r=await api('/api/entries',{method:'POST',body:JSON.stringify(body)});
     toast('সেভ হয়েছে '+r.txnId+(fmtSaved(r)?' • '+fmtSaved(r):''));render()}
   }catch(err){alert(err.message)}};
@@ -993,46 +1019,95 @@ async function vCustomers(dueOnly=false){
 async function loadCustomers(dueOnly){
  const list=await api('/api/customers?q='+encodeURIComponent($('cq').value)+(dueOnly?'&due=1':''));
  const totalDue=list.reduce((s,c)=>s+(c.dueAmount||0),0);
- $('custBox').innerHTML=`<p><b>মোট বাকি পাওনা: <span class="red">${bn(totalDue)}</span></b> • ${num(list.length)} জন</p>`+
- (list.length?`<div class="tblwrap"><table><thead><tr><th>নাম</th><th>মোবাইল/ঠিকানা</th><th>মোট কেনাকাটা</th><th>মোট জমা</th><th>বাকি</th><th>বাকির বয়স</th><th>কাজ</th></tr></thead>
- <tbody>${list.map(c=>`<tr><td><b>${esc(c.name)}</b>${c.note?'<br><small>'+esc(c.note)+'</small>':''}</td>
-  <td>${c.phone?`<a href="tel:${esc(c.phone)}">${esc(c.phone)}</a>`:''}${c.address?'<br><small>'+esc(c.address)+'</small>':''}</td>
-  <td>${bn(c.totalPurchases)}</td><td class="green">${bn(c.totalPaid)}</td>
-  <td class="${c.dueAmount>0?'red':'green'}"><b>${bn(c.dueAmount)}</b></td>
-  <td>${c.dueAmount>0?`<span class="badge ${c.ageDays>30?'due':c.ageDays>7?'partial':'paid'}">${esc(c.ageBucket)}</span>`:'—'}</td>
-  <td style="white-space:nowrap">
-   <button class="btn small greenb" onclick="payDue('${c.id}','${esc(c.name).replace(/'/g,"\\'")}',${c.dueAmount})">জমা</button>
-   <button class="btn small gray" onclick="addDue('${c.id}')">+ বাকি</button>
+ const aging={};list.forEach(c=>Object.entries(c.aging||{}).forEach(([k,v])=>aging[k]=(aging[k]||0)+v));
+ $('custBox').innerHTML=`<p><b>মোট বাকি পাওনা: <span class="red">${bn(totalDue)}</span></b> • ${num(list.length)} জন দেনাদার</p>
+ ${totalDue>0?`<div class="agingrow">${Object.entries(aging).filter(([,v])=>v>0).map(([k,v])=>`<span class="badge ${k==='৯০+ দিন'||k==='৩১-৯০ দিন'?'due':k==='৮-৩০ দিন'?'partial':'paid'}">${k}: ${bn(v)}</span>`).join('')}</div>`:''}`+
+ (list.length?`<div class="duegrid">${list.map(c=>`<article class="duecard">
+  <div class="top"><div><div class="name">${esc(c.name)}</div>
+   <div class="sub">${c.phone?`<a class="callbtn" href="tel:${esc(c.phone)}">📞 ${esc(c.phone)}</a>`:'মোবাইল নাই'}${c.address?' • '+esc(c.address):''}</div>
+   ${c.dueAmount>0?`<span class="badge ${c.ageDays>30?'due':c.ageDays>7?'partial':'paid'}">সবচেয়ে পুরনো বাকি ${esc(c.ageBucket)}${c.oldestDueDate?' • '+esc(c.oldestDueDate):''}</span>`:'<span class="badge paid">বাকি নাই</span>'}
+   ${c.advance>0?`<span class="badge paid">অগ্রিম জমা ${bn(c.advance)}</span>`:''}</div>
+  <div class="dueamt"><span>মোট বাকি</span><b>${bn(c.dueAmount)}</b></div></div>
+  <div class="duemeta"><div><span>মোট কেনাকাটা</span><b>${bn(c.totalPurchases)}</b></div>
+   <div><span>কেনার সময় জমা</span><b class="green">${bn(c.paidAtSale)}</b></div>
+   <div><span>পরে বাকি জমা</span><b class="green">${bn(c.collectedDue)}</b></div></div>
+  ${(c.remainingDueEntries||[]).length?`<div class="dueentries">${c.remainingDueEntries.map(e=>`<div class="dueentry">
+    <div><b>${esc(e.category)}</b><small>${esc(e.date)}${e.savedAt?' • '+fmtSaved(e):''}${e.note?' • '+esc(e.note):''}</small>
+    <small>মোট ${bn(e.amount)} • জমা ${bn(e.paidAmount)}${e.allocated?' • পরে জমা/মাফ '+bn(e.allocated):''}</small></div>
+    <div class="rem"><small>বাকি আছে</small><b>${bn(e.remaining)}</b><small>${num(e.ageDays)} দিন</small></div></div>`).join('')}</div>`
+   :'<div class="empty">কোনো বাকি এন্ট্রি নাই</div>'}
+  <div class="dueactions">
+   ${c.dueAmount>0?`<button class="btn small greenb" onclick="payDue('${c.id}','${esc(c.name).replace(/'/g,"\'")}',${c.dueAmount})">জমা নাও</button>`:''}
+   <button class="btn small gray" onclick="addDue('${c.id}','${esc(c.name).replace(/'/g,"\'")}')">+ বাকি</button>
    <button class="btn small ghost" onclick="showLedger('${c.id}')">লেজার</button>
-   <button class="btn small red" onclick="delCust('${c.id}')" aria-label="মুছো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></td></tr>`).join('')}</tbody></table></div>`
- :'<div class="empty">কোনো গ্রাহক নাই</div>');
+   <button class="btn small red" onclick="delCust('${c.id}')" aria-label="মুছো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
+  </div></article>`).join('')}</div>`
+ :'<div class="empty">কোনো দেনাদার নাই, সবার বাকি শোধ 🎉</div>');
 }
 function payDue(id,name,due){
  openModal(`<h2>বাকি জমা — ${esc(name)}</h2><p>বর্তমান বাকি: <b class="red">${bn(due)}</b></p>
  <form class="grid" id="payForm">
-  <div><label>জমার পরিমাণ (৳) *</label><input id="payAmt" type="number" min="0.01" max="${due}" step="any" required></div>
+  <div><label>জমার পরিমাণ (৳) *</label><input id="payAmt" type="number" min="0.01" max="${due}" step="any" required>
+   <small id="payRemain" style="color:var(--muted)"></small></div>
   <div><label>মাধ্যম</label><select id="payMethod">${meta.paymentMethods.map(m=>`<option>${m}</option>`).join('')}</select></div>
   <div><label>তারিখ</label><input id="payDate" type="date" value="${today()}"></div>
   <div><label>নোট</label><input id="payNote"></div>
-  <div style="align-self:end"><button class="btn greenb">জমা করো</button>
+  <div style="align-self:end"><button class="btn gray" type="button" id="payFull">পুরো বাকি শোধ</button>
+  <button class="btn greenb">জমা করো</button>
   <button class="btn gray" type="button" onclick="closeModal()">বাতিল</button></div></form>
- <p style="color:var(--muted)">এই জমা নতুন আয় হিসেবে গোনা হবে না, শুধু বাকি কমবে আর হাতে টাকা বাড়বে।</p>`);
+ <p style="color:var(--muted)">এই জমা নতুন বিক্রি হিসেবে গোনা হবে না, শুধু বাকি কমবে আর হাতে টাকা বাড়বে। বাকির বেশি জমা দেওয়া যাবে না।</p>`);
+ const upd=()=>{const a=Number($('payAmt').value)||0;
+  $('payRemain').textContent=a>due?'বাকির বেশি দেওয়া যাবে না':a>0?`জমার পর বাকি থাকবে ${bn(due-a)}`:''};
+ $('payAmt').oninput=upd;$('payFull').onclick=()=>{$('payAmt').value=due;upd()};
  $('payForm').onsubmit=async e=>{e.preventDefault();
-  try{await api(`/api/customers/${id}/pay`,{method:'POST',body:JSON.stringify({
+  if(Number($('payAmt').value)>due)return alert('বাকির চেয়ে বেশি জমা দেওয়া যাবে না');
+  try{const u=await api(`/api/customers/${id}/pay`,{method:'POST',body:JSON.stringify({
    amount:$('payAmt').value,paymentMethod:$('payMethod').value,date:$('payDate').value,note:$('payNote').value})});
-   closeModal();toast('জমা হয়েছে');render()}catch(err){alert(err.message)}};
+   closeModal();toast(u.dueAmount>0?'জমা হয়েছে, বাকি আছে '+bn(u.dueAmount):'পুরো বাকি শোধ হয়ে গেছে 🎉');render()}catch(err){alert(err.message)}};
 }
-async function addDue(id){const a=prompt('আরো কত টাকা বাকি বাড়লো?');if(!a)return;
- try{await api(`/api/customers/${id}/add-due`,{method:'POST',body:JSON.stringify({amount:a})});
- toast('বাকি যোগ হয়েছে');render()}catch(e){alert(e.message)}}
-async function delCust(id){if(!confirm('গ্রাহক মুছে ফেলবা?'))return;
+function addDue(id,name){
+ openModal(`<h2>বাকিতে কাজ — ${esc(name||'')}</h2>
+ <form class="grid" id="addDueForm">
+  <div><label>কি কাজ / সার্ভিস</label><select id="adCat">${meta.incomeCats.filter(c=>c!==TOTAL_CAT).map(c=>`<option>${esc(c)}</option>`).join('')}</select></div>
+  <div><label>মোট টাকা (৳) *</label><input id="adAmt" type="number" min="0.01" step="any" required></div>
+  <div><label>এখন জমা (৳)</label><input id="adPaid" type="number" min="0" step="any" value="0"><small id="adRemain" style="color:var(--muted)"></small></div>
+  <div><label>তারিখ</label><input id="adDate" type="date" value="${today()}"></div>
+  <div><label>নোট</label><input id="adNote" placeholder="বিবরণ"></div>
+  <div style="align-self:end"><button class="btn">বাকি যোগ করো</button>
+  <button class="btn gray" type="button" onclick="closeModal()">বাতিল</button></div></form>`);
+ const upd=()=>{const a=Number($('adAmt').value)||0,p=Number($('adPaid').value)||0;
+  $('adRemain').textContent=a>0?(p>a?'জমা মোটের বেশি হতে পারবে না':`বাকি থাকবে ${bn(a-p)}`):''};
+ $('adAmt').oninput=upd;$('adPaid').oninput=upd;
+ $('addDueForm').onsubmit=async e=>{e.preventDefault();
+  try{await api(`/api/customers/${id}/add-due`,{method:'POST',body:JSON.stringify({
+   category:$('adCat').value,amount:$('adAmt').value,paidAmount:$('adPaid').value,
+   date:$('adDate').value,note:$('adNote').value})});
+   closeModal();toast('বাকি যোগ হয়েছে');render()}catch(err){alert(err.message)}};
+}
+async function delCust(id){if(!confirm('গ্রাহক মুছে ফেলবা? তার বাকি এন্ট্রিগুলো হিসাবে থেকে যাবে।'))return;
  await api('/api/customers/'+id,{method:'DELETE'});render()}
 async function showLedger(id){
  const d=await api(`/api/customers/${id}/ledger`),c=d.customer;
  openModal(`<h2>লেজার — ${esc(c.name)}</h2>
- <p>${c.phone?''+esc(c.phone)+' ':''}${c.address?esc(c.address):''}<br>
- মোট কেনাকাটা <b>${bn(c.totalPurchases)}</b> • মোট জমা <b class="green">${bn(c.totalPaid)}</b> •
- বাকি <b class="red">${bn(c.dueAmount)}</b></p>
+ <p>${c.phone?`<a class="callbtn" href="tel:${esc(c.phone)}">📞 ${esc(c.phone)}</a> `:''}${c.address?esc(c.address):''}</p>
+ <div class="duemeta"><div><span>মোট কেনাকাটা</span><b>${bn(c.totalPurchases)}</b></div>
+  <div><span>মোট জমা</span><b class="green">${bn(c.totalPaid)}</b></div>
+  <div><span>বর্তমান বাকি</span><b class="red">${bn(c.dueAmount)}</b></div></div>
+ ${c.openingDue?`<p style="color:var(--muted)">শুরুর বাকি: ${bn(c.openingDue)}${c.writeOffTotal?' • মাফ: '+bn(c.writeOffTotal):''}</p>`:''}
+ <h3>বাকি এন্ট্রি (কোনটায় কত বাকি আছে)</h3>
+ ${d.dueEntries.length?`<div class="tblwrap"><table><thead><tr><th>তারিখ/সময়</th><th>সার্ভিস</th><th>মোট</th><th>জমা</th><th>বাকি ছিল</th><th>এখন বাকি</th></tr></thead>
+ <tbody>${d.dueEntries.map(e=>`<tr><td>${esc(e.date)}${e.savedAt?'<br><small>'+fmtSaved(e)+'</small>':''}</td>
+  <td>${esc(e.category)}${e.note?'<br><small>'+esc(e.note)+'</small>':''}</td><td>${bn(e.amount)}</td>
+  <td>${bn(e.paidAmount)}${e.allocated?'<br><small>পরে '+bn(e.allocated)+'</small>':''}</td>
+  <td>${bn(e.dueAmount)}</td><td class="${e.remaining>0?'red':'green'}"><b>${bn(e.remaining)}</b>${e.remaining>0?'<br><small>'+num(e.ageDays)+' দিন</small>':'<br><small>শোধ</small>'}</td></tr>`).join('')}</tbody></table></div>`
+ :'<div class="empty">বাকি এন্ট্রি নাই</div>'}
+ <h3>জমার ইতিহাস</h3>
+ ${d.payments.length?`<div class="tblwrap"><table><thead><tr><th>তারিখ/সময়</th><th>জমা</th><th>মাধ্যম</th><th>কে নিলো</th><th>নোট</th></tr></thead>
+ <tbody>${d.payments.map(p=>`<tr><td>${esc(p.date)}${p.savedAt?'<br><small>'+fmtSaved(p)+'</small>':''}</td>
+  <td class="green"><b>${bn(p.amount)}</b></td><td>${esc(p.paymentMethod)}</td><td>${esc(p.operator||'')}</td><td>${esc(p.note||'')}</td></tr>`).join('')}</tbody></table></div>`
+ :'<div class="empty">বাকি জমা হয় নাই এখনো</div>'}
+ ${d.writeOffs&&d.writeOffs.length?`<h3>মাফ (write-off)</h3>${d.writeOffs.map(w=>`<p>${esc(w.date)} • ${bn(w.amount)} • ${esc(w.note||'')}</p>`).join('')}`:''}
+ <h3>সব লেনদেন</h3>
  ${d.rows.length?`<div class="tblwrap"><table><thead><tr><th>তারিখ</th><th>বিবরণ</th><th>মোট</th><th>জমা</th><th>বাকি ব্যালেন্স</th></tr></thead>
  <tbody>${d.rows.map(e=>`<tr><td>${e.date}</td><td>${e.isCustomerPayment?'বাকি জমা':esc(e.category)} ${esc(e.note||'')}</td>
  <td>${bn(e.amount)}</td><td>${bn(e.paidAmount!==undefined?e.paidAmount:e.amount)}</td>
@@ -1046,10 +1121,16 @@ async function printStatement(id){
   <h2 style="text-align:center;margin:0">${esc(settings.shopName||'দোকান হিসাব')}</h2>
   <p style="text-align:center">${esc(settings.address||'')} ${settings.phone?'• '+esc(settings.phone):''}</p>
   <h3>গ্রাহক Statement: ${esc(c.name)} ${c.phone?'('+esc(c.phone)+')':''}</h3>
+  <p>মোট কেনাকাটা ${bn(c.totalPurchases)} • মোট জমা ${bn(c.totalPaid)} • বর্তমান বাকি <b>${bn(c.dueAmount)}</b></p>
+  <h4>বাকি এন্ট্রি</h4>
   <table style="width:100%;border-collapse:collapse" border="1" cellpadding="6">
-  <tr><th>তারিখ</th><th>বিবরণ</th><th>মোট</th><th>জমা</th><th>বাকি</th></tr>
-  ${d.rows.map(e=>`<tr><td>${e.date}</td><td>${e.isCustomerPayment?'বাকি জমা':esc(e.category)}</td>
-   <td>${bn(e.amount)}</td><td>${bn(e.paidAmount!==undefined?e.paidAmount:e.amount)}</td><td>${bn(e.balanceAfter)}</td></tr>`).join('')}
+  <tr><th>তারিখ</th><th>সার্ভিস</th><th>মোট</th><th>জমা</th><th>এখন বাকি</th></tr>
+  ${d.dueEntries.map(e=>`<tr><td>${esc(e.date)}</td><td>${esc(e.category)}</td>
+   <td>${bn(e.amount)}</td><td>${bn(e.paidAmount)}</td><td>${bn(e.remaining)}</td></tr>`).join('')}
+  </table><h4>জমার ইতিহাস</h4>
+  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="6">
+  <tr><th>তারিখ</th><th>জমা</th><th>মাধ্যম</th></tr>
+  ${d.payments.map(p=>`<tr><td>${esc(p.date)}</td><td>${bn(p.amount)}</td><td>${esc(p.paymentMethod)}</td></tr>`).join('')}
   </table><h3>বর্তমান বাকি: ${bn(c.dueAmount)}</h3></div>`);
 }
 </script>
