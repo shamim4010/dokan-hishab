@@ -29,7 +29,7 @@ const DEFAULT_STOCK=[
 let models={},usingMongo=false,savedPin='';
 const mem={entries:[],customers:[],prices:[],closings:[],stock:[],settings:{},history:[],recurring:[],adjustments:[],users:[],snapshots:[]};
 const uid=()=>crypto.randomUUID();
-const todayStr=()=>new Date().toISOString().slice(0,10);
+const todayStr=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const money=n=>Math.round((Number(n)||0)*100)/100;
 const str=(v,max=200)=>String(v??'').trim().slice(0,max);
 const validDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'')&&!isNaN(Date.parse(d));

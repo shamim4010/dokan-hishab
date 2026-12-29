@@ -499,6 +499,23 @@ select.csel-native{display:none!important}
 .callbtn{display:inline-flex;align-items:center;gap:6px;color:var(--brand);font-weight:700;text-decoration:none}
 .agingrow{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
 @media(max-width:520px){.duegrid{grid-template-columns:1fr}.duemeta{grid-template-columns:repeat(3,1fr)}}
+
+/* v16: bigger readable text + clear details */
+body{font-size:17px;line-height:1.55}
+label{font-size:15.5px;font-weight:600}
+input,select,textarea{font-size:17px!important;padding:13px 14px}
+.btn{font-size:16.5px;padding:12px 18px}.btn.small{font-size:14.5px;padding:8px 13px}
+.chip{font-size:16px!important;padding:11px 16px!important}
+table{font-size:16px}th{font-size:14.5px}td{padding:12px 10px}
+small{font-size:14px}
+.card .lbl{font-size:15px}.card .val{font-size:30px}
+h2{font-size:23px}h3{font-size:19px}
+.bottomnav button{font-size:13px!important}.bottomnav button .ic{font-size:21px}
+aside nav button{font-size:16px}
+.detail{display:block;margin-top:4px;font-size:15.5px;line-height:1.5;color:var(--text);white-space:normal;word-break:break-word}
+.detail b{font-weight:700}.detail .muted{color:var(--muted)}
+.catname{font-size:17px;font-weight:700}
+@media(max-width:640px){body{font-size:16.5px}table{font-size:15.5px}.card .val{font-size:27px}h2{font-size:21px}}
 </style></head><body>
 <div id="offlineBar">ইন্টারনেট নাই, হিসাব সেভ হবে না। সংযোগ ফিরলে আবার চেষ্টা করো।</div>
 <div id="loginScreen"><div class="loginbox">
@@ -540,7 +557,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const bn=n=>'৳'+Number(n||0).toLocaleString('bn-BD',{maximumFractionDigits:2});
 const num=n=>Number(n||0).toLocaleString('bn-BD');
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const TOTAL_CAT='মোট বিক্রি (একসাথে)';
 const fmtSaved=e=>{const t=e&&(e.savedAt||e.createdAt);return t?new Date(t).toLocaleString('bn-BD',{timeZone:'Asia/Dhaka',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'}):''};
 const entryRange=e=>e.isTotalEntry?`${e.dateFrom||e.date} থেকে ${e.dateTo||e.date}`:e.date;
@@ -608,6 +625,7 @@ async function enterApp(){
   else alert('Drive connect হয় নাই: '+(dp.get('msg')||'আবার চেষ্টা করো'));
  }
 }
+window.addEventListener('unhandledrejection',e=>{const m=e.reason&&e.reason.message;if(m)alert(m)});
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2400)}
 function openModal(html){$('modalBox').innerHTML=html;$('modal').classList.add('open')}
 function closeModal(){$('modal').classList.remove('open')}
@@ -702,14 +720,17 @@ function render(){
 const statCard=(lbl,val,cls='navy')=>`<div class="card"><div class="lbl">${lbl}</div><div class="val ${cls}">${val}</div></div>`;
 const statusBadge=e=>{const s=e.paymentStatus||'paid';
  return `<span class="badge ${s}">${e.fullyReceived?'সম্পূর্ণ রিসিভ':s==='paid'?'জমা হয়েছে':s==='partial'?'আংশিক':'বাকি'}</span>`};
+const detailLine=e=>{
+ const reason=e.isCustomerPayment?'বাকি জমা':e.type==='expense'?'খরচের কারণ':'সার্ভিস / আয়ের কারণ';
+ return `<span class="detail"><span class="muted">${reason}:</span> <b>${esc(e.category||'—')}</b>${e.note?`<br><span class="muted">বিবরণ:</span> <b>${esc(e.note)}</b>`:''}${e.customerName?`<br><span class="muted">গ্রাহক:</span> ${esc(e.customerName)}${e.customerPhone?' • '+esc(e.customerPhone):''}`:''}</span>`};
 function entryRow(e,actions=true){
  const paid=e.paidAmount!==undefined?e.paidAmount:e.amount;
  return `<tr><td>${entryRange(e)}<br><small style="color:var(--muted)">${esc(e.txnId||'')}</small>${fmtSaved(e)?`<br><small style="color:var(--muted)">সেভ: ${fmtSaved(e)}</small>`:''}</td>
  <td class="${e.type==='income'?'green':'red'}"><b>${e.isCustomerPayment?'বাকি জমা':e.type==='income'?'আয়':'খরচ'}</b></td>
- <td>${esc(e.category)}${e.isTotalEntry?' <span class="badge partial">মোট বিক্রি</span>':''}<br><small>${esc(e.paymentMethod||'নগদ')}</small></td>
+ <td>${detailLine(e)}${e.isTotalEntry?' <span class="badge partial">মোট বিক্রি</span>':''}<br><small>মাধ্যম: ${esc(e.paymentMethod||'নগদ')}</small></td>
  <td>${e.quantity?num(e.quantity)+' × '+bn(e.rate):'—'}</td>
  <td><b>${bn(e.amount)}</b>${e.waivedAmount?`<br><small>হিসাব ${bn(e.grossAmount??e.amount)} • জমা ${bn(paid)} • ছাড় ${bn(e.waivedAmount)}</small>`:paid<e.amount?`<br><small>জমা ${bn(paid)} • বাকি ${bn(e.amount-paid)}</small>`:''}</td>
- <td>${statusBadge(e)}<br><small>${esc([e.customerName,e.customerPhone,e.note].filter(Boolean).join(' — '))}</small>
+ <td>${statusBadge(e)}
  ${e.operator?`<br><small style="color:var(--muted)">${esc(e.operator)}${e.editedCount?' • '+num(e.editedCount)+' বার বদল':''}</small>`:''}</td>
  ${actions?`<td style="white-space:nowrap">
   <button class="btn small ghost" onclick='printReceipt(${JSON.stringify(e).replace(/'/g,"\\'")})' title="রসিদ" aria-label="রসিদ"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg></button>
@@ -717,7 +738,7 @@ function entryRow(e,actions=true){
   <button class="btn small red" onclick="delEntry('${e.id}')" aria-label="মুছো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></td>`:''}</tr>`;
 }
 const entryTable=(list,actions=true)=>list.length?
- `<div class="tblwrap"><table><thead><tr><th>তারিখ</th><th>ধরন</th><th>ক্যাটাগরি</th><th>পরিমাণ×রেট</th><th>মোট</th><th>অবস্থা</th>${actions?'<th></th>':''}</tr></thead>
+ `<div class="tblwrap"><table><thead><tr><th>তারিখ</th><th>ধরন</th><th>কিসের জন্য / বিবরণ</th><th>পরিমাণ×রেট</th><th>মোট</th><th>অবস্থা</th>${actions?'<th></th>':''}</tr></thead>
  <tbody>${list.map(e=>entryRow(e,actions)).join('')}</tbody></table></div>`
  :'<div class="empty">কোনো এন্ট্রি নাই</div>';
 function printHtml(html){$('printArea').innerHTML=html;window.print()}
@@ -728,8 +749,8 @@ function printReceipt(e){
   <h2 style="margin:4px 0">${esc(settings.shopName||'দোকান হিসাব')}</h2>
   <div>${esc(settings.address||'')} ${settings.phone?'• '+esc(settings.phone):''}</div><hr>
   <p style="text-align:left">রসিদ: ${esc(e.txnId||'')}<br>তারিখ: ${entryRange(e)}${fmtSaved(e)?'<br>সেভের সময়: '+fmtSaved(e):''}<br>গ্রাহক: ${esc(e.customerName||'—')}${e.customerPhone?' • '+esc(e.customerPhone):''}<br>
-  সার্ভিস: ${esc(e.category)}<br>${e.quantity?'পরিমাণ: '+num(e.quantity)+' × '+bn(e.rate)+'<br>':''}
-  মাধ্যম: ${esc(e.paymentMethod||'নগদ')}${e.note?'<br>নোট: '+esc(e.note):''}</p><hr>
+  ${e.type==='expense'?'খরচের কারণ':'সার্ভিস / আয়ের কারণ'}: <b>${esc(e.category)}</b><br>${e.note?'বিবরণ: <b>'+esc(e.note)+'</b><br>':''}${e.quantity?'পরিমাণ: '+num(e.quantity)+' × '+bn(e.rate)+'<br>':''}
+  মাধ্যম: ${esc(e.paymentMethod||'নগদ')}</p><hr>
   <h3>মোট: ${bn(e.grossAmount??e.amount)} &nbsp; জমা: ${bn(paid)}${e.waivedAmount?' &nbsp; ছাড়: '+bn(e.waivedAmount):''} &nbsp; বাকি: ${bn(e.dueAmount!==undefined?e.dueAmount:e.amount-paid)}</h3>
   <p>ধন্যবাদ! আবার আসবেন </p></div>`);
 }
@@ -741,9 +762,9 @@ async function delEntry(id){
  try{await api('/api/entries/'+id,{method:'DELETE',
   body:JSON.stringify({note})});toast('মুছে গেছে');render()}
  catch(e){alert(e.message)}}
-function editEntry(e){editId=e.id;go('add');const wait=setInterval(()=>{
+function editEntry(e){editId=e.id;go('add');let tries=0;const wait=setInterval(()=>{if(++tries>80){clearInterval(wait);return}
  if(!$('fCat')||!window._entryCusts)return;clearInterval(wait);
- $('fType').value=e.type;fillCats();$('fCat').value=e.category;syncSvcChips();
+ $('fType').value=e.type;fillCats(e.category);$('fCat').value=e.category;syncSvcChips();
  $('fQty').value=e.quantity||'';$('fRate').value=e.rate||'';$('fAmt').value=e.grossAmount??e.amount;
  $('fPaid').value=e.paidAmount!==undefined?e.paidAmount:e.amount;$('fPaid').dataset.touched=1;
  if($('fFull'))$('fFull').checked=!!e.fullyReceived;
@@ -828,11 +849,12 @@ async function shareDailySummary(){
  const text=window._dailySummary||'';
  if(navigator.share){try{await navigator.share({title:'আজকের হিসাব',text});return}catch{}}
  copyDailySummary();}
-function fillCats(){
+function fillCats(extra){
  const svc=prices.filter(p=>p.enabled!==false).map(p=>p.service).filter(Boolean);
  const cats=$('fType').value==='income'
   ?[...new Set([...(svc.length?svc:meta.incomeCats.filter(c=>c!==TOTAL_CAT)),'অন্যান্য আয়',TOTAL_CAT])]
   :meta.expenseCats;
+ if(extra&&!cats.includes(extra))cats.push(extra);
  if(!cats.includes($('fCat').value))$('fCat').value=cats[0]||'';
  renderSvcChips(cats);applyRate();toggleTotalFields();
 }
@@ -866,8 +888,8 @@ function toggleTotalFields(){syncSvcChips();
  document.querySelectorAll('.incomeOnly').forEach(el=>el.classList.toggle('hidden',!!isExpense));
  document.querySelectorAll('.expenseOnly').forEach(el=>el.classList.toggle('hidden',!isExpense));
  if($('amtLabel'))$('amtLabel').textContent=isExpense?'কয় টাকা খরচ হইলো (৳) *':'মোট পরিমাণ (৳) *';
- if($('noteLabel'))$('noteLabel').textContent=isExpense?'বিবরণ (যদি থাকে)':'নোট';
- if($('fNote'))$('fNote').placeholder=isExpense?'যেমন: A4 কাগজ ১ রিম':'বিবরণ';
+ if($('noteLabel'))$('noteLabel').textContent=isExpense?'খরচের বিবরণ (কিসের জন্য খরচ)':'বিবরণ (কিসের জন্য আয়)';
+ if($('fNote'))$('fNote').placeholder=isExpense?'যেমন: A4 কাগজ ১ রিম, দোকান থেকে কেনা':'যেমন: NID ফটোকপি ৪০ পৃষ্ঠা';
  if($('methodLabel'))$('methodLabel').textContent=isExpense?'কিভাবে দিলা':'পেমেন্ট মাধ্যম';
  if($('formTitle')&&!editId)$('formTitle').textContent=isExpense?'+ নতুন খরচ':'+ নতুন আয় / খরচ';
  const showFull=$('fType')&&$('fType').value==='income'&&!isTotal;
@@ -916,7 +938,7 @@ async function vAdd(){
     <input id="fCust" placeholder="নতুন গ্রাহকের নাম *">
     <input id="fCustPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="মোবাইল নম্বর (01XXXXXXXXX)">
    </div></div>
-  <div><label id="noteLabel">নোট</label><input id="fNote" placeholder="বিবরণ"></div>
+  <div><label id="noteLabel">বিবরণ (কিসের জন্য আয়)</label><input id="fNote" placeholder="যেমন: NID ফটোকপি ৪০ পৃষ্ঠা"></div>
   <div><label>হিসাব উঠবে যার নামে</label>
    <input value="${esc(currentUser?currentUser.name:'')}" readonly tabindex="-1"
     style="background:var(--primary-soft);font-weight:600"></div>
@@ -954,6 +976,29 @@ async function vAdd(){
     toast('সেভ হয়েছে '+r.txnId+(fmtSaved(r)?' • '+fmtSaved(r):''));render()}
   }catch(err){alert(err.message)}};
  loadRecurring();
+}
+async function loadRecurring(){
+ const box=$('recurringBox');if(!box)return;
+ try{const list=await api('/api/recurring');
+  box.innerHTML=`<p style="color:var(--muted)">প্রতি মাসের নির্দিষ্ট খরচ (ভাড়া, ইন্টারনেট ইত্যাদি) এখানে রাখো, এক ক্লিকে এই মাসের খরচ তৈরি হবে।</p>
+  <form class="grid" id="recForm">
+   <div><label>কি জন্য খরচ *</label><input id="rCat" required placeholder="যেমন: দোকান ভাড়া"></div>
+   <div><label>বিবরণ</label><input id="rDesc" placeholder="যেমন: জানুয়ারি মাসের ভাড়া"></div>
+   <div><label>কয় টাকা (৳) *</label><input id="rAmt" type="number" min="0.01" step="any" required></div>
+   <div><label>মাসের কত তারিখে</label><input id="rDay" type="number" min="1" max="28" value="1"></div>
+   <div><label>মাধ্যম</label><select id="rMethod">${meta.paymentMethods.map(m=>`<option>${esc(m)}</option>`).join('')}</select></div>
+   <div style="align-self:end"><button class="btn">+ নিয়মিত খরচ যোগ</button></div>
+  </form>
+  <div style="margin:12px 0"><button class="btn greenb" type="button" onclick="genRecurring()">এই মাসের নিয়মিত খরচ তৈরি করো</button></div>
+  ${list.length?`<div class="tblwrap"><table><thead><tr><th>কি জন্য</th><th>বিবরণ</th><th>টাকা</th><th>তারিখ</th><th>মাধ্যম</th><th></th></tr></thead>
+  <tbody>${list.map(r=>`<tr><td><b>${esc(r.category)}</b></td><td>${esc(r.description||'—')}</td><td><b>${bn(r.amount)}</b></td>
+   <td>প্রতি মাসের ${num(r.dayOfMonth||1)} তারিখ</td><td>${esc(r.paymentMethod||'নগদ')}</td>
+   <td><button class="btn small red" onclick="delRecurring('${r.id}')">মুছো</button></td></tr>`).join('')}</tbody></table></div>`
+  :'<div class="empty">নিয়মিত খরচ নাই, উপরে যোগ করো</div>'}`;
+  $('recForm').onsubmit=async e=>{e.preventDefault();
+   try{await api('/api/recurring',{method:'POST',body:JSON.stringify({category:$('rCat').value,description:$('rDesc').value,amount:$('rAmt').value,dayOfMonth:$('rDay').value,paymentMethod:$('rMethod').value})});
+   toast('নিয়মিত খরচ যোগ হয়েছে');loadRecurring()}catch(err){alert(err.message)}};
+ }catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
 }
 async function genRecurring(){const r=await api('/api/recurring/generate',{method:'POST',body:'{}'});
  toast(r.created?`${num(r.created)}টা খরচ তৈরি হয়েছে`:'এই মাসে আগেই তৈরি করা আছে');loadRecurring()}
@@ -1125,12 +1170,12 @@ async function printStatement(id){
   <h4>বাকি এন্ট্রি</h4>
   <table style="width:100%;border-collapse:collapse" border="1" cellpadding="6">
   <tr><th>তারিখ</th><th>সার্ভিস</th><th>মোট</th><th>জমা</th><th>এখন বাকি</th></tr>
-  ${d.dueEntries.map(e=>`<tr><td>${esc(e.date)}</td><td>${esc(e.category)}</td>
+  ${d.dueEntries.map(e=>`<tr><td>${esc(e.date)}</td><td><b>${esc(e.category)}</b>${e.note?'<br>'+esc(e.note):''}</td>
    <td>${bn(e.amount)}</td><td>${bn(e.paidAmount)}</td><td>${bn(e.remaining)}</td></tr>`).join('')}
   </table><h4>জমার ইতিহাস</h4>
   <table style="width:100%;border-collapse:collapse" border="1" cellpadding="6">
   <tr><th>তারিখ</th><th>জমা</th><th>মাধ্যম</th></tr>
-  ${d.payments.map(p=>`<tr><td>${esc(p.date)}</td><td>${bn(p.amount)}</td><td>${esc(p.paymentMethod)}</td></tr>`).join('')}
+  ${d.payments.map(p=>`<tr><td>${esc(p.date)}</td><td>${bn(p.amount)}</td><td>${esc(p.paymentMethod)}${p.note?' — '+esc(p.note):''}</td></tr>`).join('')}
   </table><h3>বর্তমান বাকি: ${bn(c.dueAmount)}</h3></div>`);
 }
 </script>
@@ -1240,6 +1285,7 @@ async function vReport(){
 }
 let lastReport=null;
 async function loadReport(custom){
+ if(custom&&(!$('rFrom').value||!$('rTo').value))return alert('আগে থেকে আর পর্যন্ত তারিখ দাও');
  const q=custom?`from=${$('rFrom').value}&to=${$('rTo').value}`:`kind=${reportKind}`;
  const d=await api('/api/report?'+q);lastReport=d;
  if(!custom){$('rFrom').value=d.from;$('rTo').value=d.to}
@@ -1266,6 +1312,8 @@ async function loadReport(custom){
   <tbody>${Object.entries(s.expByCat).sort((a,b)=>b[1]-a[1]).map(x=>`<tr><td>${esc(x[0])}</td>
   <td class="red">${bn(x[1])}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">খরচ নাই</div>'}</div>
  </div>
+ <h3>সব হিসাবের বিবরণ (কিসের জন্য আয়/খরচ)</h3>
+ ${d.entries&&d.entries.length?entryTable(d.entries,false):'<div class="empty">এই সময়ে কোনো হিসাব নাই</div>'}
  <h3>বাকি রিপোর্ট</h3>
  ${d.dueReport.length?`<div class="tblwrap"><table><thead><tr><th>গ্রাহক</th><th>মোবাইল</th><th>বাকি</th><th>শেষ বাকি</th></tr></thead>
  <tbody>${d.dueReport.map(c=>`<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.phone||'')}</td>
@@ -1284,6 +1332,13 @@ function printReport(){if(!lastReport)return;const d=lastReport,s=d.summary;
  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="6">
  <tr><th>তারিখ</th><th>বিক্রি</th><th>খরচ</th><th>লাভ</th></tr>
  ${d.byDay.map(x=>`<tr><td>${x.date}</td><td>${bn(x.income)}</td><td>${bn(x.expense)}</td><td>${bn(x.income-x.expense)}</td></tr>`).join('')}
+ </table>
+ <h3>সব হিসাবের বিবরণ</h3>
+ <table style="width:100%;border-collapse:collapse" border="1" cellpadding="6">
+ <tr><th>তারিখ</th><th>ধরন</th><th>কিসের জন্য / বিবরণ</th><th>টাকা</th><th>জমা</th></tr>
+ ${(d.entries||[]).map(e=>`<tr><td>${esc(e.date)}</td><td>${e.type==='income'?'আয়':'খরচ'}</td>
+ <td><b>${esc(e.category)}</b>${e.note?' — '+esc(e.note):''}${e.customerName?' ('+esc(e.customerName)+')':''}</td>
+ <td>${bn(e.amount)}</td><td>${bn(e.paidAmount!==undefined?e.paidAmount:e.amount)}</td></tr>`).join('')}
  </table></div>`)}
 
 async function vCash(){
@@ -1356,7 +1411,7 @@ const sevBadge=s=>s==='high'?'<span class="badge due">জরুরি</span>'
  :'<span class="badge">সাধারণ</span>';
 const fmtBeforeAfter=h=>{
  const f=o=>o?esc([o.category,o.amount!==undefined?'৳'+o.amount:'',
-  o.dueAmount!==undefined?'বাকি ৳'+o.dueAmount:'',o.date||''].filter(Boolean).join(' ')):'';
+  o.dueAmount!==undefined?'বাকি ৳'+o.dueAmount:'',o.note?'বিবরণ: '+o.note:'',o.customerName||'',o.date||''].filter(Boolean).join(' ')):'';
  return(h.before||h.after)?`<br><small style="color:var(--muted)">${f(h.before)} → ${f(h.after)}</small>`:''};
 async function loadAdmin(date){
  date=date||today();
@@ -1542,7 +1597,7 @@ async function loadAdmin(date){
   ${d.deleted.length?`<div class="tblwrap"><table>
    <thead><tr><th>তারিখ</th><th>ক্যাটাগরি</th><th>পরিমাণ</th><th>কে মুছেছে</th><th>কারণ</th><th>কাজ</th></tr></thead>
    <tbody>${d.deleted.map(e=>`<tr><td>${e.date}<br><small>${esc(e.txnId||'')}</small></td>
-    <td>${esc(e.category)}<br><small>${esc(e.customerName||'')}</small></td>
+    <td>${detailLine(e)}</td>
     <td><b>${bn(e.amount)}</b></td><td>${esc(e.deletedBy||e.operator||'—')}</td>
     <td>${esc(e.deleteNote||'—')}</td>
     <td style="white-space:nowrap">
@@ -1709,13 +1764,13 @@ async function vSettings(){
   await api('/api/settings',{method:'PUT',body:JSON.stringify(body)});
   toast('সেটিংস সেভ হয়েছে');await boot(false);render()};
 }
-async function importJson(){
- const f=$('importFile').files[0];if(!f)return alert('আগে JSON file বেছে নাও');
+async function adminImport(){
+ const f=$('adminImportFile')&&$('adminImportFile').files[0];if(!f)return alert('আগে JSON backup file বেছে নাও');
  let data;try{data=JSON.parse(await f.text())}catch{return alert('ভুল JSON file')}
- if($('importReplace').checked&&!confirm('আগের সব data মুছে restore করবা?'))return;
- const r=await api('/api/import'+($('importReplace').checked?'?replace=1':''),
-  {method:'POST',body:JSON.stringify(data)});
- toast('Restore হয়েছে: '+num(r.added)+' এন্ট্রি');render();
+ const replace=$('adminImportReplace')&&$('adminImportReplace').checked;
+ if(replace&&!confirm('আগের সব data মুছে restore করবা?'))return;
+ try{const r=await api('/api/import'+(replace?'?replace=1':''),{method:'POST',body:JSON.stringify(data)});
+ toast('Restore হয়েছে: '+num(r.added)+' এন্ট্রি');await boot(false);render()}catch(e){alert(e.message)}
 }
 async function boot(first=true){
  meta=await api('/api/meta');
