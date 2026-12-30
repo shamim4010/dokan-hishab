@@ -963,3 +963,8 @@ body.dark .cust-balance-filters button{background:#1b1832}
 body.dark .cust-net-card{background:rgba(11,138,95,.22)}body.dark .cust-net-card.payable{background:rgba(220,38,38,.22)}
 body.dark .cust-net-card b{color:#34d399}body.dark .cust-net-card.payable b{color:#ff7b7b}
 @media(max-width:420px){.recenttabs .chip{font-size:11.5px!important;padding:6px 1px!important}.cust-balance-filters button{font-size:14px;padding:8px 6px}.cust-total-card{min-height:104px}}
+
+/* v109 baki order: tabs, totals, new member, search/filter */
+#custSummary{margin-top:12px}
+#custSummary .cust-total-grid{margin:0 0 12px}
+#newMemberSection{margin:0 0 12px}

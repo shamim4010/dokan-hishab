@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>দোকান হিসাব — Premium Shop Accounting</title>
-<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v108">
+<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v109">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1008,7 +1008,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.txncard:focus-v
  section{padding:18px 15px}
 }
 @media(max-width:400px){main{padding-left:11px;padding-right:11px}.card{padding:15px 13px}section{padding:16px 13px}}
-</style><link rel="stylesheet" href="/tw.css?v=13"><link rel="stylesheet" href="/pro.css?v=9"><link rel="stylesheet" href="/redesign.css?v=7"><link rel="stylesheet" href="/screenshot.css?v=27"><link rel="stylesheet" href="/print.css?v=2"></head><body>
+</style><link rel="stylesheet" href="/tw.css?v=13"><link rel="stylesheet" href="/pro.css?v=9"><link rel="stylesheet" href="/redesign.css?v=7"><link rel="stylesheet" href="/screenshot.css?v=28"><link rel="stylesheet" href="/print.css?v=2"></head><body>
 <div id="offlineBar">ইন্টারনেট নাই, হিসাব সেভ হবে না। সংযোগ ফিরলে আবার চেষ্টা করো।</div>
 <div id="loginScreen"><div class="loginbox">
  <div class="logo">দ</div><h1 id="loginShop">দোকান হিসাব</h1><p class="login-sub">আপনার দোকানের পুরো হিসাব</p>
@@ -2185,7 +2185,7 @@ async function vCustomers(dueOnly=false){
   <button type="button" id="bakiTabAll" class="${team?'':'sel'}" onclick="setBakiTab('all')">গ্রাহক হিসাব</button>
   <button type="button" id="bakiTabTeam" class="${team?'sel':''}" onclick="setBakiTab('team')">আমাদের হিসাব</button>
  </div>`:'';
- $('view').innerHTML=addSection+tabs+`
+ $('view').innerHTML=tabs+`<div id="custSummary" class="${team?'hidden':''}"></div>`+addSection+`
  <section id="bakiAllSection" class="${team?'hidden':''}">
  <div class="cust-searchwrap"><div class="cust-searchrow"><input id="cq" type="search" placeholder="কাস্টমার খুঁজুন" autocomplete="off" oninput="instantCustomerSearch()">
  <button type="button" id="areaFilterBtn" class="cust-filterbtn" onclick="toggleAreaFilter()" aria-expanded="false" aria-haspopup="listbox">⚙ ফিল্টার</button></div>
@@ -2207,7 +2207,8 @@ function setBakiTab(tab){
  const allBtn=$('bakiTabAll'),teamBtn=$('bakiTabTeam');
  if(allBtn)allBtn.classList.toggle('sel',!team);
  if(teamBtn)teamBtn.classList.toggle('sel',team);
- const add=$('newMemberSection'),all=$('bakiAllSection'),teamSec=$('bakiTeamSection');
+ const add=$('newMemberSection'),all=$('bakiAllSection'),teamSec=$('bakiTeamSection'),sum=$('custSummary');
+ if(sum)sum.classList.toggle('hidden',team);
  if(add)add.classList.toggle('hidden',team);
  if(all)all.classList.toggle('hidden',team);
  if(teamSec)teamSec.classList.toggle('hidden',!team);
@@ -2301,13 +2302,12 @@ function renderCustomers(){
  }
  const duePeople=searched.filter(c=>(c.dueAmount||0)>0).length;
  const payablePeople=searched.filter(c=>(c.payableDue||0)>0).length;
- const netBalance=totalDue-totalPayable;
  const summary=`<div class="cust-total-grid">
   <div class="dash-mini due cust-total-card"><div class="lbl">মোট বাকি</div><div class="val">${bn(totalDue)}</div><div class="sub">${num(duePeople)} জনের কাছে পাওনা</div></div>
   <div class="dash-mini payable cust-total-card"><div class="lbl">মোট দেনা</div><div class="val red">${bn(totalPayable)}</div><div class="sub">${num(payablePeople)} জনকে দিতে হবে</div></div>
-  <div class="cust-net-card ${netBalance<0?'payable':'receivable'}"><div><span>নিট ব্যালেন্স</span><small>${netBalance<0?'সব মিলিয়ে আমাদের দিতে হবে':netBalance>0?'সব মিলিয়ে আমরা পাবো':'বাকি আর দেনা সমান'}</small></div><b>${bn(Math.abs(netBalance))}</b></div>
  </div>`;
- $('custBox').innerHTML=summary+body;
+ if($('custSummary'))$('custSummary').innerHTML=summary;
+ $('custBox').innerHTML=body;
 }
 function pickCustPhoto(id,ev){if(ev){ev.stopPropagation();ev.preventDefault();}
  const inp=document.createElement('input');inp.type='file';inp.accept='image/*';
