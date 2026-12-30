@@ -212,7 +212,10 @@ window.shareStatementImage=async function(id,target){
   const payableDue=Number(c.payableDue||0);const H=196+150+(payableDue>0?108:0)+92+listH+64;
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;
   const x=cv.getContext('2d'),F=(w,sz)=>`${w} ${sz}px Nikosh,"Hind Siliguri",sans-serif`;
-  const rr=(a,b,w,h,r)=>{x.beginPath();x.roundRect(a,b,w,h,r)};
+  /* v115 fix: FB (stylish Baloo font) was used but never defined, so every
+     statement draw threw and WhatsApp/Messenger showed an error toast. */
+  const FB=(w,sz)=>`${w} ${sz}px "Baloo Da 2",Nikosh,"Hind Siliguri",sans-serif`;
+  const rr=(a,b,w,h,r)=>{x.beginPath();if(x.roundRect)x.roundRect(a,b,w,h,r);else x.rect(a,b,w,h)};
   const clip=(t,max)=>{t=String(t||'');if(x.measureText(t).width<=max)return t;
     while(t.length>1&&x.measureText(t+'…').width>max)t=t.slice(0,-1);return t+'…';};
   x.fillStyle='#eef0f7';x.fillRect(0,0,W,H);

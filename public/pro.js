@@ -35,7 +35,12 @@ document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-msg]');if(!b)return;
  if(b.dataset.stmt&&typeof shareStatementImage==='function'){
    b.disabled=true;try{await shareStatementImage(b.dataset.cust,b.dataset.stmt)}
-   catch(err){toast('স্টেটমেন্ট তৈরি করা গেল না')}b.disabled=false;return}
+   catch(err){/* v115: statement image fail হলেও direct chat খুলবেই, error toast না */
+     const t=decodeURIComponent(b.dataset.text||''),ph=intlPhone(b.dataset.phone);
+     if(b.dataset.stmt==='wa'&&ph)location.href=`https://wa.me/${ph}?text=${encodeURIComponent(t)}`;
+     else if(b.dataset.stmt==='msgr'&&b.dataset.msgr)location.href='https://m.me/'+encodeURIComponent(String(b.dataset.msgr).replace(/[^A-Za-z0-9._-]/g,''))+'?text='+encodeURIComponent(t);
+     else toast('Connect ঠিক করে আবার চেষ্টা করো 💬');}
+   b.disabled=false;return}
  const text=decodeURIComponent(b.dataset.text||''),phone=intlPhone(b.dataset.phone);
  if(b.dataset.msg==='sms'){location.href=(phone?'sms:+'+phone:'sms:')+'?&body='+encodeURIComponent(text);return}
  if(b.dataset.msg==='wa'){if(!phone){toast('WhatsApp নম্বর Connect করো 💬');return}location.href=`https://wa.me/${phone}?text=${encodeURIComponent(text)}`;return}

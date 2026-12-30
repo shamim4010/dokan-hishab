@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>দোকান হিসাব — Premium Shop Accounting</title>
-<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v114">
+<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v115">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1347,10 +1347,41 @@ function openMore(){
   +TABS.map(t=>`<button onclick="closeModal();go('${t[0]}')"><span>${t[1]}</span>${t[2]}</button>`).join('')
   +'</div><div class="sheet-actions"><button class="btn gray" aria-pressed="'+document.body.classList.contains('dark')+'" onclick="closeModal();toggleDark()">ডার্ক মোড: '+(document.body.classList.contains('dark')?'চালু':'বন্ধ')+'</button><button class="btn red" onclick="closeModal();logout()">লগআউট</button></div>');
 }
-window.addEventListener('hashchange',()=>{if(currentUser&&location.hash.replace('#','')!==currentTab)go(savedTab())});
+/* v115 phone back button / gesture: main tab (বাকি/নতুন হিসাব/রিপোর্ট/আরো)
+   থেকে back দিলে সরাসরি হোম, অন্য page (খাতা/স্টক/সেটিংস ইত্যাদি) থেকে
+   back দিলে আগের page, modal খোলা থাকলে back এ আগে modal বন্ধ। */
+const MAIN_TABS=['dash','due','add','report'];
+let _navPopAt=0,_navRestoring=false;
+const _navDesc=()=>({tab:currentTab,custId:window._custPageId||null});
+function _navPush(desc){try{history.pushState({dokanNav:desc},'',location.pathname+location.search+'#'+desc.tab)}catch(e){}}
+function _navReplace(desc){try{history.replaceState({dokanNav:desc},'',location.pathname+location.search+'#'+desc.tab)}catch(e){}}
+window.addEventListener('popstate',e=>{
+ _navPopAt=Date.now();
+ if(!currentUser)return;
+ const desc=e.state&&e.state.dokanNav;
+ /* modal / picker / dialog খোলা থাকলে back আগে সেটাই বন্ধ করবে, page বদলাবে না */
+ if(!$('dlgBackdrop').hidden){const b=document.querySelector('#dlgActions .dlg-btn');if(b)b.click();_navPush(_navDesc());return;}
+ if($('modal').classList.contains('open')||document.querySelector('.picker.open')){
+   closeOverlays();_navPush(_navDesc());return;}
+ /* main tab থেকে back = সরাসরি হোম (আগের main tab এ ফিরবে না) */
+ if(!window._custPageId&&MAIN_TABS.includes(currentTab)&&currentTab!=='dash'){
+   _navRestoring=true;go('dash',{fromBack:true});_navRestoring=false;_navReplace({tab:'dash',custId:null});return;}
+ if(!desc){ /* history তে আমাদের entry নাই: খাতা/sub-page হলে আগের জায়গায়, হোমে হলে কিছু না */
+   if(window._custPageId){_navRestoring=true;go(window._custReturnTab==='customers'?'customers':'due',{fromBack:true});_navRestoring=false}
+   else if(currentTab!=='dash'){_navRestoring=true;go('dash',{fromBack:true});_navRestoring=false}
+   return;}
+ _navRestoring=true;
+ if(desc.custId){if(currentTab!==desc.tab){currentTab=desc.tab}openCustomerPage(desc.custId,{fromBack:true})}
+ else go(desc.tab,{fromBack:true});
+ _navRestoring=false;
+});
+window.addEventListener('hashchange',()=>{if(Date.now()-_navPopAt<600)return;if(currentUser&&location.hash.replace('#','')!==currentTab)go(savedTab())});
 const savedTab=()=>{const h=location.hash.replace('#','');const t=TABS.some(x=>x[0]===h)?h:localStorage.getItem('dokanTab');return TABS.some(x=>x[0]===t)?t:'dash'};
-function go(tab){if(!TABS.some(x=>x[0]===tab))tab='dash';if(tab!=='add'){editId=null;window._editOrigin=null;window._editReturn=''}closeOverlays();window._custPage=null;window._custPageId=null;currentTab=tab;const t=TABS.find(x=>x[0]===tab);
- localStorage.setItem('dokanTab',tab);if(location.hash!=='#'+tab)history.replaceState({},'',location.pathname+location.search+'#'+tab);
+function go(tab,opts={}){if(!TABS.some(x=>x[0]===tab))tab='dash';const _changed=tab!==currentTab||!!window._custPageId;if(tab!=='add'){editId=null;window._editOrigin=null;window._editReturn=''}closeOverlays();window._custPage=null;window._custPageId=null;currentTab=tab;const t=TABS.find(x=>x[0]===tab);
+ localStorage.setItem('dokanTab',tab);
+ if(opts.fromBack||_navRestoring){if(location.hash!=='#'+tab)_navReplace({tab,custId:null})}
+ else if(_changed&&window._navReady)_navPush({tab,custId:null});
+ else if(location.hash!=='#'+tab)_navReplace({tab,custId:null});
  $('pageTitle').textContent={dash:'হোম',add:'নতুন হিসাব',due:'গ্রাহক',customers:'গ্রাহক',report:'রিপোর্ট',stock:'স্টক',cash:'ক্যাশ ক্লোজিং',income:'সব হিসাব',expense:'সব হিসাব',admin:'অ্যাডমিন প্যানেল'}[tab]||t[2];
  const _navTab={income:'report',expense:'report',customers:'due',services:'more',stock:'more',cash:'more',settings:'more',admin:'more'}[tab]||tab;
  document.querySelectorAll('[data-tab]').forEach(b=>{const on=b.dataset.tab===_navTab;
@@ -2507,8 +2538,10 @@ function setKhataTab(t){
  const box=$('khataTabBox');
  if(box)box.innerHTML=(window._khataTabHtml||{})[t]||'<div class="empty">নাই</div>';
 }
-async function openCustomerPage(id){
+async function openCustomerPage(id,opts={}){
+ const _newKhata=window._custPageId!==id;
  closeOverlays();
+ if(_newKhata&&!opts.fromBack&&!_navRestoring&&window._navReady)_navPush({tab:currentTab,custId:id});
  if(window._custPageId!==id&&['due','customers','dash'].includes(currentTab))window._custReturnTab=currentTab;
  if(currentTab==='due'&&window._bakiTab==='team')window._custReturnTab='due';
  if(window._custMenuTimer){clearInterval(window._custMenuTimer);window._custMenuTimer=null;}
@@ -3358,7 +3391,7 @@ async function adminImport(){
  toast('Restore হয়েছে: '+num(r.added)+' এন্ট্রি');await boot(false);render()}catch(e){uiAlert(e.message)}
 }
 async function boot(first=true){
- if(first){buildNav();go(savedTab())} // skeleton/cache সাথে সাথে, API পেছনে
+ if(first){buildNav();go(savedTab());window._navReady=true;_navReplace(_navDesc())} // skeleton/cache সাথে সাথে, API পেছনে
  const [m,st,pr]=await Promise.all([api('/api/meta'),api('/api/settings').catch(()=>({})),api('/api/prices').catch(()=>[])]);
  meta=m;settings=st;prices=pr;
  if(meta.user){currentUser=meta.user;localStorage.setItem('dokanUser',JSON.stringify(currentUser));
@@ -3454,5 +3487,5 @@ function labelTables(){document.querySelectorAll('#view table,#modalBox table').
  scan();
 })();
 </script>
-<script>window._vendor={};window.loadVendor=function(src){return window._vendor[src]||(window._vendor[src]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)}))};window.loadChart=function(){return window.Chart?Promise.resolve():loadVendor('/vendor/chart.umd.js')};</script><script src="/pro.js?v=36"></script><script src="/features.js?v=7"></script><script src="/screenshot.js?v=5"></script><script src="/export.js?v=10"></script>
+<script>window._vendor={};window.loadVendor=function(src){return window._vendor[src]||(window._vendor[src]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)}))};window.loadChart=function(){return window.Chart?Promise.resolve():loadVendor('/vendor/chart.umd.js')};</script><script src="/pro.js?v=37"></script><script src="/features.js?v=7"></script><script src="/screenshot.js?v=5"></script><script src="/export.js?v=11"></script>
 </body></html>
