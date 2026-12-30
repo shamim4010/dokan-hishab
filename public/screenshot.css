@@ -52,6 +52,11 @@ section h3{font-size:18px;font-weight:700;color:var(--text)}
  min-height:94px;padding:14px 2px;font:inherit;font-size:15px;font-weight:600;color:var(--text);cursor:pointer;box-shadow:var(--shadow)}
 .pro-quick b,.shot-quick4 b{display:block;font-size:27px;color:var(--brand);margin-bottom:6px;font-weight:700}
 body.dark .pro-quick b,body.dark .shot-quick4 b{color:#63f2c6}
+/* khata actions: dena jog on top row, tagada + statement centered below */
+.khata-quick-top.cols3{grid-template-columns:repeat(3,1fr)}
+.khata-quick-center{display:flex;justify-content:center;margin-top:12px}
+.khata-quick-center.cols3 button{flex:0 1 calc((100% - 24px)/3)}
+.khata-quick-center.cols4 button{flex:0 1 calc((100% - 36px)/4)}
 .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 .cards .card{padding:20px}
 .grid2{display:grid;grid-template-columns:1fr;gap:var(--shot-gap)}
@@ -269,6 +274,9 @@ body.dark .modal{background:radial-gradient(680px 440px at 112% -6%,#4a2fd6a6,tr
  .iconbtn{width:50px;height:50px}
  .pro-quick,.shot-quick4{gap:9px}
  .pro-quick button,.shot-quick4 button{min-height:88px;font-size:14px;border-radius:21px}
+ .khata-quick-center{margin-top:9px}
+ .khata-quick-center.cols3 button{flex-basis:calc((100% - 18px)/3)}
+ .khata-quick-center.cols4 button{flex-basis:calc((100% - 27px)/4)}
  form.grid{grid-template-columns:1fr}
  .tickrow{grid-template-columns:1fr 1fr}
 }

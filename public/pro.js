@@ -443,8 +443,8 @@ function mount(){
   ${payable>0?`<div style="margin-top:6px">মোট দেনা (ও পাবে): <b>${money(payable)}</b></div>`:''}
   ${limit?`<div>লিমিট ${money(limit)} · ${due>limit?'পার হয়েছে '+money(due-limit):'আরো দেওয়া যাবে '+money(limit-due)}</div><div class="mt-2 h-2 overflow-hidden rounded-full" style="background:#ffffff33"><div class="h-2" style="width:${pct}%;background:#ffb547"></div></div>`:''}
   ${c.promiseDate?`<div class="mt-2">দেওয়ার কথা: ${esc(c.promiseDate)}</div>`:''}</div>
-  <div class="pro-quick">${[['pay','↓','জমা নিন'],['add','↑','বাকি দিন'],['remind','✉','তাগাদা'],['print','⎙','স্টেটমেন্ট']].map(([k,i,l])=>`<button type="button" data-k="${k}"><b aria-hidden="true">${i}</b>${l}</button>`).join('')}</div>
-  <div class="pro-quick" style="margin-top:8px"><button type="button" data-k="addpayable"><b aria-hidden="true">＋</b>দেনা যোগ</button>${payable>0?`<button type="button" data-k="paypayable"><b aria-hidden="true">−</b>দেনা পরিশোধ</button>`:''}</div>
+  <div class="pro-quick khata-quick-top${payable>0?'':' cols3'}">${[['pay','↓','জমা নিন'],['add','↑','বাকি দিন'],['addpayable','＋','দেনা যোগ'],...(payable>0?[['paypayable','−','দেনা পরিশোধ']]:[])].map(([k,i,l])=>`<button type="button" data-k="${k}"><b aria-hidden="true">${i}</b>${l}</button>`).join('')}</div>
+  <div class="pro-quick khata-quick-center${payable>0?' cols4':' cols3'}">${[['remind','✉','তাগাদা'],['print','⎙','স্টেটমেন্ট']].map(([k,i,l])=>`<button type="button" data-k="${k}"><b aria-hidden="true">${i}</b>${l}</button>`).join('')}</div>
   ${msgSendRow(c.phone,khataMsg(c,due),'',{whatsapp:c.whatsapp,messenger:c.messenger,statementId:c.id})}
   <button type="button" class="btn gray w-full" data-k="edit">লিমিট, তারিখ ও নোট</button>
   ${c.khataNote?`<p class="rounded-2xl bg-soft p-3">${esc(c.khataNote)}</p>`:''}
