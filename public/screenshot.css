@@ -512,3 +512,50 @@ body.dark .khata-tabs{background:#1b1832}
 body.dark .khata-tabs button.active{background:#63f2c6;color:#06281e;box-shadow:none}
 body.dark .khata-tabs button.active span{background:rgba(6,40,30,.16);color:#06281e}
 @media(max-width:420px){.khata-tabs button{font-size:13.5px}}
+
+/* v83: income/expense category dropdown + entry screenshot fixes */
+.entry-section form.grid{gap:16px 14px}
+.entry-section label{margin:2px 0 8px;line-height:1.5;padding-top:2px;overflow:visible}
+.entry-section input,.entry-section textarea,.entry-section .csel-btn{min-height:58px}
+.entry-section .csel-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;
+ background:var(--surface);border:1px solid var(--border);border-radius:20px;color:var(--text);
+ padding:14px 18px;font:inherit;font-size:16.5px;font-weight:700;text-align:left;cursor:pointer}
+body.dark .entry-section .csel-btn{background:#1b1832;color:#f6f5ff}
+.entry-section .csel-btn .csel-val{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.45}
+.entry-section .csel-btn .chev{flex:none;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;
+ background:var(--primary-soft);color:var(--brand);font-size:16px;line-height:1}
+body.dark .entry-section .csel-btn .chev{color:#63f2c6}
+.baki-cust-box{padding:18px;border-radius:22px}
+.baki-cust-box>label{margin-top:0}
+.custinfo{margin-top:9px;line-height:1.5}
+.newcust{margin-top:12px;gap:12px}
+.due-preview{grid-column:1/-1;border-radius:20px;padding:16px 18px;font-size:16.5px;line-height:1.65;font-weight:600}
+.due-preview.is-baki{background:#fff3df!important;border:1.5px solid #f0c98a;color:#5c3a08!important}
+.due-preview.is-baki *{color:#5c3a08!important}
+.due-preview.is-full{background:#e7f8ef!important;border:1.5px solid #8fd8b4;color:#075c3d!important}
+.due-preview.is-full *{color:#075c3d!important}
+.due-preview.is-error{background:#ffecec!important;border:1.5px solid #f3aaaa;color:#9b1c1c!important}
+.due-preview.is-error *{color:#9b1c1c!important}
+body.dark .due-preview.is-baki{background:#33230d!important;border-color:#8a6425;color:#ffe1ae!important}
+body.dark .due-preview.is-baki *{color:#ffe1ae!important}
+body.dark .due-preview.is-full{background:#0d2d20!important;border-color:#1f7a55;color:#a7f3cf!important}
+body.dark .due-preview.is-full *{color:#a7f3cf!important}
+body.dark .due-preview.is-error{background:#38151a!important;border-color:#8f3540;color:#fecaca!important}
+body.dark .due-preview.is-error *{color:#fecaca!important}
+@media(max-width:820px){
+ main{padding-bottom:calc(154px + env(safe-area-inset-bottom))}
+ body[data-page="add"] .entry-section{padding:22px 18px 26px}
+ .entry-section form.grid{gap:15px 12px}
+ .save-row{position:static;padding:4px 0 2px}
+ .tickrow{gap:10px}
+ .checkline{min-height:56px;line-height:1.45}
+}
+
+@media(max-width:820px){
+ .entry-section form.grid{grid-template-columns:1fr 1fr}
+ .entry-section form.grid>*{min-width:0}
+ .entry-section form.grid>.full-field,.entry-section form.grid>.baki-cust-box,
+ .entry-section form.grid>.due-preview{grid-column:1/-1}
+}
+html{scroll-padding-top:124px}
+.entry-section label{white-space:normal;overflow:visible;text-overflow:clip}

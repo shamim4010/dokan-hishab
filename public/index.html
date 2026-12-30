@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>দোকান হিসাব — Premium Shop Accounting</title>
-<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v82">
+<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v83">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1007,7 +1007,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.txncard:focus-v
  section{padding:18px 15px}
 }
 @media(max-width:400px){main{padding-left:11px;padding-right:11px}.card{padding:15px 13px}section{padding:16px 13px}}
-</style><link rel="stylesheet" href="/tw.css?v=13"><link rel="stylesheet" href="/pro.css?v=9"><link rel="stylesheet" href="/redesign.css?v=7"><link rel="stylesheet" href="/screenshot.css?v=6"><link rel="stylesheet" href="/print.css?v=1"></head><body>
+</style><link rel="stylesheet" href="/tw.css?v=13"><link rel="stylesheet" href="/pro.css?v=9"><link rel="stylesheet" href="/redesign.css?v=7"><link rel="stylesheet" href="/screenshot.css?v=7"><link rel="stylesheet" href="/print.css?v=1"></head><body>
 <div id="offlineBar">ইন্টারনেট নাই, হিসাব সেভ হবে না। সংযোগ ফিরলে আবার চেষ্টা করো।</div>
 <div id="loginScreen"><div class="loginbox">
  <div class="logo">দ</div><h1 id="loginShop">দোকান হিসাব</h1><p class="login-sub">আপনার দোকানের পুরো হিসাব</p>
@@ -1212,7 +1212,7 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredIns
 async function installApp(){if(!deferredInstall)return toast('Browser menu থেকে "Add to Home screen" দাও');
  deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;
  const b=$('installBtn');if(b)b.classList.add('hidden')}
-if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js?v=80',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})} // SPA: update এ full page reload না, নতুন shell পরের খোলায় আসবে
+if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js?v=83',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})} // SPA: update এ full page reload না, নতুন shell পরের খোলায় আসবে
 // quick search + shortcuts
 function openSearch(){
  openModal(`<h2>খুঁজো</h2>
@@ -1761,10 +1761,11 @@ function fillCats(extra){
  renderSvcChips(cats);applyRate();toggleTotalFields();
 }
 function renderSvcChips(cats){
- const box=$('svcChips');if(!box)return;
+ const sel=$('fCatSel');if(!sel)return;
  const lbl=$('svcLabel');if(lbl)lbl.textContent=$('fType').value==='income'?'সার্ভিস':'খরচের ধরন';
- box.innerHTML=cats.map(c=>
-  `<button type="button" class="chip${c===TOTAL_CAT?' total':''}" data-cat="${esc(c)}" onclick="pickSvc(this.dataset.cat)">${esc(c)}</button>`).join('');
+ sel.setAttribute('aria-label',lbl?lbl.textContent:'সার্ভিস');
+ sel.innerHTML=cats.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
+ sel.value=$('fCat').value;
  syncSvcChips();
 }
 function renderMethodChips(){const box=$('methodChips');if(!box)return;
@@ -1801,7 +1802,9 @@ function syncBakiBox(){
 }
 const normBdPhoneClient=v=>{let x=String(v||'').replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[\s()\-]/g,'');if(!x||x.includes('*'))return'';if(x.startsWith('+880'))x='0'+x.slice(4);else if(x.startsWith('880'))x='0'+x.slice(3);return /^01[3-9]\d{8}$/.test(x)?x:null}; // mobile optional: empty ok, Bangla digits ok, masked ignored
 function syncSvcChips(){const v=$('fCat')?$('fCat').value:'';
- document.querySelectorAll('#svcChips .chip').forEach(ch=>ch.classList.toggle('sel',ch.dataset.cat===v))}
+ const sel=$('fCatSel');if(sel&&sel.value!==v)sel.value=v;
+ if(sel&&sel._cselBtn){const o=sel.options[sel.selectedIndex];
+  sel._cselBtn.querySelector('.csel-val').textContent=o?o.textContent:(v||'বেছে নাও')}}
 function pickSvc(cat){$('fCat').value=cat;applyRate();toggleTotalFields();syncSvcChips()}
 function toggleTotalFields(){syncSvcChips();
  const isExpense=$('fType')&&$('fType').value==='expense';
@@ -1853,7 +1856,7 @@ async function vAdd(){
  <form class="grid" id="entryForm">
   <div style="grid-column:1/-1"><select id="fType" aria-label="ধরন"><option value="income">আয়</option><option value="expense">খরচ</option></select></div>
   <div class="full-field"><label id="svcLabel">সার্ভিস</label><input type="hidden" id="fCat">
-   <div class="svcchips" id="svcChips"></div></div>
+   <select id="fCatSel" aria-label="সার্ভিস"></select></div>
   <div class="itemOnly"><label>পরিমাণ</label><input id="fQty" type="number" min="0" step="any"></div>
   <div class="itemOnly"><label>দাম (৳)</label><input id="fRate" type="number" min="0" step="any"></div>
   <div class="totalOnly hidden"><label>থেকে *</label><input id="fFrom" type="date" value="${today()}"></div>
@@ -1888,6 +1891,7 @@ async function vAdd(){
  </form></section>
  <details class="more"><summary>নিয়মিত খরচ</summary><section><div id="recurringBox">লোড হচ্ছে...</div></section></details>`;
  $('fType').onchange=fillCats;
+ $('fCatSel').onchange=e=>pickSvc(e.target.value);
  $('fFull').onchange=()=>{if($('fFull').checked){$('fBaki').checked=false;delete $('fBaki').dataset.manual;delete $('fCustSel').dataset.preserve}updateDuePreview()};
  $('fBaki').onchange=()=>{const b=$('fBaki');
   if(b.checked){b.dataset.manual='1';$('fFull').checked=false;updateDuePreview();
