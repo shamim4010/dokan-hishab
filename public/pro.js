@@ -315,7 +315,7 @@ const wait=setInterval(()=>{if(document.getElementById('appLayout').style.displa
 try{document.body.classList.toggle('pro-side-hidden',localStorage.getItem('proSide')==='1')}catch{}
 side.onclick=()=>{const off=document.body.classList.toggle('pro-side-hidden');try{localStorage.setItem('proSide',off?'1':'0')}catch{}};
 if(navigator.serviceWorker?.controller)navigator.serviceWorker.addEventListener('controllerchange',()=>{
-  const b=make('pro-fab pro-update','নতুন আপডেট','নতুন আপডেট এসেছে, রিলোড করো');b.onclick=()=>location.reload();document.body.appendChild(b);
+  const b=make('pro-fab pro-update','নতুন আপডেট','নতুন আপডেট এসেছে, tap করলে reload ছাড়াই বসবে');b.onclick=()=>{document.querySelectorAll('link[rel=stylesheet]').forEach(l=>{const u=new URL(l.href);u.searchParams.set('u',Date.now());l.href=u.toString()});if(typeof render==='function'&&document.getElementById('appLayout').style.display!=='none')render();if(typeof toast==='function')toast('নতুন design বসেছে, বাকিটা পরের খোলায় আসবে');b.remove()};document.body.appendChild(b);
 },{once:true});
 })();
 /* Income/expense lists: category breakdown, sort, paging and CSV of the filtered result. Read-only. */

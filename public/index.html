@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>দোকান হিসাব — Premium Shop Accounting</title>
-<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v79">
+<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v80">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1007,7 +1007,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.txncard:focus-v
  section{padding:18px 15px}
 }
 @media(max-width:400px){main{padding-left:11px;padding-right:11px}.card{padding:15px 13px}section{padding:16px 13px}}
-</style><link rel="stylesheet" href="/tw.css?v=13"><link rel="stylesheet" href="/pro.css?v=9"><link rel="stylesheet" href="/redesign.css?v=7"><link rel="stylesheet" href="/screenshot.css?v=5"></head><body>
+</style><link rel="stylesheet" href="/tw.css?v=13"><link rel="stylesheet" href="/pro.css?v=9"><link rel="stylesheet" href="/redesign.css?v=7"><link rel="stylesheet" href="/screenshot.css?v=6"></head><body>
 <div id="offlineBar">ইন্টারনেট নাই, হিসাব সেভ হবে না। সংযোগ ফিরলে আবার চেষ্টা করো।</div>
 <div id="loginScreen"><div class="loginbox">
  <div class="logo">দ</div><h1 id="loginShop">দোকান হিসাব</h1><p class="login-sub">আপনার দোকানের পুরো হিসাব</p>
@@ -1040,6 +1040,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.txncard:focus-v
 </div>
 <nav class="bottomnav" id="bottomNav"></nav>
 <div class="modal" id="modal"><div class="box" id="modalBox"></div></div>
+<div class="dlg-backdrop" id="dlgBackdrop" hidden><form class="dlg-box" id="dlgBox" role="alertdialog" aria-modal="true" aria-labelledby="dlgTitle">
+<div class="dlg-icon" id="dlgIcon" aria-hidden="true">!</div>
+<h2 id="dlgTitle"></h2><p id="dlgMsg"></p>
+<div id="dlgExtra"></div>
+<div class="dlg-actions" id="dlgActions"></div></form></div>
 <div id="printArea"></div><div id="toast"></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -1079,7 +1084,7 @@ async function api(url,opts={}){
 }
 async function downloadAuthed(url,filename){
  const r=await fetch(url,{headers:{'Authorization':'Bearer '+authToken}});
- if(!r.ok)return alert('Download হয় নাই, আবার লগইন করে চেষ্টা করো');
+ if(!r.ok)return uiAlert('Download হয় নাই, আবার লগইন করে চেষ্টা করো');
  const a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());
  a.download=filename;a.click();URL.revokeObjectURL(a.href);
 }
@@ -1124,13 +1129,70 @@ async function enterApp(){
  if(dp.get('drive')){
   history.replaceState({},'',location.pathname);
   if(dp.get('drive')==='connected'){toast('Google Drive connect হয়েছে, প্রথম backup উঠতেছে');go('admin')}
-  else alert('Drive connect হয় নাই: '+(dp.get('msg')||'আবার চেষ্টা করো'));
+  else uiAlert('Drive connect হয় নাই: '+(dp.get('msg')||'আবার চেষ্টা করো'));
  }
 }
-window.addEventListener('unhandledrejection',e=>{const m=e.reason&&e.reason.message;if(m)alert(m)});
+window.addEventListener('unhandledrejection',e=>{const m=e.reason&&e.reason.message;if(m)uiAlert(m)});
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2400)}
 function openModal(html){$('modalBox').innerHTML=html;$('modal').classList.add('open')}
 function closeModal(){$('modal').classList.remove('open')}
+
+// ===== Custom dynamic dialog (browser alert/confirm/prompt এর বদলে) =====
+const _dlgQueue=[];let _dlgOpen=false;
+function _dlgRun(job){return new Promise(res=>{
+ if(job.kind==='alert'&&_dlgQueue.some(j=>j.kind==='alert'&&j.msg===job.msg)){res(true);return}
+ _dlgQueue.push({...job,res});_dlgNext();});}
+function _dlgNext(){
+ if(_dlgOpen||!_dlgQueue.length)return;_dlgOpen=true;
+ const j=_dlgQueue[0],bd=$('dlgBackdrop'),box=$('dlgBox');
+ const danger=!!j.danger;
+ $('dlgIcon').textContent=danger?'🗑':j.kind==='alert'?'!':'?';
+ $('dlgIcon').className='dlg-icon'+(danger?' danger':'');
+ $('dlgTitle').textContent=j.title||(j.kind==='alert'?'খেয়াল করো':'নিশ্চিত তো?');
+ $('dlgMsg').textContent=j.msg||'';
+ const extra=$('dlgExtra');extra.innerHTML='';
+ let input=null;
+ if(j.kind==='prompt'||j.kind==='type'){
+  input=document.createElement('input');
+  input.className='dlg-input';input.autocomplete='off';
+  if(j.kind==='type'){input.placeholder='CONFIRM / কনফার্ম লিখো';input.setAttribute('aria-label','CONFIRM লিখো')}
+  else{input.value=j.def??'';if(j.inputType)input.type=j.inputType;if(j.inputType==='number')input.step='any'}
+  extra.appendChild(input);
+  if(j.kind==='type'){const h=document.createElement('small');h.className='dlg-hint';
+   h.textContent='ঠিকমতো লিখলেই মুছো button চালু হবে, Enter চাপলেও হবে';extra.appendChild(h)}
+ }
+ const acts=$('dlgActions');acts.innerHTML='';
+ const done=v=>{bd.hidden=true;document.body.classList.remove('dlg-lock');
+  _dlgQueue.shift();_dlgOpen=false;j.res(v);_dlgNext();};
+ const mkBtn=(label,cls,fn)=>{const b=document.createElement('button');
+  b.type='button';b.className='btn dlg-btn '+cls;b.textContent=label;b.onclick=fn;acts.appendChild(b);return b};
+ let okBtn=null;
+ if(j.kind!=='alert')mkBtn(j.cancel||'বাতিল','gray',()=>done(j.kind==='prompt'?null:false));
+ okBtn=mkBtn(j.ok||'ঠিক আছে',danger?'red':'',()=>{
+  if(j.kind==='prompt')done(input.value);
+  else if(j.kind==='type'){if(_dlgTypeOk(input.value))done(true)}
+  else done(true);});
+ const _dlgTypeOk=v=>{const t=String(v||'').trim();return t.toUpperCase()==='CONFIRM'||t==='কনফার্ম'};
+ if(j.kind==='type'){okBtn.disabled=true;
+  input.oninput=()=>{okBtn.disabled=!_dlgTypeOk(input.value)}} 
+ box.onsubmit=e=>{e.preventDefault();
+  if(j.kind==='prompt')done(input.value);
+  else if(j.kind==='type'){if(_dlgTypeOk(input.value))done(true)}
+  else done(true);};
+ bd.onclick=e=>{if(e.target===bd)done(j.kind==='prompt'?null:j.kind==='alert'?true:false)};
+ bd.onkeydown=e=>{if(e.key==='Escape')done(j.kind==='prompt'?null:j.kind==='alert'?true:false)};
+ bd.hidden=false;document.body.classList.add('dlg-lock');
+ requestAnimationFrame(()=>{if(input){input.focus();input.select()}else okBtn.focus()});
+}
+window.uiAlert=(msg,title)=>_dlgRun({kind:'alert',msg:String(msg??''),title});
+window.uiConfirm=(msg,opts={})=>_dlgRun({kind:'confirm',msg:String(msg??''),...opts});
+window.uiPrompt=(msg,def='',opts={})=>_dlgRun({kind:'prompt',msg:String(msg??''),def,...opts});
+window.uiDeleteConfirm=async msg=>{
+ if(!await uiConfirm(String(msg??'')+'\n\nআপনি কি নিশ্চিত মুছতে চান?',{title:'মুছবা?',ok:'হ্যাঁ, নিশ্চিত',danger:true}))return false;
+ return _dlgRun({kind:'type',title:'একদম নিশ্চিত?',
+  msg:'শেষ ধাপ: নিচে CONFIRM অথবা কনফার্ম লিখে Enter চাপো, তারপরই মুছবে।',
+  ok:'মুছো',danger:true});};
+
 $('modal').onclick=e=>{if(e.target===$('modal'))closeModal()};
 function togglePw(id,btn){const i=$(id);if(!i)return;
  const show=i.type==='password';i.type=show?'text':'password';
@@ -1150,7 +1212,7 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredIns
 async function installApp(){if(!deferredInstall)return toast('Browser menu থেকে "Add to Home screen" দাও');
  deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;
  const b=$('installBtn');if(b)b.classList.add('hidden')}
-if('serviceWorker' in navigator){let swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(swReloaded||!sessionStorage.getItem('dokanSwV78'))return;swReloaded=true;location.reload()});navigator.serviceWorker.register('/sw.js?v=78',{updateViaCache:'none'}).then(r=>{sessionStorage.setItem('dokanSwV78','1');r.update()}).catch(()=>{})}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js?v=80',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})} // SPA: update এ full page reload না, নতুন shell পরের খোলায় আসবে
 // quick search + shortcuts
 function openSearch(){
  openModal(`<h2>খুঁজো</h2>
@@ -1299,15 +1361,15 @@ function printReceipt(e){
   <p>ধন্যবাদ! আবার আসবেন </p></div>`);
 }
 async function delEntry(id){
- const reg=_entryReg[id];if(reg&&!canEditEntry(reg.e))return alert('🔒 ১ মিনিট পার হয়ে গেছে, এখন আর ডিলিট করা যাবে না। অ্যাডমিন প্যানেল থেকে ঠিক করো');
+ const reg=_entryReg[id];if(reg&&!canEditEntry(reg.e))return uiAlert('🔒 ১ মিনিট পার হয়ে গেছে, এখন আর ডিলিট করা যাবে না। অ্যাডমিন প্যানেল থেকে ঠিক করো');
  let note='';
- if(meta.requireDeleteNote){note=prompt('মোছার কারণ লিখো (অ্যাডমিন নিয়ম):')||'';
-  if(!note)return alert('কারণ ছাড়া মোছা যাবে না')}
- else if(!confirm('এন্ট্রি মুছে ফেলবা? (ইতিহাসে থেকে যাবে, অ্যাডমিন ফেরত আনতে পারবে)'))return;
+ if(meta.requireDeleteNote){note=await uiPrompt('মোছার কারণ লিখো (অ্যাডমিন নিয়ম):','',{title:'মোছার কারণ'})||'';
+  if(!note)return uiAlert('কারণ ছাড়া মোছা যাবে না')}
+ if(!await uiDeleteConfirm('এন্ট্রি মুছে ফেলবা? (ইতিহাসে থেকে যাবে, অ্যাডমিন ফেরত আনতে পারবে)'))return;
  try{await api('/api/entries/'+id,{method:'DELETE',
   body:JSON.stringify({note})});toast('মুছে গেছে');render()}
- catch(e){alert(e.message)}}
-function editEntry(e){if(!canEditEntry(e))return alert('🔒 ১ মিনিট পার হয়ে গেছে, এখন আর এডিট করা যাবে না। অ্যাডমিন প্যানেল থেকে ঠিক করো');if(e.isOwnerWithdrawal||e.isOwnerRepayment)return openPersonEntryEdit(e);editId=e.id;go('add');let tries=0;const wait=setInterval(()=>{if(++tries>80){clearInterval(wait);return}
+ catch(e){uiAlert(e.message)}}
+function editEntry(e){if(!canEditEntry(e))return uiAlert('🔒 ১ মিনিট পার হয়ে গেছে, এখন আর এডিট করা যাবে না। অ্যাডমিন প্যানেল থেকে ঠিক করো');if(e.isOwnerWithdrawal||e.isOwnerRepayment)return openPersonEntryEdit(e);editId=e.id;go('add');let tries=0;const wait=setInterval(()=>{if(++tries>80){clearInterval(wait);return}
  if(!$('fCat')||!window._entryCusts)return;clearInterval(wait);
  $('fType').value=e.type;fillCats(e.category);$('fCat').value=e.category;syncSvcChips();
  $('fQty').value=e.quantity||'';$('fRate').value=e.rate||'';$('fAmt').value=e.grossAmount??e.amount;
@@ -1350,8 +1412,8 @@ function userAccountsHtml(accounts){
 async function openPersonMoney(mode,username){
  let people=[];
  try{people=(await api('/api/withdrawals/people')).userAccounts||[]}
- catch(e){return alert(e.message)}
- if(!people.length)return alert('কোনো login user পাওয়া যায় নাই');
+ catch(e){return uiAlert(e.message)}
+ if(!people.length)return uiAlert('কোনো login user পাওয়া যায় নাই');
  const isW=mode==='withdraw';
  const cur=(currentUser&&currentUser.username||'').toLowerCase();
  const def=people.find(a=>a.username===username)||people.find(a=>a.username===cur)||people[0];
@@ -1387,8 +1449,8 @@ async function openPersonMoney(mode,username){
  $('personMoneyForm').onsubmit=async e=>{e.preventDefault();
   const a=people.find(x=>x.username===$('pmUser').value)||def;
   const amt=Number($('pmAmt').value)||0;
-  if(!(amt>0))return alert('পরিমাণ দাও');
-  if(!isW&&amt>(a.dueAmount||0))return alert(a.name+' এর পাওনার চেয়ে বেশি ফেরত দেওয়া যাবে না');
+  if(!(amt>0))return uiAlert('পরিমাণ দাও');
+  if(!isW&&amt>(a.dueAmount||0))return uiAlert(a.name+' এর পাওনার চেয়ে বেশি ফেরত দেওয়া যাবে না');
   $('pmSave').disabled=true;
   try{
    const r=await api('/api/withdrawals/'+(isW?'withdraw':'repay'),{method:'POST',body:JSON.stringify({
@@ -1399,7 +1461,7 @@ async function openPersonMoney(mode,username){
             :`${a.name} ফেরত দিলো ${bn(amt)}, পাওনা এখন ${bn(r.customer.dueAmount)}`);
    if(window._custPageId&&r.customer&&window._custPageId===r.customer.id)openCustomerPage(r.customer.id);
    else render();
-  }catch(err){alert(err.message);$('pmSave').disabled=false}};
+  }catch(err){uiAlert(err.message);$('pmSave').disabled=false}};
 }
 function openPersonEntryEdit(e){
  const isW=!!e.isOwnerWithdrawal;
@@ -1416,7 +1478,7 @@ function openPersonEntryEdit(e){
  $('personEditForm').onsubmit=async ev=>{ev.preventDefault();
   try{await api('/api/entries/'+e.id,{method:'PUT',body:JSON.stringify({
    amount:$('peAmt').value,paymentMethod:$('peMethod').value,date:$('peDate').value,note:$('peNote').value})});
-   closeModal();toast('ঠিক হয়েছে');render()}catch(err){alert(err.message)}};
+   closeModal();toast('ঠিক হয়েছে');render()}catch(err){uiAlert(err.message)}};
 }
 
 const RECENT_TABS=[['all','সব'],['income','আয়'],['expense','খরচ'],['payment','বাকি জমা'],['owner','নেওয়া/ফেরত']];
@@ -1684,7 +1746,7 @@ async function ensureDailySummary(){if(!window._dailySummary){const r=await api(
 async function copyDailySummary(){
  const text=await ensureDailySummary();
  try{await navigator.clipboard.writeText(text);toast('Copy হয়েছে')}
- catch{prompt('Copy করো:',text)}}
+ catch{await uiPrompt('নিচের লেখাটা copy করো:',text,{title:'Copy করো'})}}
 async function shareDailySummary(){
  const text=await ensureDailySummary();
  if(navigator.share){try{await navigator.share({title:'আজকের হিসাব',text});return}catch{}}
@@ -1848,13 +1910,13 @@ async function vAdd(){
   const known=(window._entryCusts||[]).find(c=>c.id===selCust);
   const newName=selCust==='__new__'?$('fCust').value.trim():'';
   const phone=selCust==='__new__'?normBdPhoneClient($('fCustPhone').value):(known?(known.phone||''):'');
-  if(selCust==='__new__'&&!newName)return alert('নতুন গ্রাহকের নাম দাও');
-  if(phone===null)return alert('মোবাইল নম্বর ঠিক নাই, 01 দিয়ে ১১ ডিজিটের নম্বর দাও');
+  if(selCust==='__new__'&&!newName)return uiAlert('নতুন গ্রাহকের নাম দাও');
+  if(phone===null)return uiAlert('মোবাইল নম্বর ঠিক নাই, 01 দিয়ে ১১ ডিজিটের নম্বর দাও');
   const dueNow=Number($('fAmt').value||0)-Number($('fPaid').value||0);
   if(!isTotal&&$('fType').value==='income'&&dueNow<-0.004)
-   return alert('জমা মোটের বেশি হতে পারবে না');
+   return uiAlert('জমা মোটের বেশি হতে পারবে না');
   if(!isTotal&&$('fType').value==='income'&&!$('fFull').checked&&(dueNow>0||bakiVisible)&&!known&&!newName)
-   return alert('বাকি থাকলে গ্রাহক বেছে নাও, অথবা নতুন গ্রাহকের নাম দাও');
+   return uiAlert('বাকি থাকলে গ্রাহক বেছে নাও, অথবা নতুন গ্রাহকের নাম দাও');
   const body={type:$('fType').value,category:$('fCat').value,amount:$('fAmt').value,
    paidAmount:(isTotal||isExpense)?$('fAmt').value:$('fPaid').value,fullyReceived:!isTotal&&$('fType').value==='income'&&$('fFull').checked,
    quantity:(isTotal||isExpense)?'':$('fQty').value,rate:(isTotal||isExpense)?'':$('fRate').value,
@@ -1866,7 +1928,7 @@ async function vAdd(){
    if(editId){await api('/api/entries/'+editId,{method:'PUT',body:JSON.stringify(body)});toast('আপডেট হয়েছে');editId=null;if(window._editReturn==='admin'){window._editReturn='';window._adminTab='entries';go('admin')}else go(body.type)}
    else{const r=await api('/api/entries',{method:'POST',body:JSON.stringify(body)});
     toast('সেভ হয়েছে '+r.txnId+(fmtSaved(r)?' • '+fmtSaved(r):''));render()}
-  }catch(err){alert(err.message)}};
+  }catch(err){uiAlert(err.message)}};
  loadRecurring();
 }
 async function loadRecurring(){
@@ -1888,12 +1950,12 @@ async function loadRecurring(){
   :'<div class="empty">নাই</div>'}`;
   $('recForm').onsubmit=async e=>{e.preventDefault();
    try{await api('/api/recurring',{method:'POST',body:JSON.stringify({category:$('rCat').value,description:$('rDesc').value,amount:$('rAmt').value,dayOfMonth:$('rDay').value,paymentMethod:$('rMethod').value})});
-   toast('নিয়মিত খরচ যোগ হয়েছে');loadRecurring()}catch(err){alert(err.message)}};
+   toast('নিয়মিত খরচ যোগ হয়েছে');loadRecurring()}catch(err){uiAlert(err.message)}};
  }catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
 }
 async function genRecurring(){const r=await api('/api/recurring/generate',{method:'POST',body:'{}'});
  toast(r.created?`${num(r.created)}টা খরচ তৈরি হয়েছে`:'এই মাসে আগেই তৈরি করা আছে');loadRecurring()}
-async function delRecurring(id){if(!confirm('মুছে ফেলবা?'))return;
+async function delRecurring(id){if(!await uiDeleteConfirm('নিয়মিত খরচটা মুছে ফেলবা?'))return;
  await api('/api/recurring/'+id,{method:'DELETE'});loadRecurring()}
 </script>
 <script>
@@ -2080,8 +2142,8 @@ function pickCustPhoto(id,ev){if(ev){ev.stopPropagation();ev.preventDefault();}
    toast('প্রোফাইল ছবি সেভ হয়েছে');
    if(window._custPageId===id)openCustomerPage(id);
    else if($('custBox'))loadCustomers(!!window._custDueOnly);
-  }catch(e){alert(e.message)}finally{URL.revokeObjectURL(url)}};
-  img.onerror=()=>{URL.revokeObjectURL(url);alert('ছবিটা পড়া গেল না')};
+  }catch(e){uiAlert(e.message)}finally{URL.revokeObjectURL(url)}};
+  img.onerror=()=>{URL.revokeObjectURL(url);uiAlert('ছবিটা পড়া গেল না')};
   img.src=url;};
  inp.click();}
 const custById=id=>(window._custPage&&window._custPage.id===id?window._custPage:(window._custList||[]).find(c=>c.id===id))||{};
@@ -2101,10 +2163,10 @@ function payDue(id){const _c=custById(id),name=_c.name||'',due=_c.dueAmount||0,i
   $('payRemain').textContent=a>due?'বাকির বেশি দেওয়া যাবে না':a>0?`জমার পর বাকি থাকবে ${bn(due-a)}`:''};
  $('payAmt').oninput=upd;$('payFull').onclick=()=>{$('payAmt').value=due;upd()};
  $('payForm').onsubmit=async e=>{e.preventDefault();
-  if(Number($('payAmt').value)>due)return alert('বাকির চেয়ে বেশি জমা দেওয়া যাবে না');
+  if(Number($('payAmt').value)>due)return uiAlert('বাকির চেয়ে বেশি জমা দেওয়া যাবে না');
   try{const u=await api(`/api/customers/${id}/pay`,{method:'POST',body:JSON.stringify({
    amount:$('payAmt').value,paymentMethod:$('payMethod').value,date:$('payDate').value,note:$('payNote').value})});
-   closeModal();toast(u.dueAmount>0?'জমা হয়েছে, বাকি আছে '+bn(u.dueAmount):'পুরো বাকি শোধ হয়ে গেছে 🎉');if(window._custPageId===id)openCustomerPage(id);else render()}catch(err){alert(err.message)}};
+   closeModal();toast(u.dueAmount>0?'জমা হয়েছে, বাকি আছে '+bn(u.dueAmount):'পুরো বাকি শোধ হয়ে গেছে 🎉');if(window._custPageId===id)openCustomerPage(id);else render()}catch(err){uiAlert(err.message)}};
 }
 function addDue(id){const name=custById(id).name||'';
  openModal(`<h2>বাকি — ${esc(name||'')}</h2>
@@ -2123,7 +2185,7 @@ function addDue(id){const name=custById(id).name||'';
   try{await api(`/api/customers/${id}/add-due`,{method:'POST',body:JSON.stringify({
    category:$('adCat').value,amount:$('adAmt').value,paidAmount:$('adPaid').value,
    date:$('adDate').value,note:$('adNote').value})});
-   closeModal();toast('বাকি যোগ হয়েছে');if(window._custPageId===id)openCustomerPage(id);else render()}catch(err){alert(err.message)}};
+   closeModal();toast('বাকি যোগ হয়েছে');if(window._custPageId===id)openCustomerPage(id);else render()}catch(err){uiAlert(err.message)}};
 }
 function custDeleteState(c){
  if(isAdminUser())return{allowed:true,label:'অ্যাডমিন'};
@@ -2148,25 +2210,31 @@ function editCustProfile(){
 `);
  $('custEditForm').onsubmit=async e=>{e.preventDefault();
   const ph=normBdPhoneClient($('cePhone').value);
-  if(ph===null)return alert('মোবাইল নম্বর ঠিক নাই, 01 দিয়ে ১১ ডিজিটের নম্বর দাও');
+  if(ph===null)return uiAlert('মোবাইল নম্বর ঠিক নাই, 01 দিয়ে ১১ ডিজিটের নম্বর দাও');
   try{const u=await api('/api/customers/'+c.id,{method:'PUT',body:JSON.stringify({
    name:$('ceName').value,phone:ph,address:$('ceAddr').value,note:$('ceNote').value})});
    closeModal();toast('প্রোফাইল সেভ হয়েছে');openCustomerPage(u.id);}
-  catch(err){alert(err.message)}};
+  catch(err){uiAlert(err.message)}};
 }
 async function delCust(){
  const c=window._custPage;if(!c)return;
- const st=custDeleteState(c);if(!st.allowed)return alert(st.label);
+ const st=custDeleteState(c);if(!st.allowed)return uiAlert(st.label);
  const warn=(c.dueAmount>0?'⚠️ এই গ্রাহকের বাকি আছে '+bn(c.dueAmount)+'। খাতা মুছলে বাকির তালিকা থেকে সরে যাবে।\n':'')
   +(c.advance>0?'⚠️ অগ্রিম জমা আছে '+bn(c.advance)+'।\n':'');
- if(!confirm(warn+c.name+' এর খাতা মুছে ফেলবা?\nআগের হিসাব এন্ট্রিগুলো ইতিহাসে থেকে যাবে, কে মুছলো Audit Log এ থাকবে।'))return;
- if(!confirm('একদম নিশ্চিত? '+c.name+' এর খাতা আর ফেরত আসবে না।'))return;
+ if(!await uiDeleteConfirm(warn+c.name+' এর খাতা মুছে ফেলবা?\nআগের হিসাব এন্ট্রিগুলো ইতিহাসে থেকে যাবে, কে মুছলো Audit Log এ থাকবে।'))return;
  try{await api('/api/customers/'+c.id,{method:'DELETE'});
   window._custPage=null;window._custPageId=null;toast('গ্রাহকের খাতা মোছা হয়েছে');
   go(window._custReturnTab==='customers'?'customers':'due');}
- catch(err){alert(err.message);openCustomerPage(c.id);}
+ catch(err){uiAlert(err.message);openCustomerPage(c.id);}
 }
 
+function setKhataTab(t){
+ window._khataTab=t;
+ document.querySelectorAll('[data-khtab]').forEach(b=>{
+  const on=b.dataset.khtab===t;b.classList.toggle('active',on);b.setAttribute('aria-selected',on?'true':'false')});
+ const box=$('khataTabBox');
+ if(box)box.innerHTML=(window._khataTabHtml||{})[t]||'<div class="empty">নাই</div>';
+}
 async function openCustomerPage(id){
  if(window._custPageId!==id&&['due','customers','dash'].includes(currentTab))window._custReturnTab=currentTab;
  if(currentTab==='due'&&window._bakiTab==='team')window._custReturnTab='due';
@@ -2201,25 +2269,38 @@ async function openCustomerPage(id){
   ${c.isWithdrawalKhata&&isAdminUser()?`<button class="btn small gray" onclick="openPersonMoney('withdraw','${esc(c.withdrawalUsername||'')}')">টাকা নিলাম</button>`
     :`<button class="btn small gray" onclick="addDue('${c.id}')">+ নতুন বাকি</button>`}
  </div></section>
- <section><h2>${c.isWithdrawalKhata?'ফেরত':'জমা'}</h2>
- ${d.payments.length?`<div class="khatalist">${d.payments.map(pay=>`<article class="khatacard compact" role="button" tabindex="0"
-   onclick="openEntryDetail('${pay.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openEntryDetail('${pay.id}')}">
-   <div class="khata-main"><div class="khata-title">${pay.isOwnerRepayment?'ফেরত জমা':'বাকি জমা'}</div>
-   <div class="khata-note">${esc(pay.date)}${pay.note?' • '+esc(pay.note):''}</div></div>
-   <div class="khata-side"><b class="green">+ ${bn(pay.amount)}</b></div>
-   <span class="txn-chev" aria-hidden="true">›</span></article>`).join('')}</div>`
-  :'<div class="empty">নাই</div>'}
- ${d.writeOffs&&d.writeOffs.length?`<h3>মাফ</h3>${d.writeOffs.map(w=>`<p>${esc(w.date)} • ${bn(w.amount)} • ${esc(w.note||'')}</p>`).join('')}`:''}</section>
- <section><h2>সব লেনদেন</h2>
- ${d.rows.length?`<div class="khatalist">${d.rows.map(e=>{const paid=e.paidAmount!==undefined?e.paidAmount:e.amount;
-   const sign=e.isOwnerWithdrawal?'−':e.isCustomerPayment||e.type==='income'?'+':'−';
-   return `<article class="khatacard compact" role="button" tabindex="0"
-   onclick="openEntryDetail('${e.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openEntryDetail('${e.id}')}">
-   <div class="khata-main"><div class="khata-title">${e.isCustomerPayment&&!e.isOwnerRepayment?'বাকি জমা':esc(e.category||'—')}</div>
-   <div class="khata-note">${esc(e.date)}${e.note?' • '+esc(e.note):''}</div></div>
-   <div class="khata-side"><b class="${sign==='+'?'green':'red'}">${sign} ${bn(e.amount)}</b><small>বাকি ${bn(e.balanceAfter)}</small></div>
-   <span class="txn-chev" aria-hidden="true">›</span></article>`}).join('')}</div>` :'<div class="empty">নাই</div>'}</section>`;
+ <section>
+ <div class="khata-tabs" role="tablist" aria-label="খাতার লেনদেন">
+  <button type="button" role="tab" data-khtab="all" onclick="setKhataTab('all')">সব লেনদেন <span>${num(d.rows.length)}</span></button>
+  <button type="button" role="tab" data-khtab="joma" onclick="setKhataTab('joma')">${c.isWithdrawalKhata?'ফেরত':'জমা'} <span>${num(d.payments.length)}</span></button>
+  <button type="button" role="tab" data-khtab="baki" onclick="setKhataTab('baki')">${c.isWithdrawalKhata?'নেওয়া':'বাকি'} <span>${num(d.rows.filter(e=>!e.isCustomerPayment&&!e.isOwnerRepayment).length)}</span></button>
+ </div>
+ <div id="khataTabBox"></div>
+ ${d.writeOffs&&d.writeOffs.length?`<h3>মাফ</h3>${d.writeOffs.map(w=>`<p>${esc(w.date)} • ${bn(w.amount)} • ${esc(w.note||'')}</p>`).join('')}`:''}
+ </section>`;
  d.rows.forEach(e=>{_entryReg[e.id]={e,actions:true}});
+ const _khCard=(e,title,amtHtml,sub)=>`<article class="khatacard compact" role="button" tabindex="0"
+   onclick="openEntryDetail('${e.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openEntryDetail('${e.id}')}">
+   <div class="khata-main"><div class="khata-title">${title}</div>
+   <div class="khata-note">${esc(e.date)}${e.note?' • '+esc(e.note):''}</div></div>
+   <div class="khata-side">${amtHtml}${sub||''}</div>
+   <span class="txn-chev" aria-hidden="true">›</span></article>`;
+ const _khAll=d.rows.map(e=>{const sign=e.isOwnerWithdrawal?'−':e.isCustomerPayment||e.type==='income'?'+':'−';
+   return _khCard(e,e.isCustomerPayment&&!e.isOwnerRepayment?'বাকি জমা':esc(e.category||'—'),
+    `<b class="${sign==='+'?'green':'red'}">${sign} ${bn(e.amount)}</b>`,`<small>বাকি ${bn(e.balanceAfter)}</small>`)}).join('');
+ const _khJoma=d.payments.map(pay=>_khCard(pay,pay.isOwnerRepayment?'ফেরত জমা':'বাকি জমা',
+   `<b class="green">+ ${bn(pay.amount)}</b>`)).join('');
+ const _khBaki=d.rows.filter(e=>!e.isCustomerPayment&&!e.isOwnerRepayment).map(e=>{
+   const sign=e.isOwnerWithdrawal?'−':'+';
+   return _khCard(e,esc(e.category||'—'),
+    `<b class="${e.isOwnerWithdrawal?'red':''}">${sign} ${bn(e.amount)}</b>`,`<small>বাকি ${bn(e.balanceAfter)}</small>`)}).join('');
+ const _khEmpty='<div class="empty">নাই</div>';
+ window._khataTabHtml={all:_khAll?`<div class="khatalist">${_khAll}</div>`:_khEmpty,
+  joma:_khJoma?`<div class="khatalist">${_khJoma}</div>`:_khEmpty,
+  baki:_khBaki?`<div class="khatalist">${_khBaki}</div>`:_khEmpty};
+ setKhataTab(window._khataTabFor===c.id?(window._khataTab||'all'):'all');
+ window._khataTabFor=c.id;
+
  const updDel=()=>{const b=$('custDeleteBtn'),t=$('custDeleteState');
   if(!b||!t){if(window._custMenuTimer)clearInterval(window._custMenuTimer);window._custMenuTimer=null;return;}
   const st=custDeleteState(c);b.disabled=!st.allowed;t.textContent=st.label;};
@@ -2276,10 +2357,10 @@ async function vServices(){
 }
 async function toggleSvc(id,enable){await api('/api/prices/'+id,{method:'PUT',body:JSON.stringify({enabled:enable})});await boot(false);render()}
 async function editSvc(id){const p=prices.find(x=>x.id===id);
- const rate=prompt(p.service+' এর নতুন দাম (৳):',p.rate);if(rate===null)return;
- const cost=prompt('খরচ (৳):',p.cost||0);if(cost===null)return;
+ const rate=await uiPrompt(p.service+' এর নতুন দাম (৳):',p.rate,{title:'দাম বদলাও',inputType:'number'});if(rate===null)return;
+ const cost=await uiPrompt('খরচ (৳):',p.cost||0,{title:'খরচ বদলাও',inputType:'number'});if(cost===null)return;
  await api('/api/prices/'+id,{method:'PUT',body:JSON.stringify({rate,cost})});toast('আপডেট');await boot(false);render()}
-async function delSvc(id){if(!confirm('সার্ভিস মুছে ফেলবা?'))return;
+async function delSvc(id){if(!await uiDeleteConfirm('সার্ভিস মুছে ফেলবা?'))return;
  await api('/api/prices/'+id,{method:'DELETE'});await boot(false);render()}
 
 async function vStock(){
@@ -2317,8 +2398,8 @@ async function vStock(){
   toast('স্টক যোগ হয়েছে');render()};
 }
 async function stockMove(id,type){
- const q=prompt(type==='in'?'কতটা স্টকে ঢুকলো?':'কতটা স্টক থেকে বের হলো?');if(!q)return;
- const note=prompt('নোট / সরবরাহকারী (ঐচ্ছিক):','')||'';
+ const q=await uiPrompt(type==='in'?'কতটা স্টকে ঢুকলো?':'কতটা স্টক থেকে বের হলো?','',{title:'স্টক '+(type==='in'?'ইন':'আউট'),inputType:'number'});if(!q)return;
+ const note=await uiPrompt('নোট / সরবরাহকারী (ঐচ্ছিক):','',{title:'নোট'})||'';
  await api(`/api/stock/${id}/adjust`,{method:'POST',body:JSON.stringify({
   delta:(type==='in'?1:-1)*Math.abs(Number(q)),note,supplier:note})});
  toast('স্টক আপডেট');render();
@@ -2332,7 +2413,7 @@ async function stockHistory(id){
   :'<div class="empty">নাই</div>'}
  <button class="btn gray" style="margin-top:12px" onclick="closeModal()">বন্ধ</button>`);
 }
-async function delStock(id){if(!confirm('মুছে ফেলবা?'))return;
+async function delStock(id){if(!await uiDeleteConfirm('স্টকের আইটেমটা মুছে ফেলবা?'))return;
  await api('/api/stock/'+id,{method:'DELETE'});render()}
 </script>
 <script>
@@ -2384,11 +2465,11 @@ function reportSimpleRow(name,sub,amt,amtSub,amtCls){
 async function loadReport(mode){
  let q;
  if(mode==='single'){
-  if(!$('rOne').value)return alert('আগে তারিখ বেছে নাও');
+  if(!$('rOne').value)return uiAlert('আগে তারিখ বেছে নাও');
   q='from='+$('rOne').value+'&to='+$('rOne').value;
  }else if(mode==='range'){
-  if(!$('rFrom').value||!$('rTo').value)return alert('আগে থেকে আর পর্যন্ত, দুইটা তারিখই দাও');
-  if($('rFrom').value>$('rTo').value)return alert('শুরুর তারিখ শেষের তারিখের পরে হতে পারবে না, ঠিক করে দাও');
+  if(!$('rFrom').value||!$('rTo').value)return uiAlert('আগে থেকে আর পর্যন্ত, দুইটা তারিখই দাও');
+  if($('rFrom').value>$('rTo').value)return uiAlert('শুরুর তারিখ শেষের তারিখের পরে হতে পারবে না, ঠিক করে দাও');
   q='from='+$('rFrom').value+'&to='+$('rTo').value;
  }else q='kind='+reportKind;
  if(mode)document.querySelectorAll('[data-rkind]').forEach(b=>b.classList.add('gray'));
@@ -2539,9 +2620,9 @@ async function vCash(){
    amount:$('adjAmt').value,note:$('adjNote').value})});
   toast('যোগ হয়েছে');render()};
 }
-async function delClosing(id){if(!confirm('মুছে ফেলবা?'))return;
+async function delClosing(id){if(!await uiDeleteConfirm('ক্যাশ ক্লোজিংটা মুছে ফেলবা?'))return;
  await api('/api/closings/'+id,{method:'DELETE'});render()}
-async function delAdj(id){if(!confirm('মুছে ফেলবা?'))return;
+async function delAdj(id){if(!await uiDeleteConfirm('এই adjustment টা মুছে ফেলবা?'))return;
  await api('/api/cash/adjust/'+id,{method:'DELETE'});render()}
 </script>
 
@@ -2770,20 +2851,20 @@ async function loadAdmin(date){
   try{await adminApi('/api/admin/users',{method:'POST',body:JSON.stringify({
    username:$('uUsername').value,name:$('uName').value,password:$('uPw').value,role:$('uRole').value})});
    toast('ইউজার তৈরি হয়েছে');loadAdmin(date);
-  }catch(err){alert(err.message)}};
+  }catch(err){uiAlert(err.message)}};
  $('controlsForm').onsubmit=async e=>{e.preventDefault();
   try{await adminApi('/api/admin/controls',{method:'PUT',body:JSON.stringify({
    lockEdit:$('ctlLockEdit').checked,lockDelete:$('ctlLockDelete').checked,
    requireDeleteNote:$('ctlDeleteNote').checked,maxDiscountPct:$('ctlMaxDisc').value,
    shopOpenHour:$('ctlOpen').value,shopCloseHour:$('ctlClose').value})});
    toast('নিয়ম সেভ হয়েছে');meta=await api('/api/meta');loadAdmin(date);
-  }catch(err){alert(err.message)}};
+  }catch(err){uiAlert(err.message)}};
  const wf=$('writeOffForm');
  if(wf)wf.onsubmit=async e=>{e.preventDefault();
-  if(!confirm('সত্যিই বাকি মাফ করবা? Audit log এ থেকে যাবে।'))return;
+  if(!await uiConfirm('সত্যিই বাকি মাফ করবা? Audit log এ থেকে যাবে।',{title:'বাকি মাফ',ok:'হ্যাঁ, মাফ করো'}))return;
   try{await adminApi(`/api/admin/customers/${$('woCust').value}/write-off`,
    {method:'POST',body:JSON.stringify({amount:$('woAmt').value,note:$('woNote').value})});
-   toast('বাকি মাফ হয়েছে');loadAdmin(date)}catch(err){alert(err.message)}};
+   toast('বাকি মাফ হয়েছে');loadAdmin(date)}catch(err){uiAlert(err.message)}};
  renderAdminEntries();
  showAdminTab(window._adminTab||'overview');
 }
@@ -2826,10 +2907,11 @@ function adminEditEntry(id){
  window._editReturn='admin';editEntry(reg.e);
 }
 async function adminRemove(id){
- const note=prompt('রিমুভ করবা? ফেরত আনা যাবে, বাকির হিসাব থেকে সরে যাবে।\nকারণ লিখো (না লিখলেও চলবে):','');
+ const note=await uiPrompt('কারণ লিখো (না লিখলেও চলবে):','',{title:'রিমুভ করবা? ফেরত আনা যাবে'});
  if(note===null)return;
+ if(!await uiDeleteConfirm('এন্ট্রিটা রিমুভ করবা? বাকির হিসাব থেকে সরে যাবে, মোছা এন্ট্রি থেকে ফেরত আনা যাবে।'))return;
  try{await adminApi(`/api/admin/entries/${id}/remove`,{method:'POST',body:JSON.stringify({note})});
-  toast('রিমুভ হয়েছে, মোছা এন্ট্রি থেকে ফেরত আনা যাবে');loadAdmin()}catch(err){alert(err.message)}
+  toast('রিমুভ হয়েছে, মোছা এন্ট্রি থেকে ফেরত আনা যাবে');loadAdmin()}catch(err){uiAlert(err.message)}
 }
 function auditTable(list){
  return list.length?`<div class="tblwrap"><table>
@@ -2841,72 +2923,71 @@ function auditTable(list){
 }
 async function loadAudit(){
  try{const list=await adminApi('/api/admin/audit?q='+encodeURIComponent($('auditQ').value));
-  $('auditBox').innerHTML=auditTable(list)}catch(e){alert(e.message)}
+  $('auditBox').innerHTML=auditTable(list)}catch(e){uiAlert(e.message)}
 }
 async function adminRestore(id){
- if(!confirm('এই এন্ট্রি ফেরত আনবা? হিসাব আর বাকিতে আবার যোগ হবে।'))return;
+ if(!await uiConfirm('এই এন্ট্রি ফেরত আনবা? হিসাব আর বাকিতে আবার যোগ হবে।',{title:'ফেরত আনো',ok:'হ্যাঁ, ফেরত আনো'}))return;
  try{await adminApi(`/api/admin/entries/${id}/restore`,{method:'POST',body:'{}'});
-  toast('এন্ট্রি ফেরত এসেছে');loadAdmin()}catch(e){alert(e.message)}}
+  toast('এন্ট্রি ফেরত এসেছে');loadAdmin()}catch(e){uiAlert(e.message)}}
 async function adminPermanent(id){
  const e=(_entryReg[id]||{}).e||{};
- if(!confirm('স্থায়ীভাবে মুছে ফেলবা?\n'+(e.category||'')+' '+bn(e.amount||0)+(e.note?' — '+e.note:'')+'\nএটা আর কখনো ফেরত আনা যাবে না।'))return;
- if(!confirm('শেষবার জিজ্ঞেস করতেছি: সত্যিই স্থায়ী মোছা?'))return;
+ if(!await uiDeleteConfirm('স্থায়ীভাবে মুছে ফেলবা?\n'+(e.category||'')+' '+bn(e.amount||0)+(e.note?' — '+e.note:'')+'\nএটা আর কখনো ফেরত আনা যাবে না।'))return;
  try{await adminApi(`/api/admin/entries/${id}/permanent`,{method:'DELETE'});
-  toast('স্থায়ীভাবে মোছা হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
+  toast('স্থায়ীভাবে মোছা হয়েছে');loadAdmin()}catch(e){uiAlert(e.message)}}
 async function createSnapshot(){
  try{await adminApi('/api/admin/snapshots',{method:'POST',body:'{}'});
-  toast('Snapshot তৈরি হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
+  toast('Snapshot তৈরি হয়েছে');loadAdmin()}catch(e){uiAlert(e.message)}}
 async function restoreSnapshot(id){
- if(!confirm('এই snapshot এর হিসাব ফিরিয়ে আনবা? এখনকার হিসাব বদলে যাবে। (আগে এখনকার একটা safety snapshot নেওয়া হবে)'))return;
+ if(!await uiConfirm('এই snapshot এর হিসাব ফিরিয়ে আনবা? এখনকার হিসাব বদলে যাবে। (আগে এখনকার একটা safety snapshot নেওয়া হবে)',{title:'Restore করবা?',ok:'হ্যাঁ, restore করো'}))return;
  try{const r=await adminApi('/api/admin/snapshots/'+id+'/restore',{method:'POST',body:'{}'});
-  toast('Restore হয়েছে: '+num(r.added)+' এন্ট্রি');loadAdmin()}catch(e){alert(e.message)}}
+  toast('Restore হয়েছে: '+num(r.added)+' এন্ট্রি');loadAdmin()}catch(e){uiAlert(e.message)}}
 async function deleteSnapshot(id){
- if(!confirm('এই snapshot মুছে ফেলবা?'))return;
+ if(!await uiDeleteConfirm('এই snapshot মুছে ফেলবা?'))return;
  try{await adminApi('/api/admin/snapshots/'+id,{method:'DELETE'});
-  toast('Snapshot মোছা হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
+  toast('Snapshot মোছা হয়েছে');loadAdmin()}catch(e){uiAlert(e.message)}}
 
 async function driveConnect(){
  try{const r=await adminApi('/api/admin/drive/connect');location.href=r.url}
- catch(e){alert(e.message);loadAdmin()}}
+ catch(e){uiAlert(e.message);loadAdmin()}}
 async function driveBackupNow(){
  try{toast('Drive এ backup উঠতেছে...');
   const r=await adminApi('/api/admin/drive/backup-now',{method:'POST',body:'{}'});
-  toast('Drive backup হয়েছে: '+r.name);loadAdmin()}catch(e){alert(e.message)}}
+  toast('Drive backup হয়েছে: '+r.name);loadAdmin()}catch(e){uiAlert(e.message)}}
 async function driveDisconnect(){
- if(!confirm('Google Drive disconnect করবা? Auto backup বন্ধ হয়ে যাবে, Drive এ থাকা পুরনো backup থেকে যাবে।'))return;
+ if(!await uiConfirm('Google Drive disconnect করবা? Auto backup বন্ধ হয়ে যাবে, Drive এ থাকা পুরনো backup থেকে যাবে।',{title:'Drive disconnect',ok:'হ্যাঁ, disconnect করো',danger:true}))return;
  try{await adminApi('/api/admin/drive/disconnect',{method:'POST',body:'{}'});
-  toast('Drive disconnect হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
+  toast('Drive disconnect হয়েছে');loadAdmin()}catch(e){uiAlert(e.message)}}
 async function driveAutoToggle(on){
  try{await adminApi('/api/admin/drive/settings',{method:'PUT',body:JSON.stringify({autoDaily:on})});
-  toast(on?'প্রতিদিন Drive auto backup চালু':'Drive auto backup বন্ধ')}catch(e){alert(e.message);loadAdmin()}}
+  toast(on?'প্রতিদিন Drive auto backup চালু':'Drive auto backup বন্ধ')}catch(e){uiAlert(e.message);loadAdmin()}}
 async function driveSelectFolder(){
  try{await adminApi('/api/admin/drive/folder',{method:'POST',
   body:JSON.stringify({folderId:$('driveFolderSel').value})});
-  toast('Backup folder ঠিক হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
+  toast('Backup folder ঠিক হয়েছে');loadAdmin()}catch(e){uiAlert(e.message)}}
 async function driveCreateFolder(){
  try{await adminApi('/api/admin/drive/folders',{method:'POST',
   body:JSON.stringify({name:$('driveNewFolder').value})});
-  toast('Folder বানানো হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
+  toast('Folder বানানো হয়েছে');loadAdmin()}catch(e){uiAlert(e.message)}}
 async function driveSaveLink(){
  try{await adminApi('/api/admin/drive/settings',{method:'PUT',
   body:JSON.stringify({folderLink:$('driveFolderLink').value})});
-  toast('Drive folder link সেভ হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
+  toast('Drive folder link সেভ হয়েছে');loadAdmin()}catch(e){uiAlert(e.message)}}
 async function driveRestore(id){
- if(!confirm('Drive এর এই backup থেকে হিসাব ফিরিয়ে আনবা? এখনকার হিসাব বদলে যাবে। (আগে এখনকার safety snapshot নেওয়া হবে)'))return;
+ if(!await uiConfirm('Drive এর এই backup থেকে হিসাব ফিরিয়ে আনবা? এখনকার হিসাব বদলে যাবে। (আগে এখনকার safety snapshot নেওয়া হবে)',{title:'Restore করবা?',ok:'হ্যাঁ, restore করো'}))return;
  try{const r=await adminApi('/api/admin/drive/backups/'+id+'/restore',
   {method:'POST',body:JSON.stringify({replace:true})});
-  toast('Drive থেকে Restore হয়েছে: '+num(r.added)+' এন্ট্রি');loadAdmin()}catch(e){alert(e.message)}}
+  toast('Drive থেকে Restore হয়েছে: '+num(r.added)+' এন্ট্রি');loadAdmin()}catch(e){uiAlert(e.message)}}
 async function driveDeleteBackup(id){
- if(!confirm('Drive থেকে এই backup মুছে ফেলবা?'))return;
+ if(!await uiDeleteConfirm('Drive থেকে এই backup মুছে ফেলবা?'))return;
  try{await adminApi('/api/admin/drive/backups/'+id,{method:'DELETE'});
-  toast('Drive backup মোছা হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
+  toast('Drive backup মোছা হয়েছে');loadAdmin()}catch(e){uiAlert(e.message)}}
 async function editUser(id){
  const u=(window._adminUsers||[]).find(x=>x.id===id)||{};
- const newName=prompt('নাম:',u.name||'');if(newName===null)return;
- const newRole=confirm('অ্যাডমিন বানাবা? OK = অ্যাডমিন, Cancel = user')?'admin':'user';
+ const newName=await uiPrompt('নাম:',u.name||'',{title:'ইউজার এডিট'});if(newName===null)return;
+ const newRole=await uiConfirm('এই ইউজারকে অ্যাডমিন বানাবা, নাকি সাধারণ user রাখবা?',{title:'ভূমিকা',ok:'অ্যাডমিন',cancel:'User'})?'admin':'user';
  try{await adminApi('/api/admin/users/'+id,{method:'PUT',
   body:JSON.stringify({name:newName,role:newRole})});
-  toast('ইউজার আপডেট হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
+  toast('ইউজার আপডেট হয়েছে');loadAdmin()}catch(e){uiAlert(e.message)}}
 function resetUserPw(id){
  const name=((window._adminUsers||[]).find(x=>x.id===id)||{}).name||'';
  openModal(`<h2>নতুন পাসওয়ার্ড — ${esc(name)}</h2>
@@ -2918,17 +2999,17 @@ function resetUserPw(id){
  $('resetPwForm').onsubmit=async e=>{e.preventDefault();
   try{await adminApi('/api/admin/users/'+id+'/reset-password',
    {method:'POST',body:JSON.stringify({password:$('resetPw').value})});
-   closeModal();toast('পাসওয়ার্ড বদল হয়েছে')}catch(err){alert(err.message)}}}
+   closeModal();toast('পাসওয়ার্ড বদল হয়েছে')}catch(err){uiAlert(err.message)}}}
 async function toggleUser(id,disable){
- if(disable&&!confirm('এই ইউজার বন্ধ করবা? সে আর লগইন করতে পারবে না।'))return;
+ if(disable&&!await uiConfirm('এই ইউজার বন্ধ করবা? সে আর লগইন করতে পারবে না।',{title:'ইউজার বন্ধ',ok:'হ্যাঁ, বন্ধ করো',danger:true}))return;
  try{await adminApi('/api/admin/users/'+id,{method:'PUT',
   body:JSON.stringify({disabled:disable})});
-  toast(disable?'ইউজার বন্ধ হয়েছে':'ইউজার চালু হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
+  toast(disable?'ইউজার বন্ধ হয়েছে':'ইউজার চালু হয়েছে');loadAdmin()}catch(e){uiAlert(e.message)}}
 async function deleteUser(id){
  const name=((window._adminUsers||[]).find(x=>x.id===id)||{}).name||'';
- if(!confirm(name+' এর অ্যাকাউন্ট মুছে ফেলবা? তার পুরনো হিসাব থেকে যাবে।'))return;
+ if(!await uiDeleteConfirm(name+' এর অ্যাকাউন্ট মুছে ফেলবা? তার পুরনো হিসাব থেকে যাবে।'))return;
  try{await adminApi('/api/admin/users/'+id,{method:'DELETE'});
-  toast('ইউজার মোছা হয়েছে');loadAdmin()}catch(e){alert(e.message)}}
+  toast('ইউজার মোছা হয়েছে');loadAdmin()}catch(e){uiAlert(e.message)}}
 </script>
 <script>
 async function vSettings(){
@@ -2960,18 +3041,18 @@ async function vSettings(){
    address:$('setAddr').value,monthlyGoal:$('setGoal').value,currency:$('setCurrency').value,
    dateFormat:$('setDateFmt').value};
   const f=$('setLogo').files[0];
-  if(f){if(f.size>150000)return alert('লোগো ১৫০KB এর ছোট দাও');
+  if(f){if(f.size>150000)return uiAlert('লোগো ১৫০KB এর ছোট দাও');
    body.logo=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)})}
   await api('/api/settings',{method:'PUT',body:JSON.stringify(body)});
   toast('সেটিংস সেভ হয়েছে');await boot(false);render()};
 }
 async function adminImport(){
- const f=$('adminImportFile')&&$('adminImportFile').files[0];if(!f)return alert('আগে JSON backup file বেছে নাও');
- let data;try{data=JSON.parse(await f.text())}catch{return alert('ভুল JSON file')}
+ const f=$('adminImportFile')&&$('adminImportFile').files[0];if(!f)return uiAlert('আগে JSON backup file বেছে নাও');
+ let data;try{data=JSON.parse(await f.text())}catch{return uiAlert('ভুল JSON file')}
  const replace=$('adminImportReplace')&&$('adminImportReplace').checked;
- if(replace&&!confirm('আগের সব data মুছে restore করবা?'))return;
+ if(replace&&!await uiDeleteConfirm('আগের সব data মুছে restore করবা?'))return;
  try{const r=await api('/api/import'+(replace?'?replace=1':''),{method:'POST',body:JSON.stringify(data)});
- toast('Restore হয়েছে: '+num(r.added)+' এন্ট্রি');await boot(false);render()}catch(e){alert(e.message)}
+ toast('Restore হয়েছে: '+num(r.added)+' এন্ট্রি');await boot(false);render()}catch(e){uiAlert(e.message)}
 }
 async function boot(first=true){
  meta=await api('/api/meta');
@@ -3069,5 +3150,5 @@ function labelTables(){document.querySelectorAll('#view table,#modalBox table').
  scan();
 })();
 </script>
-<script>window._vendor={};window.loadVendor=function(src){return window._vendor[src]||(window._vendor[src]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)}))};window.loadChart=function(){return window.Chart?Promise.resolve():loadVendor('/vendor/chart.umd.js')};</script><script src="/pro.js?v=20"></script><script src="/features.js?v=2"></script><script src="/screenshot.js?v=4"></script>
+<script>window._vendor={};window.loadVendor=function(src){return window._vendor[src]||(window._vendor[src]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)}))};window.loadChart=function(){return window.Chart?Promise.resolve():loadVendor('/vendor/chart.umd.js')};</script><script src="/pro.js?v=21"></script><script src="/features.js?v=2"></script><script src="/screenshot.js?v=4"></script>
 </body></html>
