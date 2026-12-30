@@ -182,6 +182,70 @@ window.printStatement=async function(id){
   return printDocument(html,`${c.name} স্টেটমেন্ট`);
 };
 
+
+/* v91: statement as a shareable image (PNG) with ready Bangla message.
+   Uses the phone share sheet when available; otherwise downloads the PNG
+   and copies the message so it can be pasted anywhere. Full PDF stays
+   available through printStatement. */
+window.shareStatementImage=async function(id){
+  const d=await api(`/api/customers/${id}/ledger`),c=d.customer,rows=(d.rows||[]).slice(-30);
+  const s=shop(),money=v=>'৳'+Number(v||0).toLocaleString('bn-BD',{maximumFractionDigits:2});
+  try{
+    if(!window.__nikoshLoaded){await loadVendor('/nikosh-font.js?v=1');
+      const face=new FontFace('Nikosh',`url(${window.__nikoshFont}) format('woff2')`,{weight:'400 700'});
+      document.fonts.add(await face.load());window.__nikoshLoaded=true;}
+    await document.fonts.load('700 40px Nikosh');await document.fonts.ready;
+  }catch(e){}
+  const W=1080,rowH=64,headH=430,H=headH+Math.max(1,rows.length)*rowH+150;
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;
+  const x=cv.getContext('2d'),F=(w,sz)=>`${w} ${sz}px Nikosh,"Hind Siliguri",sans-serif`;
+  const rr=(a,b,w,h,r)=>{x.beginPath();x.roundRect(a,b,w,h,r)};
+  x.fillStyle='#f2f3f9';x.fillRect(0,0,W,H);
+  const g=x.createLinearGradient(0,0,W,300);g.addColorStop(0,'#4a3bd6');g.addColorStop(.6,'#6d4aff');g.addColorStop(1,'#0b7a6e');
+  x.fillStyle=g;rr(36,36,W-72,270,36);x.fill();
+  x.fillStyle='#fff';x.textAlign='center';
+  x.font=F(700,54);x.fillText(s.name,W/2,122);
+  x.font=F(400,30);x.globalAlpha=.9;
+  x.fillText([s.address,s.phone].filter(Boolean).join('  •  ')||'কম্পিউটার • প্রিন্ট • অনলাইন সার্ভিস',W/2,168);
+  x.globalAlpha=1;x.font=F(700,40);x.fillText('গ্রাহক স্টেটমেন্ট',W/2,232);
+  x.font=F(400,30);x.fillText(c.name+(c.phone?'  •  '+c.phone:''),W/2,278);
+  const kpis=[['মোট কেনাকাটা',c.totalPurchases,'#eef2ff','#3730a3'],['মোট জমা',c.totalPaid,'#dcfce7','#15803d'],['বর্তমান বাকি',c.dueAmount,'#fef3c7','#b45309']];
+  kpis.forEach((k,i)=>{const bx=36+i*((W-72-24)/3+12),bw=(W-72-24)/3;
+    x.fillStyle=k[2];rr(bx,330,bw,104,24);x.fill();x.fillStyle='#55506e';x.font=F(400,27);
+    x.fillText(k[0],bx+bw/2,372);x.fillStyle=k[3];x.font=F(700,42);x.fillText(money(k[1]),bx+bw/2,420);});
+  let y=headH+16;
+  x.fillStyle='#fff';rr(36,y-46,W-72,Math.max(1,rows.length)*rowH+62,24);x.fill();
+  x.font=F(700,27);x.fillStyle='#55506e';
+  x.textAlign='left';x.fillText('তারিখ',64,y);x.fillText('কাজ',250,y);
+  x.textAlign='right';x.fillText('মোট',720,y);x.fillText('জমা',860,y);x.fillText('বাকি',1016,y);
+  y+=18;
+  if(!rows.length){x.textAlign='center';x.fillStyle='#888';x.font=F(400,30);x.fillText('কোনো লেনদেন নাই',W/2,y+44);}
+  rows.forEach((e,i)=>{y+=rowH;
+    if(i%2){x.fillStyle='#f7f7fc';x.fillRect(48,y-42,W-96,rowH);}
+    x.fillStyle='#17142e';x.font=F(400,28);x.textAlign='left';
+    x.fillText(String(e.date||'').slice(5),64,y);
+    let cat=String(e.category||'');if(x.measureText(cat).width>330)cat=cat.slice(0,18)+'…';
+    x.fillText(cat,250,y);x.textAlign='right';
+    x.fillText(money(e.grossAmount??e.amount),720,y);
+    x.fillStyle='#15803d';x.fillText(money(e.paidAmount??e.amount),860,y);
+    x.fillStyle='#b45309';x.font=F(700,28);x.fillText(money(e.balanceAfter||0),1016,y);});
+  x.textAlign='center';x.fillStyle='#55506e';x.font=F(400,28);
+  const extra=(d.rows||[]).length-rows.length;
+  x.fillText((extra>0?`আরো ${extra.toLocaleString('bn-BD')}টা আগের লেনদেন PDF স্টেটমেন্টে আছে  •  `:'')+'ধন্যবাদ! আবার আসবেন ❤️',W/2,H-72);
+  x.font=F(400,24);x.fillText('তৈরি: '+generated(),W/2,H-34);
+  const text=(typeof khataMsg==='function')?khataMsg(c,c.dueAmount)
+    :`আসসালামু আলাইকুম ${c.name} 🌸 ${s.name} এর খাতায় আপনার মোট বাকি ${money(c.dueAmount)}। ধন্যবাদ ❤️`;
+  const blob=await new Promise(ok=>cv.toBlob(ok,'image/png'));
+  const file=new File([blob],`statement-${c.name}.png`,{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],text,title:s.name+' স্টেটমেন্ট'});return;}catch(e){if(e.name==='AbortError')return;}
+  }
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  try{await navigator.clipboard.writeText(text);}catch(e){}
+  toast('স্টেটমেন্ট ছবি নামানো হয়েছে, মেসেজ কপি হয়েছে 🖼');
+};
+
 window.printReceiptDocument=function(r,qrHtml){
   const profile={name:r.shopName||shop().name,address:r.shopAddress||shop().address,
     phone:r.shopPhone||shop().phone,ownerName:r.ownerName||shop().ownerName,logo:r.logo||shop().logo};

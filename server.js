@@ -2142,12 +2142,12 @@ app.delete('/api/features/suppliers/:id',requireAdmin,async(req,res)=>{
  const f=await getFeatures();f.suppliers=f.suppliers.filter(x=>x.id!==req.params.id);await setFeatures(f);res.json({ok:true});});
 app.get('/api/features/receipt/:id',async(req,res)=>{
  const e=await entries.get(req.params.id);if(!e||e.deletedAt)return res.status(404).json({error:'রসিদ পাওয়া যায় নাই'});
- let dueAfter=null;
- if(e.customerId){const c=await findCustomerMerged(e.customerId);if(c)dueAfter=money((await customerView(c)).dueAmount);}
+ let dueAfter=null,customerPhone=normBdPhone(e.customerPhone)||'';
+ if(e.customerId){const c=await findCustomerMerged(e.customerId);if(c){dueAfter=money((await customerView(c)).dueAmount);customerPhone=customerPhone||normBdPhone(c.phone)||'';}}
  res.json({receiptNo:e.txnId||e.id,date:e.date,category:e.category,quantity:e.quantity||1,rate:e.rate||null,
   gross:money(e.grossAmount??e.amount),discount:money(e.discountAmount||e.waivedAmount||0),
   total:money(e.amount),paid:money(e.paidAmount??e.amount),due:money(e.dueAmount||0),dueAfter,
-  method:e.paymentMethod||'নগদ',customerName:e.customerName||'',note:e.note||'',operator:e.operator||'',
+  method:e.paymentMethod||'নগদ',customerName:e.customerName||'',customerPhone,note:e.note||'',operator:e.operator||'',
   shopName:await getSetting('shopName','দোকান হিসাব'),shopAddress:await getSetting('address',''),shopPhone:await getSetting('phone',''),ownerName:await getSetting('ownerName',''),logo:await getSetting('logo',''),
   qrText:`${await getSetting('shopName','দোকান হিসাব')} | রসিদ ${e.txnId||e.id} | ${e.date} | মোট ৳${money(e.amount)} | জমা ৳${money(e.paidAmount??e.amount)} | বাকি ৳${money(e.dueAmount||0)}`});});
 

@@ -722,3 +722,27 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
  .report-date-card h3{font-size:13.5px}
  .report-date-card input[type="date"]{font-size:12.5px;padding:4px 5px}
 }
+
+/* v91: animated message send buttons + statement image share */
+.msg-send{margin:4px 0 12px}
+.msg-send-label{font-weight:800;font-size:15px;color:var(--text);margin:0 2px 8px}
+.msg-send-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.msg-btn{display:flex;align-items:center;justify-content:center;gap:5px;min-height:54px;min-width:0;padding:4px 2px;border:0;
+ border-radius:18px;font:inherit;font-size:14px;font-weight:800;color:#fff;cursor:pointer;white-space:nowrap;
+ position:relative;overflow:hidden;box-shadow:0 14px 28px -14px #0008;
+ animation:msg-pop .5s cubic-bezier(.2,1.6,.4,1) both;transition:transform .15s ease}
+.msg-btn:nth-child(2){animation-delay:.08s}.msg-btn:nth-child(3){animation-delay:.16s}
+.msg-btn:active{transform:scale(.95)}
+.msg-btn::after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,#ffffff55 50%,transparent 70%);
+ transform:translateX(-120%);animation:msg-shine 2.8s ease-in-out infinite}
+.msg-btn:nth-child(2)::after{animation-delay:.35s}.msg-btn:nth-child(3)::after{animation-delay:.7s}
+@keyframes msg-pop{from{opacity:0;transform:translateY(14px) scale(.9)}to{opacity:1;transform:none}}
+@keyframes msg-shine{0%,55%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}
+.msg-btn.sms{background:linear-gradient(135deg,#2563eb,#38bdf8)}
+.msg-btn.wa{background:linear-gradient(135deg,#128c4b,#25d366)}
+.msg-btn.msgr{background:linear-gradient(135deg,#7b2ff7,#f107a3 60%,#ff8a00)}
+.msg-ic{font-size:16px;line-height:1}
+.stmt-share-btn{min-height:56px;border-radius:18px;font-size:16.5px;font-weight:800;margin:0 0 10px;
+ background:linear-gradient(120deg,#4a3bd6,#0b7a6e);animation:msg-pop .5s cubic-bezier(.2,1.6,.4,1) both}
+.saved-page .msg-send{width:100%;text-align:left}
+@media(prefers-reduced-motion:reduce){.msg-btn,.msg-btn::after,.stmt-share-btn{animation:none}}

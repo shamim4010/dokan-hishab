@@ -99,16 +99,15 @@ async function receiptPage(entry){
   </div>
   <div style="width:190px;margin:16px auto;background:#fff;border-radius:16px;padding:6px">${qrHtml}</div>
   <p class="muted">QR স্ক্যানে রসিদের তথ্য · ধন্যবাদ</p></div>
+ ${msgSendRow(r.customerPhone,receiptMsg(r),'✉ গ্রাহককে রসিদ পাঠাও')}
  <div class="pro-quick">
   <button type="button" id="rcPrint"><b>⎙</b>প্রিন্ট</button>
-  <button type="button" id="rcSms"><b>✉</b>SMS</button>
   <button type="button" id="rcShare"><b>↗</b>শেয়ার</button>
   <button type="button" id="rcPdf"><b>↓</b>PDF</button></div>
  <div class="sheet-actions"><button class="btn gray" onclick="closeModal()">বন্ধ করো</button></div>`);
- const text=r.qrText;
+ const text=receiptMsg(r);
  document.getElementById('rcPrint').onclick=()=>printReceiptDocument(r,qrHtml);
  document.getElementById('rcPdf').onclick=()=>printReceiptDocument(r,qrHtml);
- document.getElementById('rcSms').onclick=()=>{location.href='sms:?&body='+encodeURIComponent(text);};
  document.getElementById('rcShare').onclick=async()=>{if(navigator.share)await navigator.share({title:'রসিদ',text});
   else{navigator.clipboard.writeText(text);toast('রসিদের তথ্য কপি হয়েছে');}};
 }
