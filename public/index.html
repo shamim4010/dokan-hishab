@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>দোকান হিসাব — Premium Shop Accounting</title>
-<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v94">
+<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v95">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1007,7 +1007,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.txncard:focus-v
  section{padding:18px 15px}
 }
 @media(max-width:400px){main{padding-left:11px;padding-right:11px}.card{padding:15px 13px}section{padding:16px 13px}}
-</style><link rel="stylesheet" href="/tw.css?v=13"><link rel="stylesheet" href="/pro.css?v=9"><link rel="stylesheet" href="/redesign.css?v=7"><link rel="stylesheet" href="/screenshot.css?v=14"><link rel="stylesheet" href="/print.css?v=2"></head><body>
+</style><link rel="stylesheet" href="/tw.css?v=13"><link rel="stylesheet" href="/pro.css?v=9"><link rel="stylesheet" href="/redesign.css?v=7"><link rel="stylesheet" href="/screenshot.css?v=15"><link rel="stylesheet" href="/print.css?v=2"></head><body>
 <div id="offlineBar">ইন্টারনেট নাই, হিসাব সেভ হবে না। সংযোগ ফিরলে আবার চেষ্টা করো।</div>
 <div id="loginScreen"><div class="loginbox">
  <div class="logo">দ</div><h1 id="loginShop">দোকান হিসাব</h1><p class="login-sub">আপনার দোকানের পুরো হিসাব</p>
@@ -1280,7 +1280,7 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredIns
 async function installApp(){if(!deferredInstall)return toast('ব্রাউজার মেনু থেকে "হোম স্ক্রিনে যোগ করো" দাও');
  deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;
  const b=$('installBtn');if(b)b.classList.add('hidden')}
-if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js?v=87',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})} // SPA: update এ full page reload না, নতুন shell পরের খোলায় আসবে
+if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js?v=95',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})} // SPA: update এ full page reload না, নতুন shell পরের খোলায় আসবে
 // quick search + shortcuts
 function openSearch(){
  openModal(`<h2>খুঁজো</h2>
@@ -1731,15 +1731,14 @@ function daySlideHtml(day,totalDue){
   :Math.round((collected-expensePaid-withdrawn+repaid)*100)/100;
  const cashLabel=day.daysAgo===0?'আজকে ক্যাশ থাকে':day.daysAgo===1?'গতকাল ক্যাশ থাকে':'ওই দিনে ক্যাশ থাকে';
  const expenseLabel=expensePaid!==(Number(day.expense)||0)?'খরচ দেওয়া':'খরচ';
- return `<div class="day-slide">
-  <div class="day-slide-head"><span class="day-badge">${badge}</span><span class="day-date">${dateLabel}</span><span class="day-ago">${ago}</span></div>
+ return `<div class="day-slide" data-badge="${badge}" data-date="${dateLabel}" data-ago="${ago}">
   <div class="dash-breakdown">
    <div class="dash-item sales"><div class="lbl">বিক্রয় হয়েছে</div><div class="val">${bn(day.sales)}</div></div>
    <div class="dash-item received"><div class="lbl">হাতে পেয়েছি</div><div class="val green">${bn(day.collected)}</div><div class="received-split"><div class="received-part"><div class="part-lbl">বিক্রি থেকে জমা</div><div class="part-val">${bn(salesCollected)}</div></div><div class="received-plus" aria-hidden="true">+</div><div class="received-part"><div class="part-lbl">বাকি আদায়</div><div class="part-val">${bn(bakiCollected)}</div></div></div></div>
    <div class="dash-item baki"><div class="lbl">${bakiLabel}</div><div class="val amber">${bn(bakiGeche)}</div></div>
    <div class="dash-item expense"><div class="lbl">মোট খরচ</div><div class="val red">${bn(day.expense)}</div></div>
-   ${day.personWithdrawn>0?`<div class="dash-item owner"><div class="lbl">ব্যবসা থেকে নেওয়া</div><div class="val">${bn(day.personWithdrawn)}</div></div>`:''}
-   ${day.personRepaid>0?`<div class="dash-item ownerin"><div class="lbl">ফেরত জমা</div><div class="val green">${bn(day.personRepaid)}</div></div>`:''}
+   <div class="dash-item owner"><div class="lbl">ব্যবসা থেকে নেওয়া</div><div class="val">${bn(withdrawn)}</div></div>
+   <div class="dash-item ownerin"><div class="lbl">ফেরত জমা</div><div class="val green">${bn(repaid)}</div></div>
    <div class="dash-item cashleft"><div class="lbl">${cashLabel}</div><div class="val ${cashLeft<0?'red':'green'}">${bn(cashLeft)}</div><div class="cash-eq">হাতে পেয়েছি <b>${bn(collected)}</b> − ${expenseLabel} <b>${bn(expensePaid)}</b> − নেওয়া <b>${bn(withdrawn)}</b> + ফেরত <b>${bn(repaid)}</b></div></div>
   </div>
  </div>`;
@@ -1765,6 +1764,10 @@ function dashDaySync(force){
  const older=$('dayOlder'),newer=$('dayNewer');
  if(older)older.disabled=i>=box.children.length-1;
  if(newer)newer.disabled=i<=0;
+ const slide=box.children[i],label=$('dayPosLabel'),sub=$('dayPosSub'),bar=$('dayProgressBar');
+ if(slide&&label)label.innerHTML=`<span class="day-badge">${slide.dataset.badge||''}</span><span class="day-date">${slide.dataset.date||''}</span>`;
+ if(slide&&sub)sub.textContent=(slide.dataset.ago||'')+' • '+bnNumText(i+1)+'/'+bnNumText(box.children.length);
+ if(bar)bar.style.width=(box.children.length?((i+1)/box.children.length*100):100)+'%';
 }
 async function vDash(){
  const d=await api('/api/dashboard');
@@ -1801,12 +1804,12 @@ async function vDash(){
  </div>
  <section class="dash-total">
   <div class="dash-total-head"><h2>দিনের হিসাব</h2><button type="button" class="dash-all-btn" onclick="openAllHisab()">সব হিসাব <span aria-hidden="true">›</span></button></div>
-  <div class="day-scroll" id="dayScroll" onscroll="dashDaySync()">${days.map(day=>daySlideHtml(day,x.totalDue)).join('')}</div>
   <div class="day-controls">
    <button type="button" class="day-nav" id="dayOlder" onclick="dashDayMove(1)" aria-label="আগের দিনের হিসাব" title="আগের দিন">‹</button>
-   <div class="day-dots">${days.map((day,i)=>`<button type="button" class="day-dot${i===0?' sel':''}" onclick="dashDayGo(${i})" aria-label="${day.daysAgo===0?'আজকের':day.daysAgo===1?'গতকালের':bnNumText(day.daysAgo)+' দিন আগের'} হিসাব"></button>`).join('')}</div>
+   <div class="day-pos"><div class="day-pos-label" id="dayPosLabel"></div><div class="day-pos-sub" id="dayPosSub"></div><div class="day-dots">${days.map((day,i)=>`<button type="button" class="day-dot${i===0?' sel':''}" onclick="dashDayGo(${i})" aria-label="${day.daysAgo===0?'আজকের':day.daysAgo===1?'গতকালের':bnNumText(day.daysAgo)+' দিন আগের'} হিসাব"></button>`).join('')}</div><div class="recent-progress day-progress"><i id="dayProgressBar"></i></div></div>
    <button type="button" class="day-nav" id="dayNewer" onclick="dashDayMove(-1)" aria-label="পরের দিনের হিসাব" title="পরের দিন">›</button>
   </div>
+  <div class="day-scroll" id="dayScroll" onscroll="dashDaySync()">${days.map(day=>daySlideHtml(day,x.totalDue)).join('')}</div>
  </section>
  <section>
   <div class="recent-head"><h2>সাম্প্রতিক লেনদেন</h2><button type="button" class="recent-month-btn" id="recentMonthBtn" onclick="recentJumpMonthOrToday()">১ মাসের মোট <span aria-hidden="true">›</span></button></div>
