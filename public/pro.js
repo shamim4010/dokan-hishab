@@ -379,7 +379,7 @@ const oldToggle=window.toggleDark;
 window.toggleDark=()=>{try{localStorage.setItem('proTheme','')}catch{}oldToggle()};
 const top=document.querySelector('.topbar .row');if(!top)return;
 const b=document.createElement('button');b.type='button';b.className='iconbtn';b.textContent='◐';b.title='থিম';b.setAttribute('aria-label','থিম');top.prepend(b);
-b.onclick=()=>{openModal('<h2>থিম</h2><div class="sheet-actions">'+[['light','লাইট'],['dark','ডার্ক'],['system','ফোনের মতো']].map(([k,l])=>`<button type="button" class="btn ${get()===k?'':'gray'}" data-theme-mode="${k}">${l}</button>`).join('')+'</div>')};
+b.onclick=()=>{openModal('<h2>থিম</h2><div class="sheet-actions">'+[['light','লাইট'],['dark','ডার্ক'],['system','ফোনের মতো']].map(([k,l])=>`<button type="button" class="btn ${get()===k?'sel':'gray'}" aria-pressed="${get()===k}" data-theme-mode="${k}">${get()===k?'✓ ':''}${l}</button>`).join('')+'</div>')};
 document.addEventListener('click',e=>{const t=e.target.closest('[data-theme-mode]');if(t){closeModal();apply(t.dataset.themeMode)}});
 })();
 /* Customer khata page: credit limit, promise date, note, ageing and quick actions. */

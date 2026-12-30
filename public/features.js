@@ -4,17 +4,17 @@
 const money=v=>'৳'+Number(v||0).toLocaleString('bn-BD',{maximumFractionDigits:2});
 const num=v=>Number(v||0).toLocaleString('bn-BD');
 const hero=(label,val,sub)=>`<div class="dash-hero"><div>${label}</div><b class="block">${val}</b><div>${sub||''}</div></div>`;
-const row=(avatar,title,sub,right)=>`<div class="txncard" style="display:flex;gap:14px;align-items:center"><span class="avatar" style="width:56px;height:56px;display:grid;place-items:center;font-size:22px;font-weight:700;flex:0 0 56px">${esc(String(avatar||'•').slice(0,1))}</span><span style="flex:1;min-width:0"><b>${esc(title)}</b><br><small>${esc(sub||'')}</small></span><b>${right||''}</b></div>`;
+const row=(avatar,title,sub,right)=>`<div class="txncard feature-row" style="display:flex;gap:14px;align-items:center"><span class="avatar" style="width:56px;height:56px;display:grid;place-items:center;font-size:22px;font-weight:700;flex:0 0 56px">${esc(String(avatar||'•').slice(0,1))}</span><span style="flex:1;min-width:0"><b>${esc(title)}</b><br><small>${esc(sub||'')}</small></span><b>${right||''}</b></div>`;
 async function staffPage(){
  const d=await api('/api/features/permissions');
  openModal(`<h2>স্টাফ কন্ট্রোল</h2>${hero('আজ স্টাফের জমা',money(d.todayCollected),num(d.active)+' জন সক্রিয়')}
  ${d.staff.map(s=>row(s.name,s.name,`${num(s.todayCount)}টা হিসাব${s.lastAt?' · শেষ '+new Date(s.lastAt).toLocaleTimeString('bn-BD',{hour:'numeric',minute:'2-digit'}):''}`,`<span style="color:var(--success)">${money(s.todayCollected)}</span>`)).join('')||'<p class="empty">স্টাফ user নাই, অ্যাডমিন প্যানেল থেকে যোগ করো</p>'}
- ${d.staff.map(s=>`<section><h3>${esc(s.name)}ের অনুমতি</h3>${[['addEntry','হিসাব যোগ'],['giveDue','বাকি দেওয়া'],['deleteEntry','হিসাব মোছা'],['viewProfit','লাভ দেখা']].map(([k,l])=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0"><span>${l}</span><button type="button" class="btn small ${s.permissions[k]?'':'gray'}" data-perm="${esc(s.username)}|${k}">${s.permissions[k]?'চালু':'বন্ধ'}</button></div>`).join('')}
+ ${d.staff.map(s=>`<section><h3>${esc(s.name)}ের অনুমতি</h3>${[['addEntry','হিসাব যোগ'],['giveDue','বাকি দেওয়া'],['deleteEntry','হিসাব মোছা'],['viewProfit','লাভ দেখা']].map(([k,l])=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0"><span>${l}</span><button type="button" class="toggle-switch ${s.permissions[k]?'is-on':'is-off'}" aria-pressed="${!!s.permissions[k]}" aria-label="${l} ${s.permissions[k]?'চালু, বন্ধ করতে চাপ দাও':'বন্ধ, চালু করতে চাপ দাও'}" data-on="${s.permissions[k]?'1':'0'}" data-perm="${esc(s.username)}|${k}"><span class="toggle-track" aria-hidden="true"><span class="toggle-knob"></span></span><span>${s.permissions[k]?'চালু':'বন্ধ'}</span></button></div>`).join('')}
  <label>${money(s.permissions.approvalAbove)}+ হলে অনুমোদন (০ মানে সীমা নেই)</label>
  <div style="display:flex;gap:8px"><input type="number" min="0" value="${Number(s.permissions.approvalAbove||0)}" id="appr-${esc(s.username)}"><button type="button" class="btn small" data-appr="${esc(s.username)}">সেভ</button></div></section>`).join('')}
  <div class="sheet-actions"><button class="btn gray" onclick="closeModal()">বন্ধ করো</button></div>`);
  document.querySelectorAll('[data-perm]').forEach(b=>b.onclick=async()=>{const[u,k]=b.dataset.perm.split('|');
-  await api('/api/features/permissions/'+encodeURIComponent(u),{method:'PUT',body:JSON.stringify({[k]:b.textContent.trim()!=='চালু'})});staffPage();});
+  await api('/api/features/permissions/'+encodeURIComponent(u),{method:'PUT',body:JSON.stringify({[k]:b.dataset.on!=='1'})});staffPage();});
  document.querySelectorAll('[data-appr]').forEach(b=>b.onclick=async()=>{const u=b.dataset.appr;
   await api('/api/features/permissions/'+encodeURIComponent(u),{method:'PUT',body:JSON.stringify({approvalAbove:+document.getElementById('appr-'+u).value||0})});toast('অনুমোদনের সীমা সেভ হয়েছে');});
 }

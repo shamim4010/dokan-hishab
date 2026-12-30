@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>দোকান হিসাব — Premium Shop Accounting</title>
-<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v84">
+<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v85">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1007,7 +1007,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.txncard:focus-v
  section{padding:18px 15px}
 }
 @media(max-width:400px){main{padding-left:11px;padding-right:11px}.card{padding:15px 13px}section{padding:16px 13px}}
-</style><link rel="stylesheet" href="/tw.css?v=13"><link rel="stylesheet" href="/pro.css?v=9"><link rel="stylesheet" href="/redesign.css?v=7"><link rel="stylesheet" href="/screenshot.css?v=7"><link rel="stylesheet" href="/print.css?v=1"></head><body>
+</style><link rel="stylesheet" href="/tw.css?v=13"><link rel="stylesheet" href="/pro.css?v=9"><link rel="stylesheet" href="/redesign.css?v=7"><link rel="stylesheet" href="/screenshot.css?v=8"><link rel="stylesheet" href="/print.css?v=1"></head><body>
 <div id="offlineBar">ইন্টারনেট নাই, হিসাব সেভ হবে না। সংযোগ ফিরলে আবার চেষ্টা করো।</div>
 <div id="loginScreen"><div class="loginbox">
  <div class="logo">দ</div><h1 id="loginShop">দোকান হিসাব</h1><p class="login-sub">আপনার দোকানের পুরো হিসাব</p>
@@ -1212,7 +1212,7 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredIns
 async function installApp(){if(!deferredInstall)return toast('Browser menu থেকে "Add to Home screen" দাও');
  deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;
  const b=$('installBtn');if(b)b.classList.add('hidden')}
-if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js?v=83',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})} // SPA: update এ full page reload না, নতুন shell পরের খোলায় আসবে
+if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js?v=85',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})} // SPA: update এ full page reload না, নতুন shell পরের খোলায় আসবে
 // quick search + shortcuts
 function openSearch(){
  openModal(`<h2>খুঁজো</h2>
@@ -1266,13 +1266,13 @@ function buildNav(){
 function openMore(){
  openModal('<h2>সব মেনু</h2><div class="moremenu">'
   +TABS.map(t=>`<button onclick="closeModal();go('${t[0]}')"><span>${t[1]}</span>${t[2]}</button>`).join('')
-  +'</div><div class="sheet-actions"><button class="btn gray" onclick="closeModal();toggleDark()">ডার্ক মোড</button><button class="btn red" onclick="closeModal();logout()">লগআউট</button></div>');
+  +'</div><div class="sheet-actions"><button class="btn gray" aria-pressed="'+document.body.classList.contains('dark')+'" onclick="closeModal();toggleDark()">ডার্ক মোড: '+(document.body.classList.contains('dark')?'চালু':'বন্ধ')+'</button><button class="btn red" onclick="closeModal();logout()">লগআউট</button></div>');
 }
 window.addEventListener('hashchange',()=>{if(currentUser&&location.hash.replace('#','')!==currentTab)go(savedTab())});
 const savedTab=()=>{const h=location.hash.replace('#','');const t=TABS.some(x=>x[0]===h)?h:localStorage.getItem('dokanTab');return TABS.some(x=>x[0]===t)?t:'dash'};
 function go(tab){if(!TABS.some(x=>x[0]===tab))tab='dash';currentTab=tab;const t=TABS.find(x=>x[0]===tab);
  localStorage.setItem('dokanTab',tab);if(location.hash!=='#'+tab)history.replaceState({},'',location.pathname+location.search+'#'+tab);
- $('pageTitle').textContent={dash:'হোম',add:'নতুন হিসাব',due:'গ্রাহক',customers:'গ্রাহক',report:'রিপোর্ট',stock:'স্টক',cash:'ক্যাশ ক্লোজিং',income:'সব হিসাব',expense:'সব হিসাব',admin:'স্টাফ কন্ট্রোল'}[tab]||t[2];
+ $('pageTitle').textContent={dash:'হোম',add:'নতুন হিসাব',due:'গ্রাহক',customers:'গ্রাহক',report:'রিপোর্ট',stock:'স্টক',cash:'ক্যাশ ক্লোজিং',income:'সব হিসাব',expense:'সব হিসাব',admin:'অ্যাডমিন প্যানেল'}[tab]||t[2];
  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
  window.scrollTo(0,0);render();
 }
@@ -1882,9 +1882,9 @@ async function vAdd(){
     style="background:var(--primary-soft);font-weight:600"></div>
   <div class="full-field tickrow hidden" id="tickRow">
    <label class="checkline baki-check" id="bakiBox"><input type="checkbox" id="fBaki">
-    <span>বাকি থাকবে</span></label>
+    <span>বাকি থাকবে</span><span class="switch-state" aria-hidden="true"></span></label>
    <label class="checkline" id="fullBox"><input type="checkbox" id="fFull">
-    <span>পুরো রিসিভ</span></label></div>
+    <span>পুরো রিসিভ</span><span class="switch-state" aria-hidden="true"></span></label></div>
   <div class="baki-cust-box hidden" id="bakiCustBox"><label>গ্রাহক</label><select id="fCustSel">
     <option value="">গ্রাহক নাই</option>
     <option value="__new__">+ নতুন গ্রাহক</option>
@@ -2364,7 +2364,7 @@ async function vServices(){
  <tbody>${stats.map(s=>{const p=list.find(x=>x.service===s.service);return `<tr>
   <td><b>${esc(s.service)}</b></td><td>${esc(s.category||'—')}</td><td>${bn(s.rate)}/${esc(s.unit||'টা')}</td>
   <td>${bn(s.cost)}</td><td>${num(s.qty)} (${num(s.count)}টা)</td><td><b>${bn(s.sales)}</b></td>
-  <td>${p?`<button class="btn small ${p.enabled!==false?'greenb':'gray'}" onclick="toggleSvc('${p.id}',${p.enabled===false})">${p.enabled!==false?'চালু':'বন্ধ'}</button>`:'—'}</td>
+  <td>${p?`<button class="toggle-switch ${p.enabled!==false?'is-on':'is-off'}" aria-pressed="${p.enabled!==false}" title="${p.enabled!==false?'বন্ধ করতে চাপ দাও':'চালু করতে চাপ দাও'}" onclick="toggleSvc('${p.id}',${p.enabled===false})"><span class="toggle-track" aria-hidden="true"><span class="toggle-knob"></span></span><span>${p.enabled!==false?'চালু আছে':'বন্ধ আছে'}</span></button>`:'—'}</td>
   <td style="white-space:nowrap">${p?`<button class="btn small ghost" onclick="editSvc('${p.id}')" aria-label="এডিট"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button>
    <button class="btn small red" onclick="delSvc('${p.id}')" aria-label="মুছো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`:''}</td></tr>`}).join('')}
  </tbody></table></div></section>`;
@@ -2728,7 +2728,7 @@ async function loadAdmin(date){
     <td style="white-space:nowrap">${u.isEnvAdmin?'<small style="color:var(--muted)">মালিক</small>':`
      <button class="btn small ghost" onclick="editUser('${u.id}')" aria-label="এডিট"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button>
      <button class="btn small gray" onclick="resetUserPw('${u.id}')">পাসওয়ার্ড</button>
-     <button class="btn small ${u.disabled?'greenb':'gray'}" onclick="toggleUser('${u.id}',${!u.disabled})">${u.disabled?'চালু':'বন্ধ'}</button>
+     <button class="toggle-switch ${u.disabled?'is-off':'is-on'}" aria-pressed="${!u.disabled}" title="${u.disabled?'চালু করতে চাপ দাও':'বন্ধ করতে চাপ দাও'}" onclick="toggleUser('${u.id}',${!u.disabled})"><span class="toggle-track" aria-hidden="true"><span class="toggle-knob"></span></span><span>${u.disabled?'বন্ধ আছে':'চালু আছে'}</span></button>
      <button class="btn small red" onclick="deleteUser('${u.id}')" aria-label="মুছো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`}
     </td></tr>`).join('')}
    </tbody></table></div>
@@ -2746,12 +2746,12 @@ async function loadAdmin(date){
  </section>
  <section data-atab="controls"><h2>নিয়ন্ত্রণ</h2>
   <form class="grid" id="controlsForm">
-   <div><label><input type="checkbox" id="ctlLockEdit" style="width:auto" ${c.lockEdit?'checked':''}>
-    এডিট লক</label></div>
-   <div><label><input type="checkbox" id="ctlLockDelete" style="width:auto" ${c.lockDelete?'checked':''}>
-    ডিলিট লক</label></div>
-   <div><label><input type="checkbox" id="ctlDeleteNote" style="width:auto" ${c.requireDeleteNote?'checked':''}>
-    মোছার সময় কারণ লিখতে হবে</label></div>
+   <div><label class="switch-line"><input type="checkbox" id="ctlLockEdit" ${c.lockEdit?'checked':''}>
+    এডিট লক<span class="switch-state" aria-hidden="true"></span></label></div>
+   <div><label class="switch-line"><input type="checkbox" id="ctlLockDelete" ${c.lockDelete?'checked':''}>
+    ডিলিট লক<span class="switch-state" aria-hidden="true"></span></label></div>
+   <div><label class="switch-line"><input type="checkbox" id="ctlDeleteNote" ${c.requireDeleteNote?'checked':''}>
+    মোছার সময় কারণ লিখতে হবে<span class="switch-state" aria-hidden="true"></span></label></div>
    <div><label>সর্বোচ্চ ছাড় (%)</label>
     <input id="ctlMaxDisc" type="number" min="0" max="100" value="${c.maxDiscountPct}"></div>
    <div><label>খোলা (ঘণ্টা)</label>
@@ -2782,8 +2782,8 @@ async function loadAdmin(date){
     শেষ backup: ${drive.lastBackupAt?new Date(drive.lastBackupAt).toLocaleString('bn-BD'):'এখনো হয় নাই'}
     ${drive.lastBackupFile?'<br><small>'+esc(drive.lastBackupFile)+'</small>':''}
     ${drive.lastError?'<br><span style="color:#dc2626">শেষ ভুল: '+esc(drive.lastError)+'</span>':''}</p>
-    <label><input type="checkbox" id="driveAuto" style="width:auto" ${drive.autoDaily?'checked':''}
-     onchange="driveAutoToggle(this.checked)"> প্রতিদিন auto backup</label>
+    <label class="switch-line"><input type="checkbox" id="driveAuto" ${drive.autoDaily?'checked':''}
+     onchange="driveAutoToggle(this.checked)"> প্রতিদিন auto backup<span class="switch-state" aria-hidden="true"></span></label>
     <div class="row" style="margin-top:10px">
      <div><button class="btn" onclick="driveBackupNow()">Backup নাও</button></div>
      <div><button class="btn gray" onclick="driveDisconnect()">Disconnect</button></div>
@@ -2835,8 +2835,8 @@ async function loadAdmin(date){
    :'<div class="empty">নাই</div>'}</div>
   <div style="margin-top:14px"><label>JSON Restore</label>
    <input type="file" id="adminImportFile" accept=".json"></div>
-  <label style="margin-top:8px"><input type="checkbox" id="adminImportReplace" style="width:auto">
-   আগের data মুছে restore</label>
+  <label class="switch-line" style="margin-top:8px"><input type="checkbox" id="adminImportReplace">
+   আগের data মুছে restore<span class="switch-state" aria-hidden="true"></span></label>
   <div style="margin-top:8px"><button class="btn" onclick="adminImport()">Restore করো</button></div>
   <h3>বাকি মাফ</h3>
   ${custs.length?`<form class="grid" id="writeOffForm">
@@ -3047,7 +3047,7 @@ async function vSettings(){
   <div><label>লোগো</label><input id="setLogo" type="file" accept="image/*"></div>
   <div style="align-self:end"><button class="btn">সেভ করো</button></div>
  </form>
- <div class="row" style="margin-top:12px"><div><button class="btn gray" onclick="toggleDark()">Dark mode</button></div>
+ <div class="row" style="margin-top:12px"><div><button class="btn gray" aria-pressed="${document.body.classList.contains('dark')}" onclick="toggleDark()">ডার্ক মোড: ${document.body.classList.contains('dark')?'চালু':'বন্ধ'}</button></div>
  ${settings.logo?`<div><img src="${esc(settings.logo)}" style="max-height:56px;border-radius:8px"></div>`:''}</div>
  </section>
  <section><h2>Backup</h2>
@@ -3120,7 +3120,7 @@ function labelTables(){document.querySelectorAll('#view table,#modalBox table').
   const btn=sel._cselBtn;if(!btn)return;
   const opt=sel.options[sel.selectedIndex];
   btn.querySelector('.csel-val').textContent=opt?opt.textContent:'বেছে নাও';
-  if(sel._seg)sel._seg.querySelectorAll('button').forEach(b=>b.classList.toggle('sel',b.dataset.v===sel.value));
+  if(sel._seg)sel._seg.querySelectorAll('button').forEach(b=>{const on=b.dataset.v===sel.value;b.classList.toggle('sel',on);b.setAttribute('aria-pressed',on?'true':'false')});
  }
  function open(sel){
   cur=sel;
@@ -3171,5 +3171,5 @@ function labelTables(){document.querySelectorAll('#view table,#modalBox table').
  scan();
 })();
 </script>
-<script>window._vendor={};window.loadVendor=function(src){return window._vendor[src]||(window._vendor[src]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)}))};window.loadChart=function(){return window.Chart?Promise.resolve():loadVendor('/vendor/chart.umd.js')};</script><script src="/pro.js?v=22"></script><script src="/features.js?v=3"></script><script src="/screenshot.js?v=4"></script><script src="/export.js?v=1"></script>
+<script>window._vendor={};window.loadVendor=function(src){return window._vendor[src]||(window._vendor[src]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)}))};window.loadChart=function(){return window.Chart?Promise.resolve():loadVendor('/vendor/chart.umd.js')};</script><script src="/pro.js?v=23"></script><script src="/features.js?v=4"></script><script src="/screenshot.js?v=5"></script><script src="/export.js?v=1"></script>
 </body></html>

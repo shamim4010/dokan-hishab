@@ -11,7 +11,7 @@ function page(){const h=(location.hash||'#dash').slice(1);document.body.dataset.
 function topbar(){const head=document.querySelector('.page-heading');if(!head||head.querySelector('.shot-greeting'))return;
  const g=document.createElement('div');g.className='shot-greeting';head.prepend(g);page();}
 function avatars(root){root.querySelectorAll('.duecard:not(.compact),.khatacard:not(.compact),.txncard:not(.compact)').forEach(card=>{
- if(card.querySelector(':scope > .shot-avatar'))return;
+ if(card.querySelector(':scope > .shot-avatar')||card.querySelector(':scope > .avatar'))return;
  const name=(card.querySelector('.name,.khata-title,.txn-service')||{}).textContent||'•';
  const a=document.createElement('span');a.className='shot-avatar';a.setAttribute('aria-hidden','true');
  a.textContent=card.classList.contains('txncard')?(card.classList.contains('expense')||card.classList.contains('owner')?'↑':'↓'):name.trim().slice(0,1);

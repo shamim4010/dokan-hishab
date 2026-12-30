@@ -559,3 +559,87 @@ body.dark .due-preview.is-error *{color:#fecaca!important}
 }
 html{scroll-padding-top:124px}
 .entry-section label{white-space:normal;overflow:visible;text-overflow:clip}
+
+/* v85: switch/toggle state must be obvious in both themes.
+   Fixes dark আয়/খরচ segmented (selected was overridden), plain checkboxes,
+   staff/service/user চালু-বন্ধ buttons, and faint light-theme labels. */
+body{--muted:#5d587c}
+body.dark{--muted:#b8b3d6}
+label,.lbl,small,.muted,.txn-note,.khata-note,.duecard .sub,.cust-card-phone{color:var(--muted)}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:.9}
+.bottomnav button{color:var(--muted);font-weight:700}
+.bottomnav button.active{color:var(--brand)}
+body.dark .bottomnav button.active{color:#63f2c6}
+/* segmented আয়/খরচ + every selected chip/tab */
+.segmented{background:var(--surface2);border:1.5px solid var(--border);padding:6px;gap:6px}
+body.dark .segmented{background:#100e20;border-color:#342d5e}
+.segmented button{color:var(--muted);border:1.5px solid transparent;min-height:52px}
+body.dark .segmented button{background:#1b1832;color:#b8b3d6}
+.segmented button.sel,.segmented button.active,
+body.dark .segmented button.sel,body.dark .segmented button.active{
+ background:var(--cta)!important;color:var(--on-cta)!important;border-color:transparent!important;
+ box-shadow:0 10px 24px -10px #5a4bff99;font-weight:800}
+.segmented button.sel::before,.segmented button.active::before{content:'✓ '}
+.chip.sel,.chip.active,.recenttabs button.sel,.baki-tabs button.sel,
+.admintab.active,.khata-tabs button.active{font-weight:800}
+.picker-opt.sel{background:var(--primary-soft);border:1.5px solid var(--brand);color:var(--text);font-weight:800}
+body.dark .picker-opt.sel{background:#2c2560;border-color:#63f2c6;color:#fff}
+.picker-opt.sel .tick{color:var(--brand);font-weight:900}
+body.dark .picker-opt.sel .tick{color:#63f2c6}
+.filter-radio{border-color:var(--muted)}
+/* real switch for every checkbox */
+input[type="checkbox"]{appearance:none;-webkit-appearance:none;flex:0 0 54px;width:54px!important;height:32px!important;min-height:32px!important;
+ margin:0!important;padding:0!important;box-sizing:border-box!important;border-radius:999px;border:2px solid #8f89ad;background:#d9d6ea;position:relative;cursor:pointer;
+ transition:background .18s ease,border-color .18s ease;vertical-align:middle}
+input[type="checkbox"]::after{content:'';position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;
+ background:#fff;box-shadow:0 2px 7px #171a2e55;transition:transform .18s ease}
+input[type="checkbox"]:checked{background:#5a4bff;border-color:#5a4bff}
+input[type="checkbox"]:checked::after{transform:translateX(22px)}
+body.dark input[type="checkbox"]{background:#37315c;border-color:#6d64a3}
+body.dark input[type="checkbox"]:checked{background:#63f2c6;border-color:#63f2c6}
+body.dark input[type="checkbox"]:checked::after{background:#05231c}
+input[type="checkbox"]:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){input[type="checkbox"],input[type="checkbox"]::after{transition:none}}
+.switch-line{display:flex!important;align-items:center;gap:12px;min-height:56px;margin:6px 0;padding:10px 14px;
+ background:var(--surface2);border:1.5px solid var(--border);border-radius:18px;color:var(--text);font-weight:700;cursor:pointer}
+body.dark .switch-line{background:#1b1832;border-color:#342d5e}
+.switch-line:has(input:checked){border-color:#5a4bff;background:#e9e6ff}
+body.dark .switch-line:has(input:checked){border-color:#63f2c6;background:#12362c}
+.switch-state{margin-left:auto;flex:none;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:800;
+ background:#d9d6ea;color:#45405f}
+.switch-state::after{content:'বন্ধ'}
+body.dark .switch-state{background:#37315c;color:#e6e2ff}
+label:has(>input[type="checkbox"]:checked) .switch-state{background:#5a4bff;color:#fff}
+label:has(>input[type="checkbox"]:checked) .switch-state::after{content:'চালু'}
+body.dark label:has(>input[type="checkbox"]:checked) .switch-state{background:#63f2c6;color:#05231c}
+/* entry বাকি থাকবে / পুরো রিসিভ */
+.checkline{gap:12px;border:1.5px solid var(--border);color:var(--text)}
+.checkline .switch-state{margin-left:auto}
+.checkline:has(input:checked){border-color:#d97706;background:#fff3df;color:#5c3a08;box-shadow:0 8px 20px -14px #d97706}
+.checkline:has(#fFull:checked){border-color:#07956e;background:#e7f8ef;color:#075c3d}
+body.dark .checkline{background:#1b1832;border-color:#342d5e;color:#f6f5ff}
+body.dark .checkline:has(input:checked){border-color:#ffb547;background:#33230d;color:#ffe1ae}
+body.dark .checkline:has(#fFull:checked){border-color:#63f2c6;background:#0d2d20;color:#a7f3cf}
+/* button switches: staff permission, service, user */
+.toggle-switch{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:7px 14px 7px 8px;
+ border-radius:999px;border:1.5px solid var(--border);background:var(--surface2);color:var(--text);
+ font:inherit;font-size:15px;font-weight:800;cursor:pointer;white-space:nowrap}
+body.dark .toggle-switch{background:#1b1832;border-color:#4a4378;color:#e6e2ff}
+.toggle-track{flex:none;width:48px;height:28px;border-radius:999px;background:#c9c4df;position:relative;
+ transition:background .18s ease}
+.toggle-knob{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;
+ box-shadow:0 2px 7px #171a2e55;transition:transform .18s ease}
+.toggle-switch.is-on{border-color:#5a4bff;background:#e9e6ff;color:#2d1fa3}
+.toggle-switch.is-on .toggle-track{background:#5a4bff}
+.toggle-switch.is-on .toggle-knob{transform:translateX(20px)}
+body.dark .toggle-switch.is-on{border-color:#63f2c6;background:#12362c;color:#a7f3cf}
+body.dark .toggle-switch.is-on .toggle-track{background:#63f2c6}
+body.dark .toggle-switch.is-on .toggle-knob{background:#05231c}
+.toggle-switch:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.toggle-track,.toggle-knob{transition:none}}
+/* feature rows (staff/aday/kisti/mohajon) were clipped by extra avatar */
+.modal .txncard.feature-row{min-height:84px;overflow:visible;flex-wrap:nowrap}
+.modal .txncard.feature-row .avatar{border-radius:20px;background:var(--avatar-bg);color:var(--avatar-fg)}
+button:disabled,.btn:disabled{opacity:.55;cursor:not-allowed}
+
+.txncard.feature-row::before{display:none!important}
