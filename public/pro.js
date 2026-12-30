@@ -440,8 +440,10 @@ function mount(){
   const ages=Object.entries((data&&data.customer&&String(data.customer.id)===String(c.id)?data.aging:null)||{}).filter(x=>x[1]>0);
   const box=document.createElement('div');box.id='proKhata';box.dataset.cust=String(c.id);
   const payable=Number(c.payableDue||0);
-  box.innerHTML=`<div class="dash-hero"><div>মোট বাকি${limit&&pct>=80?' · ⚠ লিমিটের কাছে':''}</div><b class="block">${money(due)}</b>
-  ${payable>0?`<div style="margin-top:6px">মোট দেনা (ও পাবে): <b>${money(payable)}</b></div>`:''}
+  box.innerHTML=`<div class="dash-hero khata-hero"><div class="khata-hero-split">
+   <div class="khata-hero-side"><span>মোট বাকি${limit&&pct>=80?' · ⚠ লিমিটের কাছে':''}</span><b class="khata-hero-amt due">${money(due)}</b></div>
+   <div class="khata-hero-side right"><span>মোট পাবে</span><b class="khata-hero-amt payable">${money(payable)}</b></div>
+  </div>
   ${limit?`<div>লিমিট ${money(limit)} · ${due>limit?'পার হয়েছে '+money(due-limit):'আরো দেওয়া যাবে '+money(limit-due)}</div><div class="mt-2 h-2 overflow-hidden rounded-full" style="background:#ffffff33"><div class="h-2" style="width:${pct}%;background:#ffb547"></div></div>`:''}
   ${c.promiseDate?`<div class="mt-2">দেওয়ার কথা: ${esc(c.promiseDate)}</div>`:''}</div>
   <div class="pro-quick khata-quick-top${payable>0?'':' cols3'}">${[['pay','↓','জমা নিন'],['add','↑','বাকি দিন'],['addpayable','＋','দেনা যোগ'],...(payable>0?[['paypayable','−','দেনা পরিশোধ']]:[])].map(([k,i,l])=>`<button type="button" data-k="${k}"><b aria-hidden="true">${i}</b>${l}</button>`).join('')}</div>
