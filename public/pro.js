@@ -396,19 +396,6 @@ const b=document.createElement('button');b.type='button';b.className='iconbtn';b
 b.onclick=()=>{openModal('<h2>থিম</h2><div class="sheet-actions">'+[['light','লাইট'],['dark','ডার্ক'],['system','ফোনের মতো']].map(([k,l])=>`<button type="button" class="btn ${get()===k?'':'gray'}" data-theme-mode="${k}">${l}</button>`).join('')+'</div>')};
 document.addEventListener('click',e=>{const t=e.target.closest('[data-theme-mode]');if(t){closeModal();apply(t.dataset.themeMode)}});
 })();
-/* Dashboard quick row */
-(function(){
-const view=document.getElementById('view');
-const entry=type=>{go('add');let n=0;const t=setInterval(()=>{const s=document.getElementById('fType');if(s){s.value=type;s.dispatchEvent(new Event('change',{bubbles:true}))}if(s||++n>40)clearInterval(t)},100)};
-const ACTIONS=[['৳','জমা',()=>entry('income')],['−','খরচ',()=>entry('expense')],['☷','টাকা গোনা',()=>document.querySelector('.pro-counter-open').click()],['✓','ক্লোজিং',()=>go('cash')]];
-new MutationObserver(()=>{
-  const hero=view.querySelector('.dash-hero');if(!hero||view.querySelector('.pro-quick'))return;
-  const row=document.createElement('div');row.className='pro-quick';
-  ACTIONS.forEach(([icon,label,run])=>{const b=document.createElement('button');b.type='button';b.innerHTML=`<b aria-hidden="true">${icon}</b>${label}`;b.onclick=run;row.appendChild(b)});
-  hero.after(row);
-}).observe(view,{childList:true,subtree:true});
-})();
-
 /* Customer khata page: credit limit, promise date, note, ageing and quick actions. */
 (function(){
 const view=document.getElementById('view'),money=v=>'৳'+Number(v||0).toLocaleString('bn-BD');let data=null;
