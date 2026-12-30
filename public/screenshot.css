@@ -643,3 +643,25 @@ body.dark .toggle-switch.is-on .toggle-knob{background:#05231c}
 button:disabled,.btn:disabled{opacity:.55;cursor:not-allowed}
 
 .txncard.feature-row::before{display:none!important}
+
+/* v88 saved receipt page + bottom nav always tappable over modal */
+.bottomnav{z-index:70!important;pointer-events:auto}
+.modal{padding-bottom:0}
+.modal .box{padding-bottom:150px}
+.saved-page{text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;padding:34px 6px 10px;max-width:520px;margin:0 auto;width:100%}
+.saved-check{width:92px;height:92px;border-radius:50%;display:grid;place-items:center;font-size:52px;font-weight:800;color:#fff;background:linear-gradient(145deg,#19c37d,#0ea5a4);box-shadow:0 22px 44px -16px #0ea5a488;animation:saved-pop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes saved-pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+.saved-page h2{font-size:34px;margin:6px 0 0;color:var(--text)}
+.saved-sub{color:var(--muted);font-size:17px;margin:0}
+.saved-amount{font-size:56px;font-weight:800;line-height:1.1;color:var(--text);background:var(--card);border:1px solid var(--border);border-radius:30px;padding:22px 18px;width:100%;box-shadow:var(--shadow)}
+.saved-chips{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.saved-chip{padding:9px 18px;border-radius:999px;font-weight:700;font-size:16px;background:var(--surface);color:var(--text);border:1px solid var(--border)}
+.saved-chip.paid{background:#dcfce7;color:#15803d;border-color:#bbf7d0}
+.saved-chip.due{background:#fef3c7;color:#b45309;border-color:#fde68a}
+body.dark .saved-chip.paid{background:#052e22;color:#4ade80;border-color:#14532d}
+body.dark .saved-chip.due{background:#3a2a05;color:#fbbf24;border-color:#713f12}
+.saved-id{color:var(--muted);margin:0;font-size:14px}
+.saved-print{width:100%;min-height:64px;border-radius:24px;font-size:19px;margin-top:8px}
+.saved-nav{display:flex;gap:12px;width:100%}
+.saved-nav .btn{flex:1;min-height:58px;border-radius:22px;font-size:17px}
+.saved-close{background:none;border:0;color:var(--muted);font:inherit;font-weight:600;padding:10px;cursor:pointer}

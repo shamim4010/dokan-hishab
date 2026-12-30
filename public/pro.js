@@ -455,7 +455,7 @@ const baseApi=window.api;
 window.api=async function(url,opts,...a){
   const r=await baseApi(url,opts,...a);
   if(url==='/api/entries'&&opts?.method==='POST'&&r?.type==='income'&&currentTab==='add')setTimeout(()=>{
-    openModal(`<h2>সেভ হয়েছে</h2><p>${money(r.amount)}${r.dueAmount?' · বাকি '+money(r.dueAmount):''}</p><div class="sheet-actions"><button type="button" class="btn" id="proReceipt">রসিদ প্রিন্ট</button><button type="button" class="btn gray" onclick="closeModal()">বন্ধ করো</button></div>`);
+    openModal(`<div class="saved-page"><div class="saved-check" aria-hidden="true">✓</div><h2>সেভ হয়েছে</h2><p class="saved-sub">${esc(r.category||'নতুন হিসাব')}${r.customerName?' · '+esc(r.customerName):''}</p><div class="saved-amount">${money(r.amount)}</div><div class="saved-chips"><span class="saved-chip paid">জমা ${money(r.paid??r.amount-(r.dueAmount||0))}</span>${r.dueAmount?`<span class="saved-chip due">বাকি ${money(r.dueAmount)}</span>`:'<span class="saved-chip paid">পুরো রিসিভ</span>'}${r.method?`<span class="saved-chip">${esc(r.method)}</span>`:''}</div>${r.txnId?`<p class="saved-id">রসিদ নং ${esc(r.txnId)}</p>`:''}<button type="button" class="btn saved-print" id="proReceipt">⎙ রসিদ প্রিন্ট</button><div class="saved-nav"><button type="button" class="btn gray" onclick="closeModal();go('dash')">⌂ হোমে যাও</button><button type="button" class="btn gray" onclick="closeModal();go('add')">＋ নতুন হিসাব</button></div><button type="button" class="saved-close" onclick="closeModal()">বন্ধ করো</button></div>`);
     document.getElementById('proReceipt').onclick=()=>printReceipt(r)},400);
   return r;
 };
