@@ -1,19 +1,24 @@
 {
- "dependencies": {
-  "cors": "^2.8.5",
-  "dotenv": "^16.4.5",
-  "express": "^4.19.2",
-  "mongoose": "^8.5.0"
- },
- "description": "Premium shop management & accounting (Bangla UI, MongoDB Atlas)",
- "engines": {
-  "node": ">=18"
- },
- "main": "server.js",
- "name": "dokan-hishab",
- "scripts": {
-  "dev": "node server.js",
-  "start": "node server.js"
- },
- "version": "7.0.0"
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "mongoose": "^8.5.0"
+  },
+  "description": "Premium shop management & accounting (Bangla UI, MongoDB Atlas)",
+  "engines": {
+    "node": ">=18"
+  },
+  "main": "server.js",
+  "name": "dokan-hishab",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build:css": "tailwindcss -i styles/tw.css -o public/tw.css --minify"
+  },
+  "version": "7.0.0",
+  "devDependencies": {
+    "chart.js": "^4.4.1",
+    "tailwindcss": "^3.4.17"
+  }
 }
