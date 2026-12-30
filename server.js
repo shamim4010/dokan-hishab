@@ -101,6 +101,17 @@ const str=(v,max=200)=>String(v??'').trim().slice(0,max);
 const validDate=d=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(d||''))return false;const[y,m,dd]=d.split('-').map(Number);const t=new Date(Date.UTC(y,m-1,dd));return t.getUTCFullYear()===y&&t.getUTCMonth()===m-1&&t.getUTCDate()===dd;};
 const qstr=(v,max=200)=>typeof v==='string'?v.slice(0,max):'';
 const normBdPhone=v=>{let x=str(v,24).replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[\s()\-]/g,'');if(!x)return'';if(x.startsWith('+880'))x='0'+x.slice(4);else if(x.startsWith('880'))x='0'+x.slice(3);return /^01[3-9]\d{8}$/.test(x)?x:null;}; // mobile optional: empty='', given-but-wrong=null, Bangla digits ok
+// বাকির মেম্বারের WhatsApp/Messenger connect: WhatsApp নম্বর আলাদা হতে পারে,
+// Messenger এ username বা m.me/facebook link দিলে শুধু username টা থাকে।
+const normMessenger=v=>{let x=str(v,160);if(!x)return'';
+ x=x.replace(/^https?:\/\/(www\.)?(m\.me|facebook\.com|messenger\.com)\//i,'').replace(/^@/,'');
+ const m=x.match(/^([A-Za-z0-9._-]{2,80})(?:[/?#].*)?$/);return m?m[1]:null;};
+function contactFields(b,old={}){ // undefined = আগেরটা থাকবে, '' = মুছে যাবে, ভুল = null
+ const whatsapp=b.whatsapp!==undefined?normBdPhone(b.whatsapp):(old.whatsapp||'');
+ const messenger=b.messenger!==undefined?normMessenger(b.messenger):(old.messenger||'');
+ if(whatsapp===null)return{error:'WhatsApp নম্বর ঠিক নাই, 01 দিয়ে ১১ ডিজিটের নম্বর দাও'};
+ if(messenger===null)return{error:'Messenger username/link ঠিক নাই, username অথবা m.me link দাও'};
+ return{whatsapp,messenger};}
 let txnSeq=0;
 const txnId=()=>'DH-'+todayStr().replace(/-/g,'')+'-'+(++txnSeq).toString().padStart(4,'0')+'-'+crypto.randomBytes(2).toString('hex').toUpperCase();
 
@@ -247,7 +258,7 @@ const operatorOf=req=>str(req.user?(req.user.name||req.user.username):'',60);
 // Full mobile only inside the customer khata/ledger; lists get masked.
 const maskPhone=p=>{const x=normBdPhone(p);return x?x.slice(0,3)+'****'+x.slice(-3):'';};
 const maskEntryPhone=e=>e&&e.customerPhone?{...e,customerPhone:maskPhone(e.customerPhone)}:e;
-const maskCustPhone=c=>c&&c.phone?{...c,phone:maskPhone(c.phone)}:c;
+const maskCustPhone=c=>c?{...c,phone:maskPhone(c.phone),whatsapp:maskPhone(c.whatsapp)}:c;
 const EDIT_WINDOW_MS=60*1000;
 function guardEntryWindow(req,res,old){ // normal user: own entry, within 1 minute; admin anytime
  if(isAdminReq(req))return true;
@@ -581,6 +592,8 @@ function validateEntry(b){
  const rawPhone=str(b.customerPhone,24);
  const customerPhone=(isTotal||isExpense||customerId||rawPhone.includes('*'))?'':normBdPhone(rawPhone);
  if(customerPhone===null)return{error:'মোবাইল নম্বর ঠিক নাই, 01 দিয়ে ১১ ডিজিটের নম্বর দাও'};
+ const contact=(isTotal||isExpense)?{whatsapp:'',messenger:''}:contactFields({whatsapp:b.customerWhatsapp,messenger:b.customerMessenger});
+ if(contact.error)return{error:contact.error};
  if(!isTotal&&b.type==='income'&&!fullyReceived&&money(amount-paid)>0&&!customerName&&!customerId)
   return{error:isBakiMethod?'বাকি মাধ্যমে গ্রাহক বেছে নাও, অথবা নতুন গ্রাহকের নাম দাও':'বাকি থাকলে গ্রাহক বেছে নাও, অথবা নতুন গ্রাহকের নাম দাও'};
  const method=ENTRY_METHODS.includes(b.paymentMethod)?b.paymentMethod:'নগদ';
@@ -588,7 +601,7 @@ function validateEntry(b){
   grossAmount,waivedAmount:waivedAmount||undefined,fullyReceived,
   dueAmount:fullyReceived?0:money(amount-paid),paymentStatus:fullyReceived||paid>=amount?'paid':paid>0?'partial':'due',
   quantity:qty||null,rate:rate||null,costAmount:(isTotal||isExpense)?null:(money(b.costAmount)||null),
-  note:str(b.note),customerName,customerId,customerPhone,
+  note:str(b.note),customerName,customerId,customerPhone,customerWhatsapp:contact.whatsapp,customerMessenger:contact.messenger,
   serviceId:(isTotal||isExpense)?'':str(b.serviceId,80),paymentMethod:method,date,operator:'',
   isTotalEntry:isTotal,dateFrom:dateFrom||undefined,dateTo:dateTo||undefined}};
 }
@@ -613,8 +626,11 @@ async function resolveEntryCustomer(v){
   c=custs.find(x=>normCustName(x.name)===normCustName(v.customerName)&&!normBdPhone(x.phone));
  if(!c&&v.customerId&&!v.customerName)return{error:'বেছে নেওয়া গ্রাহক পাওয়া যায় নাই, আবার বেছে নাও'};
  if(c&&c.isWithdrawalKhata)return{error:'আমাদের হিসাবের খাতায় বিক্রির বাকি উঠবে না'};
- if(!c)c=await customers.add({name:v.customerName,phone:v.customerPhone||'',address:'',dueAmount:0,openingDue:0,note:'',payments:[],lastDueDate:v.dueAmount>0?v.date:''});
- else if(v.customerPhone&&!normBdPhone(c.phone))c=await customers.update(c.id,{phone:v.customerPhone});
+ if(!c)c=await customers.add({name:v.customerName,phone:v.customerPhone||'',whatsapp:v.customerWhatsapp||'',messenger:v.customerMessenger||'',address:'',dueAmount:0,openingDue:0,note:'',payments:[],lastDueDate:v.dueAmount>0?v.date:''});
+ else{const patch={};if(v.customerPhone&&!normBdPhone(c.phone))patch.phone=v.customerPhone;
+  if(v.customerWhatsapp)patch.whatsapp=v.customerWhatsapp;
+  if(v.customerMessenger)patch.messenger=v.customerMessenger;
+  if(Object.keys(patch).length)c=await customers.update(c.id,patch);}
  v.customerId=c.id;v.customerName=c.name;v.customerPhone=normBdPhone(c.phone)||v.customerPhone||'';
  return{customer:c};}
 async function adjustCustomerDue(entry){await syncCustomerByRef(entry);} // derived sync, edit/delete/payment-safe
@@ -633,6 +649,7 @@ app.post('/api/entries',async(req,res)=>{
  if(perm.approvalAbove>0&&money(v.value.grossAmount??v.value.amount)>perm.approvalAbove)return res.status(403).json({error:`🔒 ৳${perm.approvalAbove}+ হিসাব মালিকের অনুমোদন লাগবে`});
  v.value.operator=operatorOf(req);
  await syncCustomerByRef(v.value); // lock legacy openingDue before this entry lands
+ delete v.value.customerWhatsapp;delete v.value.customerMessenger; // connect তথ্য শুধু খাতার profile এ
  const savedAt=new Date();const e=await entries.add({...v.value,...dc,txnId:txnId(),editedCount:0,savedAt,createdAt:savedAt});
  await adjustCustomerDue(e); // tick/full-received has due 0, so nothing enters baki khata
  await logHistory(e.isTotalEntry?'মোট বিক্রি যোগ':'যোগ','entry',e.id,`${e.txnId} ${e.isTotalEntry?'[মোট বিক্রি '+e.dateFrom+' থেকে '+e.dateTo+'] ':''}${e.category} হিসাব ৳${e.grossAmount??e.amount} জমা/বিক্রি ৳${e.amount}${e.waivedAmount?' ছাড় ৳'+e.waivedAmount+' (সম্পূর্ণ রিসিভ, বাকি নাই)':e.dueAmount?' বাকি ৳'+e.dueAmount:''}${e.customerName?' গ্রাহক '+e.customerName+(e.customerPhone?' '+e.customerPhone:''):''}`,{operator:e.operator,after:snap(e)});
@@ -681,6 +698,7 @@ app.put('/api/entries/:id',async(req,res)=>{
  const dc=await discountCheck(req,res,v.value);if(!dc)return;
  const rc=await resolveEntryCustomer(v.value);if(rc.error)return res.status(400).json({error:rc.error});
  const editor=operatorOf(req);
+ delete v.value.customerWhatsapp;delete v.value.customerMessenger;
  await syncCustomerByRef(old);await syncCustomerByRef(v.value);
  const u=await entries.update(req.params.id,{...v.value,...dc,operator:old.operator||editor,
   editedCount:(old.editedCount||0)+1,lastEditedBy:editor,lastEditedAt:new Date(),updatedAt:new Date()});
@@ -899,7 +917,11 @@ app.get('/api/report',async(req,res)=>{
   if(isRepayment(e))byDay[e.date].personRepaid=money(byDay[e.date].personRepaid+paidOf(e));
   if(e.type==='income'&&!e.isOwnerRepayment)byDay[e.date].collected=money(byDay[e.date].collected+paidOf(e));});
  const custs=await syncedCustomers(),stockList=await stock.list(),svc=await serviceStats(list);
- res.json({from,to,summary:summarize(list),
+ // বর্তমান মোট বাকি = আদায়ের পর এখন যা পাওনা (শুধু বাকির গ্রাহক, আমাদের হিসাব বাদ)।
+ // সকল হিসাবে এইটাই দেখাবে, শুরু থেকে মোট কত বাকি গেছে সেইটা না।
+ const currentDue=money(custs.filter(c=>!c.isWithdrawalKhata).reduce((t,c)=>t+Math.max(0,money(c.dueAmount)),0));
+ const isAll=req.query.kind==='all'&&!validDate(req.query.from);
+ res.json({from,to,kind:isAll?'all':(qstr(req.query.kind,20)||'custom'),isAll,currentDue,summary:{...summarize(list),currentDue},
   byDay:Object.values(byDay).sort((a,b)=>a.date.localeCompare(b.date)),
   entries:list.map(maskEntryPhone),services:svc,
   dueReport:custs.filter(c=>c.dueAmount>0).sort((a,b)=>b.dueAmount-a.dueAmount).map(maskCustPhone),
@@ -989,7 +1011,7 @@ function sanitizeBackupCustomer(c){
    date:validDate(w.date)?w.date:todayStr(),note:cleanStr(w.note),
    paymentMethod:METHODS.includes(w.paymentMethod)?w.paymentMethod:'নগদ',
    entryId:cleanStr(w.entryId,80),operator:cleanStr(w.operator,60)}));
- return{name:cleanStr(c.name,80),phone:normBdPhone(c.phone)||'',
+ return{name:cleanStr(c.name,80),phone:normBdPhone(c.phone)||'',whatsapp:normBdPhone(c.whatsapp)||'',messenger:normMessenger(c.messenger)||'',
   address:cleanStr(c.address),dueAmount:cleanNum(c.dueAmount||0),
   openingDue:c.openingDue===undefined?undefined:cleanNum(c.openingDue),
   openingDueDate:validDate(c.openingDueDate)?c.openingDueDate:'',
@@ -1155,9 +1177,11 @@ const entryTypeText=e=>e.isOwnerWithdrawal?'ব্যবসা থেকে ন�
 const entryStatusText=e=>e.isOwnerWithdrawal?'পাওনা':e.isOwnerRepayment?'ফেরত':e.fullyReceived?'পুরো রিসিভ':paidOf(e)>=money(e.amount)?'জমা':paidOf(e)>0?'আংশিক':'বাকি';
 const statusCell=e=>({v:entryStatusText(e),s:entryStatusText(e)==='বাকি'||entryStatusText(e)==='পাওনা'?XLS.statusDue:entryStatusText(e)==='আংশিক'?XLS.statusPartial:XLS.statusPaid});
 const exportStamp=()=>new Date().toLocaleString('bn-BD',{timeZone:'Asia/Dhaka',dateStyle:'full',timeStyle:'short'});
-function entrySheet(list,title,subtitle,summary){
+function entrySheet(list,title,subtitle,summary,currentDue){
  return{name:'সব হিসাব',title,subtitle,tabColor:'FF4A3BD6',orientation:'landscape',
-  kpis:summary?[['মোট বিক্রি',summary.sales],['হাতে পেয়েছি',summary.collected,'green'],['বাকি গেছে',summary.bakiGeche,'amber'],['মোট খরচ',summary.expense,'red']]:[],
+  kpis:summary?[['মোট বিক্রি',summary.sales],['হাতে পেয়েছি',summary.collected,'green'],
+   currentDue!==undefined?['বর্তমান মোট বাকি',currentDue,'amber']:['বাকি গেছে',summary.bakiGeche,'amber'],
+   ['মোট খরচ',summary.expense,'red']]:[],
   headers:['তারিখ','ধরন','কাজ / বিবরণ','গ্রাহক','মোট','জমা','বাকি','অবস্থা','রসিদ'],
   widths:[13,14,42,22,15,15,15,13,18],
   kinds:['date','center','text','text','money','money','money','center','latin'],
@@ -1196,22 +1220,32 @@ app.get('/api/export.xlsx',requireAdmin,async(req,res)=>{
   if(isRepayment(e))d.repaid=money(d.repaid+paidOf(e));});
  const services=await serviceStats(list);
  const custs=(await syncedCustomers()).filter(c=>!c.isWithdrawalKhata);
+ const currentDue=money(custs.reduce((t,c)=>t+Math.max(0,money(c.dueAmount)),0));
+ const allDates=all.map(e=>e.date).filter(validDate).sort();
+ const isAllRange=!allDates.length||(from<=allDates[0]&&to>=allDates[allDates.length-1]);
  const stockList=await stock.list();
  const shop=await shopProfile();
  const workbook=buildWorkbook({shop,title:`${shop.name} হিসাব রিপোর্ট`,sheets:[
   {name:'সারাংশ',title:'হিসাব সারাংশ',subtitle,tabColor:'FF172554',orientation:'portrait',
-   kpis:[['মোট বিক্রি',summary.sales],['হাতে পেয়েছি',summary.collected,'green'],['বাকি গেছে',summary.bakiGeche,'amber'],['মোট খরচ',summary.expense,'red']],
+   kpis:[['মোট বিক্রি',summary.sales],['হাতে পেয়েছি',summary.collected,'green'],
+    isAllRange?['বর্তমান মোট বাকি',currentDue,'amber']:['বাকি গেছে',summary.bakiGeche,'amber'],
+    ['মোট খরচ',summary.expense,'red']],
    headers:['বিবরণ','টাকা'],widths:[36,22],kinds:['text','money'],
-   rows:[
+   rows:isAllRange?[
+    ['মোট বিক্রি',summary.sales],
+    ['হাতে পেয়েছি',summary.collected],
+    ['বর্তমান মোট বাকি',currentDue],
+    ['মোট খরচ',summary.expense],
+    ['ক্যাশ থাকে',summary.cashLeft]]:[
     ['মোট বিক্রি',summary.sales],
     ['হাতে পেয়েছি',summary.collected],
     ['বাকি গেছে',summary.bakiGeche],
     ['বাকি আদায়',summary.bakiCollected],
     ['মোট খরচ',summary.expense],
     ['ক্যাশ থাকে',summary.cashLeft],
-    ['মোট বাকি পাওনা',money(custs.reduce((t,c)=>t+money(c.dueAmount),0))]],
+    ['বর্তমান মোট বাকি',currentDue]],
    note:`বাকি পাওনা ${custs.filter(c=>c.dueAmount>0).length} জন গ্রাহকের কাছে • বিস্তারিত পরের sheet গুলোতে`},
-  entrySheet(list,'সব হিসাব',subtitle,summary),
+  entrySheet(list,'সব হিসাব',subtitle,summary,isAllRange?currentDue:undefined),
   {name:'দিন অনুযায়ী',title:'দিন অনুযায়ী হিসাব',subtitle,tabColor:'FF0F766E',orientation:'landscape',
    headers:['তারিখ','বিক্রি','হাতে পেয়েছি','বাকি গেছে','বাকি আদায়','খরচ'],
    widths:[15,17,17,17,17,17],kinds:['date','money','money','money','money','money'],
@@ -1848,6 +1882,7 @@ app.get('/api/customers',async(req,res)=>{
 app.post('/api/customers',async(req,res)=>{
  if(!str(req.body.name))return res.status(400).json({error:'name lagbe'});
  const phone=normBdPhone(req.body.phone);if(phone===null)return res.status(400).json({error:'মোবাইল নম্বর ঠিক নাই, 01 দিয়ে ১১ ডিজিটের নম্বর দাও'});
+ const contact=contactFields(req.body);if(contact.error)return res.status(400).json({error:contact.error});
  const opening=money(req.body.dueAmount);
  if(Math.abs(opening)>MAX_MONEY)return res.status(400).json({error:'বাকির পরিমাণ ঠিক নাই'});
  await mergeDuplicateCustomers();
@@ -1856,6 +1891,7 @@ app.post('/api/customers',async(req,res)=>{
  if(existing){ // same name + mobile: no new khata, baki goes to the existing one
   const view=await customerView(existing);
   const u0=await customers.update(existing.id,{openingDue:money((view.openingDue||0)+opening),
+   whatsapp:contact.whatsapp||existing.whatsapp||'',messenger:contact.messenger||existing.messenger||'',
    address:str(req.body.address)||existing.address||'',note:str(req.body.note)||existing.note||'',
    openingDueDate:existing.openingDueDate||(opening>0?todayStr():''),
    lastDueDate:opening>0?todayStr():(existing.lastDueDate||'')});
@@ -1863,7 +1899,7 @@ app.post('/api/customers',async(req,res)=>{
   await logHistory('গ্রাহক খাতায় বাকি যোগ','customer',u.id,
    `${u.name} ${phone} — আগের খাতাতেই বাকি যোগ ৳${opening}, এখন মোট বাকি ৳${u.dueAmount}`,{operator:operatorOf(req)});
   return res.json({...u,merged:true});}
- res.status(201).json(await customers.add({name:str(req.body.name,80),phone,createdBy:operatorOf(req),
+ res.status(201).json(await customers.add({name:str(req.body.name,80),phone,whatsapp:contact.whatsapp,messenger:contact.messenger,createdBy:operatorOf(req),
   address:str(req.body.address),dueAmount:opening,openingDue:opening,openingDueDate:opening>0?todayStr():'',
   note:str(req.body.note),payments:[],lastDueDate:opening>0?todayStr():'',oldestDueDate:opening>0?todayStr():''}));
 });
@@ -1877,6 +1913,7 @@ app.put('/api/customers/:id',async(req,res)=>{
  const old=await customers.get(req.params.id);if(!old)return res.status(404).json({error:'pawa jay ni'});
  const phone=req.body.phone!==undefined?normBdPhone(req.body.phone):old.phone;
  if(phone===null)return res.status(400).json({error:'মোবাইল নম্বর ঠিক নাই, 01 দিয়ে ১১ ডিজিটের নম্বর দাও'});
+ const contact=contactFields(req.body,old);if(contact.error)return res.status(400).json({error:contact.error});
  const before=await customerView(old);
  let openingDue=before.openingDue;
  if(req.body.dueAmount!==undefined) // manual total-due set = opening adjustment, entries stay truth
@@ -1887,7 +1924,7 @@ app.put('/api/customers/:id',async(req,res)=>{
  if(req.body.photo!==undefined&&String(req.body.photo).length>200000)
   return res.status(400).json({error:'ছবি অনেক বড়'});
  const u0=await customers.update(req.params.id,{name:str(req.body.name,80)||old.name,
-  phone,openingDue,
+  phone,whatsapp:contact.whatsapp,messenger:contact.messenger,openingDue,
   address:req.body.address!==undefined?str(req.body.address):old.address||'',
   photo:req.body.photo!==undefined?String(req.body.photo):old.photo||'',
   note:req.body.note!==undefined?str(req.body.note):old.note});
@@ -2128,12 +2165,14 @@ app.delete('/api/features/suppliers/:id',requireAdmin,async(req,res)=>{
  const f=await getFeatures();f.suppliers=f.suppliers.filter(x=>x.id!==req.params.id);await setFeatures(f);res.json({ok:true});});
 app.get('/api/features/receipt/:id',async(req,res)=>{
  const e=await entries.get(req.params.id);if(!e||e.deletedAt)return res.status(404).json({error:'রসিদ পাওয়া যায় নাই'});
- let dueAfter=null,customerPhone=normBdPhone(e.customerPhone)||'';
- if(e.customerId){const c=await findCustomerMerged(e.customerId);if(c){dueAfter=money((await customerView(c)).dueAmount);customerPhone=customerPhone||normBdPhone(c.phone)||'';}}
+ let dueAfter=null,customerPhone=normBdPhone(e.customerPhone)||'',customerWhatsapp='',customerMessenger='';
+ if(e.customerId){const c=await findCustomerMerged(e.customerId);if(c){dueAfter=money((await customerView(c)).dueAmount);customerPhone=customerPhone||normBdPhone(c.phone)||'';
+  customerWhatsapp=normBdPhone(c.whatsapp)||'';customerMessenger=normMessenger(c.messenger)||'';}}
  res.json({receiptNo:e.txnId||e.id,date:e.date,category:e.category,quantity:e.quantity||1,rate:e.rate||null,
   gross:money(e.grossAmount??e.amount),discount:money(e.discountAmount||e.waivedAmount||0),
   total:money(e.amount),paid:money(e.paidAmount??e.amount),due:money(e.dueAmount||0),dueAfter,
-  method:e.paymentMethod||'নগদ',customerName:e.customerName||'',customerPhone,note:e.note||'',operator:e.operator||'',
+  method:e.paymentMethod||'নগদ',customerName:e.customerName||'',customerPhone,customerWhatsapp,customerMessenger,
+  isBakiCustomer:!!e.customerId&&(money(e.dueAmount||0)>0||Number(dueAfter)>0),note:e.note||'',operator:e.operator||'',
   shopName:await getSetting('shopName','দোকান হিসাব'),shopAddress:await getSetting('address',''),shopPhone:await getSetting('phone',''),ownerName:await getSetting('ownerName',''),logo:await getSetting('logo',''),
   qrText:`${await getSetting('shopName','দোকান হিসাব')} | রসিদ ${e.txnId||e.id} | ${e.date} | মোট ৳${money(e.amount)} | জমা ৳${money(e.paidAmount??e.amount)} | বাকি ৳${money(e.dueAmount||0)}`});});
 

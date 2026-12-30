@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>দোকান হিসাব — Premium Shop Accounting</title>
-<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v93">
+<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v94">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1007,7 +1007,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.txncard:focus-v
  section{padding:18px 15px}
 }
 @media(max-width:400px){main{padding-left:11px;padding-right:11px}.card{padding:15px 13px}section{padding:16px 13px}}
-</style><link rel="stylesheet" href="/tw.css?v=13"><link rel="stylesheet" href="/pro.css?v=9"><link rel="stylesheet" href="/redesign.css?v=7"><link rel="stylesheet" href="/screenshot.css?v=13"><link rel="stylesheet" href="/print.css?v=2"></head><body>
+</style><link rel="stylesheet" href="/tw.css?v=13"><link rel="stylesheet" href="/pro.css?v=9"><link rel="stylesheet" href="/redesign.css?v=7"><link rel="stylesheet" href="/screenshot.css?v=14"><link rel="stylesheet" href="/print.css?v=2"></head><body>
 <div id="offlineBar">ইন্টারনেট নাই, হিসাব সেভ হবে না। সংযোগ ফিরলে আবার চেষ্টা করো।</div>
 <div id="loginScreen"><div class="loginbox">
  <div class="logo">দ</div><h1 id="loginShop">দোকান হিসাব</h1><p class="login-sub">আপনার দোকানের পুরো হিসাব</p>
@@ -1906,6 +1906,9 @@ function syncBakiBox(){
  return show;
 }
 const normBdPhoneClient=v=>{let x=String(v||'').replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[\s()\-]/g,'');if(!x||x.includes('*'))return'';if(x.startsWith('+880'))x='0'+x.slice(4);else if(x.startsWith('880'))x='0'+x.slice(3);return /^01[3-9]\d{8}$/.test(x)?x:null}; // mobile optional: empty ok, Bangla digits ok, masked ignored
+const normMessengerClient=v=>{let x=String(v||'').trim();if(!x)return'';
+ x=x.replace(/^https?:\/\/(www\.)?(m\.me|facebook\.com|messenger\.com)\//i,'').replace(/^@/,'');
+ const m=x.match(/^([A-Za-z0-9._-]{2,80})(?:[/?#].*)?$/);return m?m[1]:null}; // Messenger username বা m.me link
 function syncSvcChips(){const v=$('fCat')?$('fCat').value:'';
  const sel=$('fCatSel');if(sel&&sel.value!==v)sel.value=v;
  if(sel&&sel._cselBtn){const o=sel.options[sel.selectedIndex];
@@ -1989,6 +1992,8 @@ async function vAdd(){
    <div class="newcust hidden" id="newCustBox">
     <input id="fCust" placeholder="নাম *">
     <input id="fCustPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="মোবাইল (না থাকলে ফাঁকা, পরে যোগ করা যাবে)">
+    <input id="fCustWhatsapp" type="tel" inputmode="tel" placeholder="WhatsApp নম্বর Connect (মোবাইলেরটাই হলে ফাঁকা)">
+    <input id="fCustMessenger" placeholder="Messenger username / m.me link Connect (ঐচ্ছিক)">
    </div></div>
   <div class="due-preview hidden" id="duePreview"></div>
   <div class="full-field"><label id="noteLabel">বিবরণ</label>
@@ -2022,8 +2027,12 @@ async function vAdd(){
   const known=(window._entryCusts||[]).find(c=>c.id===selCust);
   const newName=selCust==='__new__'?$('fCust').value.trim():'';
   const phone=selCust==='__new__'?normBdPhoneClient($('fCustPhone').value):''; // known khata: number server থেকে আসবে, masked পাঠানো যাবে না
+  const custWhatsapp=selCust==='__new__'?normBdPhoneClient($('fCustWhatsapp').value):'';
+  const custMessenger=selCust==='__new__'?normMessengerClient($('fCustMessenger').value):'';
   if(selCust==='__new__'&&!newName)return uiAlert('নতুন গ্রাহকের নাম দাও');
   if(phone===null)return uiAlert('মোবাইল নম্বর ঠিক নাই, 01 দিয়ে ১১ ডিজিটের নম্বর দাও');
+  if(custWhatsapp===null)return uiAlert('WhatsApp নম্বর ঠিক নাই, 01 দিয়ে ১১ ডিজিটের নম্বর দাও');
+  if(custMessenger===null)return uiAlert('Messenger username/link ঠিক নাই, username অথবা m.me link দাও');
   const dueNow=Number($('fAmt').value||0)-Number($('fPaid').value||0);
   if(!isTotal&&$('fType').value==='income'&&dueNow<-0.004)
    return uiAlert('জমা মোটের বেশি হতে পারবে না');
@@ -2035,6 +2044,7 @@ async function vAdd(){
    date:isTotal?$('fTo').value:$('fDate').value,isTotalEntry:isTotal,
    dateFrom:isTotal?$('fFrom').value:'',dateTo:isTotal?$('fTo').value:'',
    customerId:known?known.id:'',customerName:(isTotal||isExpense)?'':(known?known.name:newName),customerPhone:(isTotal||isExpense)?'':phone,
+   customerWhatsapp:(isTotal||isExpense)?'':custWhatsapp,customerMessenger:(isTotal||isExpense)?'':custMessenger,
    note:$('fNote').value,paymentMethod:$('fMethod').value};
   try{
    if(editId){await api('/api/entries/'+editId,{method:'PUT',body:JSON.stringify(body)});toast('আপডেট হয়েছে');finishEditReturn()}
@@ -2113,6 +2123,8 @@ function openNewMember(){
  <form class="grid" id="custForm">
   <div><label>নাম *</label><input id="cName" required autocomplete="name"></div>
   <div><label>মোবাইল (ঐচ্ছিক)</label><input id="cPhone" placeholder="না থাকলে ফাঁকা রাখো" type="tel" inputmode="tel" autocomplete="tel"></div>
+  <div><label>WhatsApp Connect (ঐচ্ছিক)</label><input id="cWhatsapp" placeholder="মোবাইলেরটাই হলে ফাঁকা রাখো" type="tel" inputmode="tel"></div>
+  <div><label>Messenger Connect (ঐচ্ছিক)</label><input id="cMessenger" placeholder="username অথবা m.me link"></div>
   <div><label>ঠিকানা</label><input id="cAddr" autocomplete="street-address"></div>
   <div><label>শুরুর বাকি (৳)</label><input id="cDue" type="number" min="0" step="any" value="0"></div>
   <div class="full-field"><label>বিবরণ</label><textarea id="cNote" class="desc-big" rows="3"></textarea></div>
@@ -2129,13 +2141,22 @@ function openNewMember(){
   const name=$('cName').value.trim();if(!name)return show('মেম্বারের নাম দাও');
   const ph=normBdPhoneClient($('cPhone').value);
   if(ph===null)return show('মোবাইল নম্বর ঠিক নাই, 01 দিয়ে ১১ ডিজিটের নম্বর দাও');
+  const wa=normBdPhoneClient($('cWhatsapp').value);
+  if(wa===null)return show('WhatsApp নম্বর ঠিক নাই, 01 দিয়ে ১১ ডিজিটের নম্বর দাও');
+  const msgr=normMessengerClient($('cMessenger').value);
+  if(msgr===null)return show('Messenger username/link ঠিক নাই, username অথবা m.me link দাও');
   const due=Number($('cDue').value)||0;
   if(due<0)return show('শুরুর বাকি ঋণাত্মক হতে পারবে না');
   err.style.display='none';btn.disabled=true;btn.textContent='সেভ হচ্ছে...';
-  try{const u=await api('/api/customers',{method:'POST',body:JSON.stringify({name,phone:ph,
+  try{const u=await api('/api/customers',{method:'POST',body:JSON.stringify({name,phone:ph,whatsapp:wa,messenger:msgr,
    address:$('cAddr').value.trim(),dueAmount:due,note:$('cNote').value.trim()})});
    closeModal();
    toast(u.merged?'আগের খাতাতেই বাকি যোগ হয়েছে, মোট বাকি '+bn(u.dueAmount):'নতুন মেম্বার যোগ হয়েছে');
+   // বাকি থাকলেই submit এর পর SMS/WhatsApp/Messenger পাঠানোর option
+   if(Number(u.dueAmount)>0&&typeof msgSendRow==='function'&&typeof khataMsg==='function')
+    openModal(`<h2>${esc(u.name)} — বাকি ${bn(u.dueAmount)}</h2>`
+     +msgSendRow(u.phone||ph,khataMsg(u,u.dueAmount),'✉ বাকির গ্রাহককে মেসেজ পাঠাও',{whatsapp:u.whatsapp||wa,messenger:u.messenger||msgr})
+     +'<div class="sheet-actions"><button type="button" class="btn gray" onclick="closeModal()">বন্ধ করো</button></div>');
    // Dynamic update: no page reload / no full render, just refresh the visible list.
    if($('custBox')&&$('cq')){$('cq').value='';window._custArea='';await loadCustomers(!!window._custDueOnly);}
    else if(currentTab==='due'||currentTab==='customers')render();
@@ -2316,6 +2337,8 @@ function editCustProfile(){
  <form class="grid" id="custEditForm">
   <div><label>নাম *</label><input id="ceName" required value="${esc(c.name)}"></div>
   <div><label>মোবাইল (ঐচ্ছিক)</label><input id="cePhone" placeholder="নম্বর যোগ/বদল করো" type="tel" inputmode="tel" value="${esc(c.phone||'')}"></div>
+  <div><label>WhatsApp Connect</label><input id="ceWhatsapp" placeholder="মোবাইলেরটাই হলে ফাঁকা রাখো" type="tel" inputmode="tel" value="${esc(c.whatsapp||'')}"></div>
+  <div><label>Messenger Connect</label><input id="ceMessenger" placeholder="username অথবা m.me link" value="${esc(c.messenger||'')}"></div>
   <div><label>ঠিকানা</label><input id="ceAddr" value="${esc(c.address||'')}"></div>
   <div class="full-field"><label>বিবরণ</label><textarea id="ceNote" class="desc-big" rows="3">${esc(c.note||'')}</textarea></div>
   <div style="align-self:end"><button class="btn">সেভ করো</button>
@@ -2324,8 +2347,12 @@ function editCustProfile(){
  $('custEditForm').onsubmit=async e=>{e.preventDefault();
   const ph=normBdPhoneClient($('cePhone').value);
   if(ph===null)return uiAlert('মোবাইল নম্বর ঠিক নাই, 01 দিয়ে ১১ ডিজিটের নম্বর দাও');
+  const wa=normBdPhoneClient($('ceWhatsapp').value);
+  if(wa===null)return uiAlert('WhatsApp নম্বর ঠিক নাই, 01 দিয়ে ১১ ডিজিটের নম্বর দাও');
+  const msgr=normMessengerClient($('ceMessenger').value);
+  if(msgr===null)return uiAlert('Messenger username/link ঠিক নাই, username অথবা m.me link দাও');
   try{const u=await api('/api/customers/'+c.id,{method:'PUT',body:JSON.stringify({
-   name:$('ceName').value,phone:ph,address:$('ceAddr').value,note:$('ceNote').value})});
+   name:$('ceName').value,phone:ph,whatsapp:wa,messenger:msgr,address:$('ceAddr').value,note:$('ceNote').value})});
    closeModal();toast('প্রোফাইল সেভ হয়েছে');openCustomerPage(u.id);}
   catch(err){uiAlert(err.message)}};
 }
@@ -2613,7 +2640,8 @@ async function loadReport(mode){
  <div class="report-sec">${reportSecHead('এক নজরে')}
  <div class="report-cards three">
   ${reportCard('sales',oneDay?'ওই দিনের বিক্রি':'মোট বিক্রি',bn(s.sales),
-    'বিক্রি থেকে জমা '+bn(salesCollected)+' + বাকি গেছে '+bn(s.bakiGeche||0))}
+    d.isAll?'বিক্রি থেকে জমা '+bn(salesCollected)+' • বর্তমান বাকি '+bn(d.currentDue??s.currentDue??0)
+     :'বিক্রি থেকে জমা '+bn(salesCollected)+' + বাকি গেছে '+bn(s.bakiGeche||0))}
   ${reportCard('received','হাতে পেয়েছি',bn(s.collected),
     'বিক্রি থেকে জমা '+bn(salesCollected)+' + বাকি আদায় '+bn(s.bakiCollected||0),'green')}
   ${reportCard('expense',oneDay?'ওই দিনের খরচ':'মোট খরচ',bn(s.expense),
@@ -2621,10 +2649,12 @@ async function loadReport(mode){
  </div></div>
 
  <div class="report-sec">${reportSecHead('বাকি')}
- <div class="report-cards two">
+ ${d.isAll?`<div class="report-cards one">
+  ${reportCard('baki','বর্তমান মোট বাকি',bn(d.currentDue??s.currentDue??0),'আদায় হওয়ার পর এখন যা পাওনা আছে','amber')}
+ </div>`:`<div class="report-cards two">
   ${reportCard('baki','বাকি গেছে',bn(s.bakiGeche||0),'','amber')}
   ${reportCard('bakijoma','বাকি আদায়',bn(s.bakiCollected||0),'','green')}
- </div></div>
+ </div>`}</div>
 
  ${(s.personWithdrawn>0||s.personRepaid>0)?`<div class="report-sec">${reportSecHead('নেওয়া / ফেরত')}
  <div class="report-cards two">
@@ -3271,5 +3301,5 @@ function labelTables(){document.querySelectorAll('#view table,#modalBox table').
  scan();
 })();
 </script>
-<script>window._vendor={};window.loadVendor=function(src){return window._vendor[src]||(window._vendor[src]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)}))};window.loadChart=function(){return window.Chart?Promise.resolve():loadVendor('/vendor/chart.umd.js')};</script><script src="/pro.js?v=25"></script><script src="/features.js?v=5"></script><script src="/screenshot.js?v=5"></script><script src="/export.js?v=3"></script>
+<script>window._vendor={};window.loadVendor=function(src){return window._vendor[src]||(window._vendor[src]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)}))};window.loadChart=function(){return window.Chart?Promise.resolve():loadVendor('/vendor/chart.umd.js')};</script><script src="/pro.js?v=26"></script><script src="/features.js?v=6"></script><script src="/screenshot.js?v=5"></script><script src="/export.js?v=4"></script>
 </body></html>

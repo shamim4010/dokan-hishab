@@ -90,11 +90,12 @@ window.printReport=function(){
     <div class="print-kpis">
       <div class="print-kpi"><span>মোট বিক্রি</span><b>${bn(s.sales)}</b></div>
       <div class="print-kpi green"><span>হাতে পেয়েছি</span><b>${bn(s.collected)}</b></div>
-      <div class="print-kpi amber"><span>বাকি গেছে</span><b>${bn(s.bakiGeche||0)}</b></div>
+      <div class="print-kpi amber"><span>${d.isAll?'বর্তমান মোট বাকি':'বাকি গেছে'}</span><b>${bn(d.isAll?(d.currentDue??s.currentDue??0):(s.bakiGeche||0))}</b></div>
       <div class="print-kpi red"><span>মোট খরচ</span><b>${bn(s.expense)}</b></div>
     </div>
-    <div class="print-note">বিক্রি থেকে জমা <b>${bn(salesCollected)}</b> + বাকি গেছে <b>${bn(s.bakiGeche||0)}</b> = বিক্রি <b>${bn(s.sales)}</b>
-    &nbsp;•&nbsp; বাকি আদায় <b>${bn(s.bakiCollected||0)}</b> নতুন বিক্রি নয়
+    <div class="print-note">${d.isAll?`বিক্রি থেকে জমা <b>${bn(salesCollected)}</b> &nbsp;•&nbsp; বর্তমান মোট বাকি <b>${bn(d.currentDue??s.currentDue??0)}</b> (আদায়ের পর এখন যা পাওনা)`
+    :`বিক্রি থেকে জমা <b>${bn(salesCollected)}</b> + বাকি গেছে <b>${bn(s.bakiGeche||0)}</b> = বিক্রি <b>${bn(s.sales)}</b>
+    &nbsp;•&nbsp; বাকি আদায় <b>${bn(s.bakiCollected||0)}</b> নতুন বিক্রি নয়`}
     ${(s.personWithdrawn||s.personRepaid)?`&nbsp;•&nbsp; নেওয়া <b>${bn(s.personWithdrawn||0)}</b> • ফেরত <b>${bn(s.personRepaid||0)}</b>`:''}
     &nbsp;•&nbsp; ক্যাশ থাকে <b>${bn(s.cashLeft||0)}</b></div>
 

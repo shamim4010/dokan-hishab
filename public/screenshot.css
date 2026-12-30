@@ -149,6 +149,7 @@ body.dark .checkline{background:#1b1832}
 /* report */
 .report-wrap{padding:22px}
 .report-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.report-cards.one{grid-template-columns:1fr}
 .report-cards.three{grid-template-columns:repeat(3,1fr)}
 .report-card .val{font-size:25px}
 .report-sec{margin-top:14px}
@@ -761,3 +762,7 @@ body.dark .report-date-card:last-child{background:linear-gradient(160deg,rgba(11
 .report-date-card>input[type="date"]{margin-bottom:6px}
 .report-date-card .btn{min-height:36px;border-radius:10px;font-size:14px}
 .report-actions{margin-top:8px}
+
+/* v94: বাকির মেম্বারের WhatsApp/Messenger connect অবস্থা */
+.connect-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:-4px 0 12px;font-size:13px;color:var(--muted)}
+.connect-row .btn{margin-left:auto}

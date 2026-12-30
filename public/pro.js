@@ -15,10 +15,10 @@ window.khataMsg=(c,due)=>{const lines=[`আসসালামু আলাইক
   lines.push('সুবিধামতো পরিশোধ করলে উপকার হয়। ধন্যবাদ ❤️');}
  else lines.push(`${shopName()} এর খাতায় আপনার কোনো বাকি নেই ✅ ধন্যবাদ ❤️`);
  return lines.join('\n')};
-window.msgSendRow=(phone,text,label)=>`<div class="msg-send"><div class="msg-send-label">${label||'✉ মেসেজ পাঠাও'}</div><div class="msg-send-row">
+window.msgSendRow=(phone,text,label,opts={})=>`<div class="msg-send"><div class="msg-send-label">${label||'✉ মেসেজ পাঠাও'}</div><div class="msg-send-row">
  <button type="button" class="msg-btn sms" data-msg="sms" data-phone="${esc(phone||'')}" data-text="${encodeURIComponent(text)}"><span class="msg-ic">✉</span>SMS</button>
- <button type="button" class="msg-btn wa" data-msg="wa" data-phone="${esc(phone||'')}" data-text="${encodeURIComponent(text)}"><span class="msg-ic">☎</span>WhatsApp</button>
- <button type="button" class="msg-btn msgr" data-msg="msgr" data-phone="${esc(phone||'')}" data-text="${encodeURIComponent(text)}"><span class="msg-ic">💬</span>Messenger</button>
+ <button type="button" class="msg-btn wa" data-msg="wa" data-phone="${esc(opts.whatsapp||phone||'')}" data-text="${encodeURIComponent(text)}"><span class="msg-ic">☎</span>WhatsApp${opts.whatsapp?' ✓':''}</button>
+ <button type="button" class="msg-btn msgr" data-msg="msgr" data-msgr="${esc(opts.messenger||'')}" data-text="${encodeURIComponent(text)}"><span class="msg-ic">💬</span>Messenger${opts.messenger?' ✓':''}</button>
  </div></div>`;
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-msg]');if(!b)return;
@@ -26,7 +26,8 @@ document.addEventListener('click',async e=>{
  if(b.dataset.msg==='sms'){location.href=(phone?'sms:+'+phone:'sms:')+'?&body='+encodeURIComponent(text);return}
  if(b.dataset.msg==='wa'){window.open(phone?`https://wa.me/${phone}?text=${encodeURIComponent(text)}`:`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`,'_blank');return}
  try{await navigator.clipboard.writeText(text);toast('মেসেজ কপি হয়েছে, Messenger এ paste করে পাঠাও 💬')}catch(err){toast('মেসেজ কপি করা গেল না')}
- window.open('https://m.me/','_blank');
+ const msgr=String(b.dataset.msgr||'').replace(/[^A-Za-z0-9._-]/g,'');
+ window.open(msgr?'https://m.me/'+encodeURIComponent(msgr):'https://m.me/','_blank');
 });
 })();
 
@@ -435,7 +436,8 @@ function mount(){
   ${limit?`<div>লিমিট ${money(limit)} · ${due>limit?'পার হয়েছে '+money(due-limit):'আরো দেওয়া যাবে '+money(limit-due)}</div><div class="mt-2 h-2 overflow-hidden rounded-full" style="background:#ffffff33"><div class="h-2" style="width:${pct}%;background:#ffb547"></div></div>`:''}
   ${c.promiseDate?`<div class="mt-2">দেওয়ার কথা: ${esc(c.promiseDate)}</div>`:''}</div>
   <div class="pro-quick">${[['pay','↓','জমা নিন'],['add','↑','বাকি দিন'],['remind','✉','তাগাদা'],['print','⎙','স্টেটমেন্ট']].map(([k,i,l])=>`<button type="button" data-k="${k}"><b aria-hidden="true">${i}</b>${l}</button>`).join('')}</div>
-  ${msgSendRow(c.phone,khataMsg(c,due),'✉ গ্রাহককে মেসেজ পাঠাও')}
+  ${due>0?msgSendRow(c.phone,khataMsg(c,due),'✉ বাকির গ্রাহককে মেসেজ পাঠাও',{whatsapp:c.whatsapp,messenger:c.messenger})
+   +`<div class="connect-row"><span>WhatsApp ${c.whatsapp?'Connect করা ✓':(c.phone?'মোবাইল নম্বরেই যাবে':'Connect করা নাই')}</span><span>Messenger ${c.messenger?'Connect করা ✓':'Connect করা নাই'}</span><button type="button" class="btn small gray" data-k="connect">Connect / বদলাও</button></div>`:''}
   <button type="button" class="btn w-full stmt-share-btn" data-k="stmtimg">🖼 স্টেটমেন্ট ছবি পাঠাও</button>
   <button type="button" class="btn gray w-full" data-k="edit">লিমিট, তারিখ ও নোট</button>
   ${c.khataNote?`<p class="rounded-2xl bg-soft p-3">${esc(c.khataNote)}</p>`:''}
@@ -448,6 +450,7 @@ function mount(){
     if(k==='print')printStatement(c.id);
     if(k==='stmtimg')shareStatementImage(c.id);
     if(k==='edit')edit(c);
+    if(k==='connect'&&typeof editCustProfile==='function')editCustProfile();
     if(k==='remind'){const text=`আসসালামু আলাইকুম ${c.name}, আপনার বাকি ${money(due)}।${c.promiseDate?' দেওয়ার তারিখ '+c.promiseDate+'।':''} ধন্যবাদ।`;
       navigator.clipboard.writeText(text).then(()=>toast('তাগাদা মেসেজ কপি হয়েছে'),()=>toast('কপি করা গেল না'))}
   };
@@ -492,8 +495,9 @@ window.api=async function(url,opts,...a){
   if(url==='/api/entries'&&opts?.method==='POST'&&r?.type==='income'&&currentTab==='add')setTimeout(()=>{
     openModal(`<div class="saved-page"><div class="saved-check" aria-hidden="true">✓</div><h2>সেভ হয়েছে</h2><p class="saved-sub">${esc(r.category||'নতুন হিসাব')}${r.customerName?' · '+esc(r.customerName):''}</p><div class="saved-amount">${money(r.amount)}</div><div class="saved-chips"><span class="saved-chip paid">জমা ${money(r.paid??r.amount-(r.dueAmount||0))}</span>${r.dueAmount?`<span class="saved-chip due">বাকি ${money(r.dueAmount)}</span>`:'<span class="saved-chip paid">পুরো রিসিভ</span>'}${r.method?`<span class="saved-chip">${esc(r.method)}</span>`:''}</div>${r.txnId?`<p class="saved-id">রসিদ নং ${esc(r.txnId)}</p>`:''}<div id="savedMsgSend"></div><button type="button" class="btn saved-print" id="proReceipt">⎙ রসিদ প্রিন্ট</button><div class="saved-nav"><button type="button" class="btn gray" onclick="closeModal();go('dash')">⌂ হোমে যাও</button><button type="button" class="btn gray" onclick="closeModal();go('add')">＋ নতুন হিসাব</button></div><button type="button" class="saved-close" onclick="closeModal()">বন্ধ করো</button></div>`);
     document.getElementById('proReceipt').onclick=()=>printReceipt(r);
-    api('/api/features/receipt/'+encodeURIComponent(r.id)).then(rc=>{const host=document.getElementById('savedMsgSend');
-      if(host)host.innerHTML=msgSendRow(rc.customerPhone,receiptMsg(rc),'✉ গ্রাহককে রসিদ পাঠাও')}).catch(()=>{})},400);
+    if(r.customerId)api('/api/features/receipt/'+encodeURIComponent(r.id)).then(rc=>{const host=document.getElementById('savedMsgSend');
+      // শুধু বাকির গ্রাহক হলেই message button, নগদ বিক্রিতে না
+      if(host&&rc.isBakiCustomer)host.innerHTML=msgSendRow(rc.customerPhone,receiptMsg(rc),'✉ বাকির গ্রাহককে রসিদ পাঠাও',{whatsapp:rc.customerWhatsapp,messenger:rc.customerMessenger})}).catch(()=>{})},400);
   return r;
 };
 })();
