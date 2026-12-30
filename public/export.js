@@ -177,7 +177,26 @@ const statementMsg=(c,s,money)=>{
   lines.push('ছবিতে শেষ লেনদেনগুলো দেওয়া আছে। হিসাব ভুল মনে হলে জানাবেন।');
   lines.push(`ধন্যবাদ, আবার আসবেন ❤️ — ${s.name}${s.phone?' • '+s.phone:''}`);
   return lines.join('\n');};
+const _stmtPrep=new Map();
+window.prepStatement=function(id,sig){
+  if(!id)return;const key=String(id),sg=String(sig||'');
+  const old=_stmtPrep.get(key);if(old&&old.sig===sg)return;
+  const entry={sig:sg,ready:null};_stmtPrep.set(key,entry);
+  entry.promise=window.shareStatementImage(id,'prep')
+    .then(r=>{if(_stmtPrep.get(key)===entry)entry.ready=r||null})
+    .catch(()=>{if(_stmtPrep.get(key)===entry)_stmtPrep.delete(key)});};
+const _openStmtChat=(r,target)=>{
+  if(target==='wa'&&r.waPhone){location.href=`https://wa.me/${r.waPhone}?text=${encodeURIComponent(r.text)}`;return true}
+  if(target==='msgr'&&r.msgrUser){location.href='https://m.me/'+encodeURIComponent(r.msgrUser)+'?text='+encodeURIComponent(r.text);return true}
+  return false};
 window.shareStatementImage=async function(id,target){
+  /* v113 instant: statement pre-generated when khata opened, click opens
+     the direct chat immediately with no generating/uploading delay. */
+  if(target==='wa'||target==='msgr'){
+    const hit=_stmtPrep.get(String(id));
+    if(hit&&hit.ready&&_openStmtChat(hit.ready,target))return;
+    if(hit&&hit.promise){try{await hit.promise}catch(e){}
+      if(hit.ready&&_openStmtChat(hit.ready,target))return;}}
   const d=await api(`/api/customers/${id}/ledger`),c=d.customer,allRows=d.rows||[],rows=allRows.slice(-6);
   const s=shop(),money=v=>'৳'+Number(v||0).toLocaleString('bn-BD',{maximumFractionDigits:2});
   const bnDate=v=>{if(!v)return '';const dt=new Date(v+'T00:00:00');
@@ -282,6 +301,7 @@ window.shareStatementImage=async function(id,target){
     return d.startsWith('880')?d:(d.startsWith('01')&&d.length===11?'88'+d:'');};
   const waPhone=intl(c.whatsapp||c.phone);
   const msgrUser=String(c.messenger||'').replace(/[^A-Za-z0-9._-]/g,'');
+  if(target==='prep'&&!waPhone&&!msgrUser)return null;
   if(target==='wa'&&!waPhone){
     toast('WhatsApp নম্বর Connect করো, তারপর সরাসরি চ্যাট খুলবে 💬');
     if(typeof editCustConnect==='function')editCustConnect('whatsapp');
@@ -306,6 +326,7 @@ window.shareStatementImage=async function(id,target){
   if(imageUrl){
     text=text.replace('ছবিতে শেষ লেনদেনগুলো দেওয়া আছে। হিসাব ভুল মনে হলে জানাবেন।',
       '🖼 স্টেটমেন্ট ছবি: '+imageUrl+'\nছবিতে শেষ লেনদেনগুলো দেওয়া আছে। হিসাব ভুল মনে হলে জানাবেন।');
+  }else if(target==='prep'){return null;
   }else{
     /* Upload failed: keep the actual image on the phone clipboard when
        possible, otherwise download it, then still open the direct chat. */
@@ -319,11 +340,12 @@ window.shareStatementImage=async function(id,target){
       const a=document.createElement('a');a.href=URL.createObjectURL(blob);
       a.download=`statement-${c.name}.png`;a.click();
       setTimeout(()=>URL.revokeObjectURL(a.href),4000);}
-    toast(copied?'স্টেটমেন্ট ছবি কপি হয়েছে, চ্যাটে paste করো 🖼'
+    if(target!=='prep')toast(copied?'স্টেটমেন্ট ছবি কপি হয়েছে, চ্যাটে paste করো 🖼'
       :'স্টেটমেন্ট ছবি নামানো হয়েছে, চ্যাটে attach করো 🖼');
   }
   /* Messenger may ignore ?text= on some accounts, so keep the ready
      message on the clipboard too, unless the image itself is there. */
+  if(target==='prep')return{text,waPhone,msgrUser,imageUrl};
   if(!imageCopied){try{await navigator.clipboard.writeText(text);}catch(e){}}
   if(target==='wa'){
     location.href=`https://wa.me/${waPhone}?text=${encodeURIComponent(text)}`;

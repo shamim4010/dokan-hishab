@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>দোকান হিসাব — Premium Shop Accounting</title>
-<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v112">
+<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v113">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1008,7 +1008,16 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.txncard:focus-v
  section{padding:18px 15px}
 }
 @media(max-width:400px){main{padding-left:11px;padding-right:11px}.card{padding:15px 13px}section{padding:16px 13px}}
-</style><link rel="stylesheet" href="/tw.css?v=13"><link rel="stylesheet" href="/pro.css?v=9"><link rel="stylesheet" href="/redesign.css?v=7"><link rel="stylesheet" href="/screenshot.css?v=30"><link rel="stylesheet" href="/print.css?v=2"></head><body>
+
+/* v113: every money type its own colour, amount + side bar + pill */
+.txncard.income::before{background:#059669}.txncard.income .txn-amt b{color:#059669}.txncard.income .typepill{background:rgba(5,150,105,.12);color:#059669}
+.txncard.expense::before{background:#DC2626}.txncard.expense .txn-amt b{color:#DC2626}
+.txncard.payment::before{background:#2563EB}.txncard.payment .txn-amt b{color:#2563EB}
+.txncard.payable::before{background:#EA580C}.txncard.payable .txn-amt b{color:#EA580C}.txncard.payable .typepill{background:rgba(234,88,12,.12);color:#EA580C}
+.txncard.payablepay::before{background:#DB2777}.txncard.payablepay .txn-amt b{color:#DB2777}.txncard.payablepay .typepill{background:rgba(219,39,119,.12);color:#DB2777}
+body.dark .txncard.income .txn-amt b{color:#34D399}body.dark .txncard.payment .txn-amt b{color:#60A5FA}
+body.dark .txncard.payable .txn-amt b{color:#FB923C}body.dark .txncard.payablepay .txn-amt b{color:#F472B6}
+</style><link rel="stylesheet" href="/tw.css?v=13"><link rel="stylesheet" href="/pro.css?v=9"><link rel="stylesheet" href="/redesign.css?v=7"><link rel="stylesheet" href="/screenshot.css?v=31"><link rel="stylesheet" href="/print.css?v=2"></head><body>
 <div id="offlineBar">ইন্টারনেট নাই, হিসাব সেভ হবে না। সংযোগ ফিরলে আবার চেষ্টা করো।</div>
 <div id="loginScreen"><div class="loginbox">
  <div class="logo">দ</div><h1 id="loginShop">দোকান হিসাব</h1><p class="login-sub">আপনার দোকানের পুরো হিসাব</p>
@@ -1370,7 +1379,7 @@ const detailLine=e=>{
  return `<span class="detail"><b>${esc(e.category||'—')}</b>${e.note?`<br><b>${esc(e.note)}</b>`:''}${e.customerName?`<br>${esc(e.customerName)}${e.customerPhone?' • '+esc(maskPhone(e.customerPhone)):''}`:''}</span>`};
 const _entryReg={};
 const entryTypeLabel=e=>e.isPayable?'দেনা':e.isPayablePayment?'দেনা পরিশোধ':e.isOwnerWithdrawal?'টাকা নেওয়া':e.isOwnerRepayment?'ফেরত জমা':e.isCustomerPayment?'বাকি জমা':e.type==='income'?'আয়':'খরচ';
-const entryKind=e=>e.isPayable||e.isPayablePayment?'payable':e.isOwnerWithdrawal?'owner':e.isOwnerRepayment?'ownerin':e.isCustomerPayment?'payment':e.type==='income'?'income':'expense';
+const entryKind=e=>e.isPayable?'payable':e.isPayablePayment?'payablepay':e.isOwnerWithdrawal?'owner':e.isOwnerRepayment?'ownerin':e.isCustomerPayment?'payment':e.type==='income'?'income':'expense';
 const entrySign=e=>e.isOwnerWithdrawal?'−':e.type==='income'?'+':'−';
 function entryCard(e,actions=true){
  _entryReg[e.id]={e,actions};
@@ -3445,5 +3454,5 @@ function labelTables(){document.querySelectorAll('#view table,#modalBox table').
  scan();
 })();
 </script>
-<script>window._vendor={};window.loadVendor=function(src){return window._vendor[src]||(window._vendor[src]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)}))};window.loadChart=function(){return window.Chart?Promise.resolve():loadVendor('/vendor/chart.umd.js')};</script><script src="/pro.js?v=34"></script><script src="/features.js?v=7"></script><script src="/screenshot.js?v=5"></script><script src="/export.js?v=8"></script>
+<script>window._vendor={};window.loadVendor=function(src){return window._vendor[src]||(window._vendor[src]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)}))};window.loadChart=function(){return window.Chart?Promise.resolve():loadVendor('/vendor/chart.umd.js')};</script><script src="/pro.js?v=35"></script><script src="/features.js?v=7"></script><script src="/screenshot.js?v=5"></script><script src="/export.js?v=9"></script>
 </body></html>

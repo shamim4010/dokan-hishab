@@ -26,7 +26,7 @@ window.msgSendRow=(phone,text,label,opts={})=>{
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-msg]');if(!b)return;
  if(b.dataset.stmt&&typeof shareStatementImage==='function'){
-   b.disabled=true;toast('সরাসরি চ্যাট খুলছি… 💬');try{await shareStatementImage(b.dataset.cust,b.dataset.stmt)}
+   b.disabled=true;try{await shareStatementImage(b.dataset.cust,b.dataset.stmt)}
    catch(err){toast('স্টেটমেন্ট তৈরি করা গেল না')}b.disabled=false;return}
  const text=decodeURIComponent(b.dataset.text||''),phone=intlPhone(b.dataset.phone);
  if(b.dataset.msg==='sms'){location.href=(phone?'sms:+'+phone:'sms:')+'?&body='+encodeURIComponent(text);return}
@@ -457,6 +457,10 @@ function mount(){
   const nameRow=head.querySelector('.custhead-name');
   if(nameRow&&!nameRow.querySelector('.msg-icons'))
     nameRow.insertAdjacentHTML('beforeend',msgSendRow(c.phone,khataMsg(c,due),'',{whatsapp:c.whatsapp,messenger:c.messenger,statementId:c.id,iconsOnly:true}));
+  /* v113: pre-generate statement in background so WhatsApp/Messenger
+     click opens direct chat instantly, no delay. */
+  const _sig=[c.dueAmount,c.payableDue,c.totalPaid,c.totalPurchases,c.whatsapp,c.messenger].join('|');
+  setTimeout(()=>{if(typeof prepStatement==='function')prepStatement(c.id,_sig)},350);
   view.querySelectorAll('.khata-meta,.dueactions').forEach(el=>el.hidden=true);
   box.onclick=e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(!k)return;
     if(k==='pay')due>0?payDue(c.id):toast('বাকি নেই');

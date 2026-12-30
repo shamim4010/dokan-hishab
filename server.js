@@ -505,6 +505,37 @@ app.get('/statement/:token.png',async(req,res)=>{
  res.setHeader('X-Robots-Tag','noindex, nofollow');
  return res.end(buf);});
 
+
+// v113: statement page with OG tags so Messenger/WhatsApp show the photo
+// preview beside the link in chat; the .png route above serves the image.
+app.get('/statement/:token',async(req,res)=>{
+ try{await _dbReady}catch{}
+ const token=String(req.params.token||'');
+ if(!/^[A-Za-z0-9_-]{32,80}$/.test(token))return res.status(404).send('Not found');
+ const hash=statementTokenHash(token);
+ const share=usingMongo?await models.StatementShare.findOne({tokenHash:hash}).then(d=>d&&norm(d))
+  :(await statementShares.list()).find(x=>x.tokenHash===hash);
+ if(!share||!share.image||new Date(share.expiresAt).getTime()<=Date.now())
+  return res.status(404).send('Statement link expired');
+ const base=req.protocol+'://'+req.get('host');
+ const img=base+'/statement/'+token+'.png';
+ res.setHeader('Content-Type','text/html; charset=utf-8');
+ res.setHeader('Cache-Control','private, max-age=3600');
+ res.setHeader('X-Robots-Tag','noindex, nofollow');
+ return res.send('<!doctype html><html lang="bn"><head><meta charset="utf-8">'
+  +'<meta name="viewport" content="width=device-width,initial-scale=1">'
+  +'<title>বাকির স্টেটমেন্ট</title>'
+  +'<meta property="og:type" content="website">'
+  +'<meta property="og:title" content="বাকির স্টেটমেন্ট">'
+  +'<meta property="og:description" content="দোকান হিসাব থেকে আপনার বাকির স্টেটমেন্ট">'
+  +'<meta property="og:image" content="'+img+'">'
+  +'<meta property="og:image:type" content="image/png">'
+  +'<meta name="twitter:card" content="summary_large_image">'
+  +'<meta name="twitter:image" content="'+img+'">'
+  +'</head><body style="margin:0;background:#eef0f7;font-family:sans-serif">'
+  +'<img src="'+img+'" alt="স্টেটমেন্ট" style="display:block;width:100%;max-width:720px;margin:0 auto">'
+  +'</body></html>');});
+
 // ---- Auth routes (only these two are public) ----
 const loginAttempts=new Map(); // key -> {count,until}
 const DUMMY_HASH=hashPassword(crypto.randomBytes(16).toString('hex')); // timing equaliser
@@ -2052,7 +2083,7 @@ app.post('/api/customers/:id/statement-share',async(req,res)=>{
  const expiresAt=new Date(now+7*24*60*60*1000);
  await statementShares.add({tokenHash:statementTokenHash(token),customerId:c.id,
   image:'data:image/png;base64,'+buf.toString('base64'),operator:operatorOf(req),expiresAt});
- return res.json({ok:true,path:'/statement/'+token+'.png',expiresAt:expiresAt.toISOString()});});
+ return res.json({ok:true,path:'/statement/'+token,expiresAt:expiresAt.toISOString()});});
 app.post('/api/customers/:id/pay',async(req,res)=>{
  const c=await findCustomerMerged(req.params.id);if(!c)return res.status(404).json({error:'pawa jay ni'});
  if(c.isWithdrawalKhata&&!isAdminReq(req))
