@@ -90,7 +90,7 @@ const DEFAULT_STOCK=[
  {name:'টোনার',unit:'টা',quantity:0,lowLimit:1,purchasePrice:1200,sellingPrice:0,supplier:'',movements:[]},
  {name:'ল্যামিনেশন শিট',unit:'প্যাকেট',quantity:0,lowLimit:1,purchasePrice:350,sellingPrice:0,supplier:'',movements:[]}];
 let models={},usingMongo=false;
-const mem={entries:[],customers:[],prices:[],closings:[],stock:[],settings:{},history:[],recurring:[],adjustments:[],users:[],snapshots:[]};
+const mem={entries:[],customers:[],prices:[],closings:[],stock:[],settings:{},history:[],recurring:[],adjustments:[],users:[],snapshots:[],statementShares:[]};
 const uid=()=>crypto.randomUUID();
 const todayStr=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 // ঢাকার তারিখ (YYYY-MM-DD) থেকে দিন যোগ/বিয়োগ, timezone ঝামেলা ছাড়া
@@ -133,6 +133,7 @@ async function initDb(){
    models.User=mongoose.model('User',new S({username:{type:String,unique:true,index:true},name:String,passwordHash:String,role:{type:String,enum:['admin','user'],default:'user'},disabled:{type:Boolean,default:false},createdAt:{type:Date,default:Date.now},lastLoginAt:Date},{strict:false}));
    models.Snapshot=mongoose.model('Snapshot',new S({reason:String,operator:String,counts:Mixed,sizeBytes:Number,data:Mixed,createdAt:{type:Date,default:Date.now}},{strict:false}));
    models.Adjustment=mongoose.model('Adjustment',new S({date:String,amount:Number,note:String,createdAt:{type:Date,default:Date.now}},{strict:false}));
+   models.StatementShare=mongoose.model('StatementShare',new S({tokenHash:{type:String,unique:true,index:true},customerId:String,image:String,operator:String,expiresAt:Date,createdAt:{type:Date,default:Date.now}},{strict:false}));
    usingMongo=true;console.log('✅ MongoDB Atlas connected');
    await clearAllAccountingDataOnce();
    if((await models.Price.countDocuments())===0)await models.Price.insertMany(DEFAULT_PRICES);
@@ -178,7 +179,7 @@ function coll(name,modelName){return{
 const entries=coll('entries','Entry'),customers=coll('customers','Customer'),prices=coll('prices','Price'),
  closings=coll('closings','Closing'),stock=coll('stock','Stock'),history=coll('history','History'),
  recurring=coll('recurring','Recurring'),adjustments=coll('adjustments','Adjustment'),users=coll('users','User'),
- snapshots=coll('snapshots','Snapshot');
+ snapshots=coll('snapshots','Snapshot'),statementShares=coll('statementShares','StatementShare');
 const _dbReady=initDb(); // v86 start DB connect early, listen does not wait
 const snap=e=>e?{type:e.type,category:e.category,amount:e.amount,paidAmount:e.paidAmount,dueAmount:e.dueAmount,date:e.date,customerName:e.customerName||'',customerId:e.customerId||'',customerPhone:e.customerPhone||'',personName:e.personName||e.customerName||'',isOwnerWithdrawal:!!e.isOwnerWithdrawal,isOwnerRepayment:!!e.isOwnerRepayment,isPayable:!!e.isPayable,isPayablePayment:!!e.isPayablePayment,fullyReceived:!!e.fullyReceived,grossAmount:e.grossAmount,discountAmount:e.discountAmount,waivedAmount:e.waivedAmount,paymentMethod:e.paymentMethod||'',note:e.note||'',operator:e.operator||'',txnId:e.txnId||'',isTotalEntry:!!e.isTotalEntry,dateFrom:e.dateFrom||'',dateTo:e.dateTo||'',savedAt:e.savedAt||e.createdAt||null,deletedAt:e.deletedAt||null}:null;
 async function logHistory(action,entity,entityId,detail,extra={}){try{await history.add({action,entity,entityId:String(entityId||''),detail:detail||'',operator:str(extra.operator,60),before:extra.before||null,after:extra.after||null,at:new Date()});}catch{}}
@@ -482,6 +483,27 @@ async function resolveWithdrawalAccount(req,create){
 // Health check: শুধু ok, ভিতরের সংখ্যা/তথ্য বাইরে যাবে না
 app.get('/api/health',(req,res)=>res.json({ok:true}));
 app.use('/api',async(req,res,next)=>{try{await _dbReady}catch{}next()});
+
+// v111 direct chat: statement image gets an unguessable 7-day link inside the
+// prefilled WhatsApp/Messenger message. No share sheet, no public listing;
+// only the random token in that customer's chat can open the image.
+const statementTokenHash=t=>crypto.createHash('sha256').update(String(t||'')).digest('hex');
+app.get('/statement/:token.png',async(req,res)=>{
+ try{await _dbReady}catch{}
+ const token=String(req.params.token||'');
+ if(!/^[A-Za-z0-9_-]{32,80}$/.test(token))return res.status(404).send('Not found');
+ const hash=statementTokenHash(token);
+ const share=usingMongo?await models.StatementShare.findOne({tokenHash:hash}).then(d=>d&&norm(d))
+  :(await statementShares.list()).find(x=>x.tokenHash===hash);
+ if(!share||!share.image||new Date(share.expiresAt).getTime()<=Date.now()){
+  if(share)await statementShares.remove(share.id);
+  return res.status(404).send('Statement link expired');}
+ const buf=Buffer.from(String(share.image).replace(/^data:image\/png;base64,/,''),'base64');
+ res.setHeader('Content-Type','image/png');
+ res.setHeader('Content-Disposition','inline; filename="statement.png"');
+ res.setHeader('Cache-Control','private, max-age=3600');
+ res.setHeader('X-Robots-Tag','noindex, nofollow');
+ return res.end(buf);});
 
 // ---- Auth routes (only these two are public) ----
 const loginAttempts=new Map(); // key -> {count,until}
@@ -2010,6 +2032,27 @@ app.get('/api/customers/:id/ledger',async(req,res)=>{
   remainingDueEntries:calc.remainingItems,aging:calc.aging,
   writeOffs:(view.writeOffs||[]).slice().reverse()});
 });
+const statementShareAttempts=new Map();
+app.post('/api/customers/:id/statement-share',async(req,res)=>{
+ const c=await findCustomerMerged(req.params.id);if(!c)return res.status(404).json({error:'গ্রাহক পাওয়া যায় নাই'});
+ const key=String(req.user.id||req.ip),now=Date.now();
+ const recent=(statementShareAttempts.get(key)||[]).filter(t=>now-t<60*60*1000);
+ if(recent.length>=60)return res.status(429).json({error:'একটু পরে আবার চেষ্টা করো'});
+ recent.push(now);statementShareAttempts.set(key,recent);
+ const image=String(req.body.image||'');
+ const m=image.match(/^data:image\/png;base64,([A-Za-z0-9+/=\s]+)$/);
+ if(!m||m[1].length>2200000)return res.status(400).json({error:'স্টেটমেন্ট ছবি ঠিক নাই'});
+ const buf=Buffer.from(m[1],'base64');
+ if(buf.length<1000||buf.length>1600000||buf.subarray(0,8).toString('hex')!=='89504e470d0a1a0a')
+  return res.status(400).json({error:'স্টেটমেন্ট ছবি ঠিক নাই'});
+ if(usingMongo)await models.StatementShare.deleteMany({expiresAt:{$lte:new Date(now)}});
+ else for(const x of await statementShares.list())
+  if(new Date(x.expiresAt).getTime()<=now)await statementShares.remove(x.id);
+ const token=crypto.randomBytes(32).toString('base64url');
+ const expiresAt=new Date(now+7*24*60*60*1000);
+ await statementShares.add({tokenHash:statementTokenHash(token),customerId:c.id,
+  image:'data:image/png;base64,'+buf.toString('base64'),operator:operatorOf(req),expiresAt});
+ return res.json({ok:true,path:'/statement/'+token+'.png',expiresAt:expiresAt.toISOString()});});
 app.post('/api/customers/:id/pay',async(req,res)=>{
  const c=await findCustomerMerged(req.params.id);if(!c)return res.status(404).json({error:'pawa jay ni'});
  if(c.isWithdrawalKhata&&!isAdminReq(req))

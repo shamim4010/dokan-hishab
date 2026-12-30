@@ -1,5 +1,6 @@
-/* v98: baki member khata always shows SMS/WhatsApp/Messenger, even at zero due.
-   WhatsApp/Messenger click auto-attaches statement image + message. */
+/* v111: WhatsApp/Messenger click opens that person's direct chat box
+   with the ready message, never the phone share sheet. Statement image
+   travels as a private expiring link inside the same message. */
 (function(){
 const money=v=>'৳'+Number(v||0).toLocaleString('bn-BD',{maximumFractionDigits:2});
 const shopName=()=>document.getElementById('brandName')?.textContent||'দোকান হিসাব';
@@ -25,14 +26,15 @@ window.msgSendRow=(phone,text,label,opts={})=>{
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-msg]');if(!b)return;
  if(b.dataset.stmt&&typeof shareStatementImage==='function'){
-   b.disabled=true;try{await shareStatementImage(b.dataset.cust,b.dataset.stmt)}
+   b.disabled=true;toast('সরাসরি চ্যাট খুলছি… 💬');try{await shareStatementImage(b.dataset.cust,b.dataset.stmt)}
    catch(err){toast('স্টেটমেন্ট তৈরি করা গেল না')}b.disabled=false;return}
  const text=decodeURIComponent(b.dataset.text||''),phone=intlPhone(b.dataset.phone);
  if(b.dataset.msg==='sms'){location.href=(phone?'sms:+'+phone:'sms:')+'?&body='+encodeURIComponent(text);return}
- if(b.dataset.msg==='wa'){window.open(phone?`https://wa.me/${phone}?text=${encodeURIComponent(text)}`:`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`,'_blank');return}
+ if(b.dataset.msg==='wa'){if(!phone){toast('WhatsApp নম্বর Connect করো 💬');return}location.href=`https://wa.me/${phone}?text=${encodeURIComponent(text)}`;return}
  try{await navigator.clipboard.writeText(text);toast('মেসেজ কপি হয়েছে, Messenger এ paste করে পাঠাও 💬')}catch(err){toast('মেসেজ কপি করা গেল না')}
  const msgr=String(b.dataset.msgr||'').replace(/[^A-Za-z0-9._-]/g,'');
- window.open(msgr?'https://m.me/'+encodeURIComponent(msgr):'https://m.me/','_blank');
+ if(!msgr){toast('Messenger username Connect করো 💬');return}
+ location.href='https://m.me/'+encodeURIComponent(msgr)+'?text='+encodeURIComponent(text);
 });
 })();
 

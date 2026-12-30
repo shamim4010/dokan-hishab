@@ -160,15 +160,12 @@ window.printStatement=async function(id){
 /* v93: compact statement image. Only what the customer needs to understand
    the khata at a glance: who, total bought, total paid, current due, and
    the latest few transactions. Full history stays in print/PDF + Excel. */
-/* v99: professional direct send. Web Share cannot name an app/chat, so
-   files+text go to the share sheet (pick WhatsApp/Messenger, then that
-   person's chat). If the browser drops the tap activation while the image
-   is drawn, a ready preview with a fresh big send button keeps it one tap.
-   v96: statement image carries the shop logo + name from settings, and the
-   khata WhatsApp/Messenger buttons send image + beautiful message together
-   (share sheet -> that person's chat). wa.me/m.me cannot attach an image,
-   so without share support we download the image, copy the message and
-   open that person's chat directly. */
+/* v111: direct chat box, never the share sheet. WhatsApp opens
+   wa.me/<number>?text=... and Messenger opens m.me/<username>?text=...
+   with the beautiful message ready in that person's chat. Deep links
+   cannot attach a local file, so the statement image is uploaded to an
+   unguessable 7-day link and included inside the same message; if the
+   upload fails the image is copied/downloaded and the chat still opens. */
 const statementMsg=(c,s,money)=>{
   const due=Number(c.dueAmount||0),payable=Number(c.payableDue||0),lines=[`আসসালামু আলাইকুম ${c.name} 🌸`,
    `🧾 ${s.name} থেকে আপনার বাকির স্টেটমেন্ট পাঠালাম।`];
@@ -278,43 +275,65 @@ window.shareStatementImage=async function(id,target){
     y+=rowH;});
   x.textAlign='center';x.fillStyle='#6b6486';x.font=F(400,25);
   x.fillText('ধন্যবাদ! আবার আসবেন ❤️',W/2,H-24);
-  const text=statementMsg(c,s,money);
+  let text=statementMsg(c,s,money);
   const blob=await new Promise(ok=>cv.toBlob(ok,'image/png'));
-  const file=new File([blob],`statement-${c.name}.png`,{type:'image/png'});
-  const appName=target==='wa'?'WhatsApp':target==='msgr'?'Messenger':'';
-  if(navigator.canShare&&navigator.canShare({files:[file]})){
-    const payload={files:[file],text,title:s.name+' — '+c.name+' স্টেটমেন্ট'};
-    try{await navigator.share(payload);
-      toast(appName?appName+' এ '+c.name+' এর চ্যাট বেছে পাঠাও 💬':'স্টেটমেন্ট ছবি + মেসেজ পাঠানো হয়েছে 🖼');return;}
-    catch(e){
-      if(e.name==='AbortError')return;
-      /* image drawing can outlive the tap activation: fresh-tap preview */
-      const imgUrl=URL.createObjectURL(blob);
-      openModal(`<div class="share-ready"><h2>স্টেটমেন্ট তৈরি ✓</h2>
-       <img src="${imgUrl}" alt="স্টেটমেন্ট ছবি">
-       <p class="muted">ছবি আর সুন্দর মেসেজ একসাথে যাবে। ${appName?appName+' বেছে '+esc(c.name)+' এর চ্যাটে পাঠাও।':'যেখানে পাঠাতে চাও বেছে নাও।'}</p>
-       <button type="button" class="btn ${target==='msgr'?'share-direct-msgr':'share-direct-wa'}" id="shareReadyBtn">${appName?appName+' এ পাঠাও':'ছবি + মেসেজ পাঠাও'} 💬</button>
-       <button type="button" class="btn gray" onclick="closeModal()">বাতিল</button></div>`);
-      $('shareReadyBtn').onclick=async()=>{try{await navigator.share(payload);closeModal();
-        toast(appName?appName+' এ '+c.name+' এর চ্যাট বেছে পাঠাও 💬':'পাঠানো হয়েছে 🖼');}
-       catch(err){if(err.name!=='AbortError')toast('Share খোলা গেল না, আবার চেষ্টা করো')}};
-      return;}
-  }
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-  try{await navigator.clipboard.writeText(text);}catch(e){}
+  if(!blob)throw new Error('statement image failed');
   const intl=p=>{const d=String(p||'').replace(/[^\d]/g,'');
     return d.startsWith('880')?d:(d.startsWith('01')&&d.length===11?'88'+d:'');};
-  if(target==='wa'){const ph=intl(c.whatsapp||c.phone);
-    window.open(ph?`https://wa.me/${ph}?text=${encodeURIComponent(text)}`
-      :`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`,'_blank');
-    toast('চ্যাট খুলেছে, নামানো স্টেটমেন্ট ছবিটা attach করে পাঠাও 🖼');return;}
-  if(target==='msgr'){const u=String(c.messenger||'').replace(/[^A-Za-z0-9._-]/g,'');
-    window.open(u?'https://m.me/'+encodeURIComponent(u):'https://m.me/','_blank');
-    toast('চ্যাট খুলেছে, মেসেজ paste করে ছবিটা attach করে পাঠাও 🖼');return;}
-  toast('স্টেটমেন্ট ছবি নামানো হয়েছে, মেসেজ কপি হয়েছে 🖼');
+  const waPhone=intl(c.whatsapp||c.phone);
+  const msgrUser=String(c.messenger||'').replace(/[^A-Za-z0-9._-]/g,'');
+  if(target==='wa'&&!waPhone){
+    toast('WhatsApp নম্বর Connect করো, তারপর সরাসরি চ্যাট খুলবে 💬');
+    if(typeof editCustConnect==='function')editCustConnect('whatsapp');
+    return;}
+  if(target==='msgr'&&!msgrUser){
+    toast('Messenger username Connect করো, তারপর সরাসরি চ্যাট খুলবে 💬');
+    if(typeof editCustConnect==='function')editCustConnect('messenger');
+    return;}
+  /* v111: NO share sheet. Upload the drawn statement to a private,
+     unguessable 7-day link and put that link inside the ready message,
+     then open that person's own chat box directly. WhatsApp/Messenger
+     deep links cannot attach a local file, so the image travels as a
+     link/preview inside the same prefilled message. */
+  let imageUrl='',imageCopied=false;
+  try{
+    const dataUrl=await new Promise((ok,no)=>{const r=new FileReader();
+      r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(blob);});
+    const up=await api(`/api/customers/${id}/statement-share`,
+      {method:'POST',body:JSON.stringify({image:dataUrl})});
+    if(up&&up.path)imageUrl=location.origin+up.path;
+  }catch(e){imageUrl='';}
+  if(imageUrl){
+    text=text.replace('ছবিতে শেষ লেনদেনগুলো দেওয়া আছে। হিসাব ভুল মনে হলে জানাবেন।',
+      '🖼 স্টেটমেন্ট ছবি: '+imageUrl+'\nছবিতে শেষ লেনদেনগুলো দেওয়া আছে। হিসাব ভুল মনে হলে জানাবেন।');
+  }else{
+    /* Upload failed: keep the actual image on the phone clipboard when
+       possible, otherwise download it, then still open the direct chat. */
+    let copied=false;
+    try{
+      if(navigator.clipboard&&window.ClipboardItem){
+        await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);
+        copied=true;imageCopied=true;}
+    }catch(e){}
+    if(!copied){
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+      a.download=`statement-${c.name}.png`;a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),4000);}
+    toast(copied?'স্টেটমেন্ট ছবি কপি হয়েছে, চ্যাটে paste করো 🖼'
+      :'স্টেটমেন্ট ছবি নামানো হয়েছে, চ্যাটে attach করো 🖼');
+  }
+  /* Messenger may ignore ?text= on some accounts, so keep the ready
+     message on the clipboard too, unless the image itself is there. */
+  if(!imageCopied){try{await navigator.clipboard.writeText(text);}catch(e){}}
+  if(target==='wa'){
+    location.href=`https://wa.me/${waPhone}?text=${encodeURIComponent(text)}`;
+    return;}
+  if(target==='msgr'){
+    location.href='https://m.me/'+encodeURIComponent(msgrUser)
+      +'?text='+encodeURIComponent(text);
+    return;}
+  toast('স্টেটমেন্ট তৈরি হয়েছে 🖼');
 };
-
 window.printReceiptDocument=function(r,qrHtml){
   const profile={name:r.shopName||shop().name,address:r.shopAddress||shop().address,
     phone:r.shopPhone||shop().phone,ownerName:r.ownerName||shop().ownerName,logo:r.logo||shop().logo};
