@@ -68,21 +68,21 @@ const S = {
 const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
 <numFmts count="3">
- <numFmt numFmtId="164" formatCode="&quot;৳&quot;#,##0.00&quot;  &quot;;[Red]-&quot;৳&quot;#,##0.00&quot;  &quot;"/>
+ <numFmt numFmtId="164" formatCode="&quot;৳&quot;#,##0.##&quot; &quot;;[Red]-&quot;৳&quot;#,##0.##&quot; &quot;"/>
  <numFmt numFmtId="165" formatCode="#,##0.##"/>
  <numFmt numFmtId="166" formatCode="dd-mmm-yyyy"/>
 </numFmts>
 <fonts count="12">
  <font><sz val="11"/><name val="Nikosh"/><family val="2"/></font>
- <font><b/><sz val="20"/><color rgb="FFFFFFFF"/><name val="Nikosh"/></font>
+ <font><b/><sz val="17"/><color rgb="FFFFFFFF"/><name val="Nikosh"/></font>
  <font><sz val="11"/><color rgb="FFDCE7FF"/><name val="Nikosh"/></font>
  <font><sz val="10"/><color rgb="FF5B6472"/><name val="Nikosh"/></font>
- <font><b/><sz val="13"/><color rgb="FF172554"/><name val="Nikosh"/></font>
+ <font><b/><sz val="12"/><color rgb="FF172554"/><name val="Nikosh"/></font>
  <font><b/><sz val="10"/><color rgb="FF5B6472"/><name val="Nikosh"/></font>
- <font><b/><sz val="16"/><color rgb="FF172554"/><name val="Calibri"/></font>
- <font><b/><sz val="16"/><color rgb="FF087F5B"/><name val="Calibri"/></font>
- <font><b/><sz val="16"/><color rgb="FFC92A2A"/><name val="Calibri"/></font>
- <font><b/><sz val="16"/><color rgb="FFB45309"/><name val="Calibri"/></font>
+ <font><b/><sz val="14"/><color rgb="FF172554"/><name val="Calibri"/></font>
+ <font><b/><sz val="14"/><color rgb="FF087F5B"/><name val="Calibri"/></font>
+ <font><b/><sz val="14"/><color rgb="FFC92A2A"/><name val="Calibri"/></font>
+ <font><b/><sz val="14"/><color rgb="FFB45309"/><name val="Calibri"/></font>
  <font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Nikosh"/></font>
  <font><b/><sz val="11"/><color rgb="FF172554"/><name val="Nikosh"/></font>
 </fonts>
@@ -186,14 +186,14 @@ function sheetXml(sheet, shop) {
   };
   const blankStyled = (style, first) => Array.from({ length: cols }, (_, i) => ({ v: i === 0 ? first : '', s: style }));
 
-  addRow(1, blankStyled(S.title, shop.name || 'দোকান হিসাব'), 34);
+  addRow(1, blankStyled(S.title, shop.name || 'দোকান হিসাব'), 28);
   merges.push(`A1:${lastCol}1`);
   const contact = [shop.address, shop.phone, shop.ownerName ? `মালিক: ${shop.ownerName}` : ''].filter(Boolean).join('  •  ');
-  addRow(2, blankStyled(S.subtitle, contact || 'কম্পিউটার • প্রিন্ট • অনলাইন সার্ভিস'), 21);
+  addRow(2, blankStyled(S.subtitle, contact || 'কম্পিউটার • প্রিন্ট • অনলাইন সার্ভিস'), 17);
   merges.push(`A2:${lastCol}2`);
-  addRow(3, blankStyled(S.section, sheet.title || ''), 27);
+  addRow(3, blankStyled(S.section, sheet.title || ''), 22);
   merges.push(`A3:${lastCol}3`);
-  addRow(4, blankStyled(S.meta, sheet.subtitle || ''), 20);
+  addRow(4, blankStyled(S.meta, sheet.subtitle || ''), 16);
   merges.push(`A4:${lastCol}4`);
 
   let r = 5;
@@ -215,13 +215,13 @@ function sheetXml(sheet, shop) {
       }
       if (end > start) { merges.push(`${colName(start)}${r}:${colName(end)}${r}`); merges.push(`${colName(start)}${r + 1}:${colName(end)}${r + 1}`); }
     });
-    addRow(r, labelCells, 19); addRow(r + 1, valueCells, 30); r += 2;
+    addRow(r, labelCells, 16); addRow(r + 1, valueCells, 24); r += 2;
   }
-  addRow(r, Array.from({ length: cols }, () => ({ v: '', s: S.normal })), 7); r++;
+  addRow(r, Array.from({ length: cols }, () => ({ v: '', s: S.normal })), 4); r++;
 
   const headerRow = r;
   if (headers.length) {
-    addRow(r, headers.map(h => ({ v: h, s: S.header })), 30);
+    addRow(r, headers.map(h => ({ v: h, s: S.header })), 24);
     r++;
   }
   const firstData = r;
@@ -242,7 +242,7 @@ function sheetXml(sheet, shop) {
       return { v: raw, s: style, date: kind === 'date' };
     });
     const longest = Math.max(...cells.map(c => String(c.v ?? '').length), 0);
-    addRow(r, cells, longest > 70 ? 42 : longest > 42 ? 30 : 21);
+    addRow(r, cells, longest > 70 ? 34 : longest > 42 ? 26 : 18);
     r++;
   });
   const lastData = r - 1;
@@ -257,14 +257,14 @@ function sheetXml(sheet, shop) {
       }
       return { v: '', s: S.totalLabel };
     });
-    addRow(r, cells, 25); r++;
+    addRow(r, cells, 21); r++;
   }
   if (!data.length && headers.length) {
-    addRow(r, blankStyled(S.center, 'কোনো তথ্য নাই'), 28);
+    addRow(r, blankStyled(S.center, 'কোনো তথ্য নাই'), 22);
     merges.push(`A${r}:${lastCol}${r}`); r++;
   }
   r++;
-  addRow(r, blankStyled(S.note, sheet.note || 'Nikosh ফন্টে বাংলা • টাকার অঙ্ক formula দিয়ে যোগ করা • A4 প্রিন্টের জন্য সাজানো'), 20);
+  addRow(r, blankStyled(S.note, sheet.note || 'টাকার অঙ্ক formula দিয়ে যোগ করা • A4 প্রিন্টের জন্য সাজানো'), 16);
   merges.push(`A${r}:${lastCol}${r}`);
   const lastRow = r;
 
@@ -282,7 +282,7 @@ function sheetXml(sheet, shop) {
 ${filter}
 <mergeCells count="${merges.length}">${merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>
 <printOptions horizontalCentered="1"/>
-<pageMargins left="0.28" right="0.28" top="0.42" bottom="0.42" header="0.2" footer="0.2"/>
+<pageMargins left="0.22" right="0.22" top="0.32" bottom="0.32" header="0.15" footer="0.15"/>
 <pageSetup paperSize="9" orientation="${orientation}" fitToWidth="1" fitToHeight="0" horizontalDpi="300" verticalDpi="300"/>
 <headerFooter><oddHeader><center>&amp;"Nikosh,Bold"&amp;12${xmlEsc(shop.name || 'দোকান হিসাব')}</center></oddHeader><oddFooter><left>&amp;"Nikosh"&amp;9${xmlEsc(sheet.title || '')}</left><center>&amp;"Nikosh"&amp;9পৃষ্ঠা &amp;P / &amp;N</center><right>&amp;"Calibri"&amp;9&amp;D &amp;T</right></oddFooter></headerFooter>
 <rowBreaks count="0"/>

@@ -1158,14 +1158,15 @@ const exportStamp=()=>new Date().toLocaleString('bn-BD',{timeZone:'Asia/Dhaka',d
 function entrySheet(list,title,subtitle,summary){
  return{name:'সব হিসাব',title,subtitle,tabColor:'FF4A3BD6',orientation:'landscape',
   kpis:summary?[['মোট বিক্রি',summary.sales],['হাতে পেয়েছি',summary.collected,'green'],['বাকি গেছে',summary.bakiGeche,'amber'],['মোট খরচ',summary.expense,'red']]:[],
-  headers:['তারিখ','ধরন','সার্ভিস / খাত','বিবরণ','গ্রাহক','মোবাইল','পরিমাণ','রেট','হিসাবের মোট','জমা','ছাড়','বাকি','মাধ্যম','অবস্থা','কে তুলেছে','রসিদ নম্বর'],
-  widths:[13,15,24,30,20,15,10,11,15,15,11,15,11,13,14,20],
-  kinds:['date','center','text','text','text','latin','number','money','money','money','money','money','center','center','text','latin'],
-  rows:list.map(e=>[e.date,entryTypeText(e),e.category||'',e.note||'',e.customerName||'',e.customerPhone||'',
-   e.quantity||'',e.rate||'',money(e.grossAmount??e.amount),paidOf(e),money(e.waivedAmount||e.discountAmount||0),
-   entryDueOf(e),e.paymentMethod||'নগদ',statusCell(e),e.operator||'',e.txnId||'']),
-  totalLabel:'সর্বমোট',totalCols:[8,9,10,11],
-  note:'মোবাইল নম্বর শুধু অ্যাডমিন Excel export এ থাকে • বাকি জমা নতুন বিক্রি নয়, তাই বিক্রির হিসাবে দ্বিগুণ যোগ হয় না'};}
+  headers:['তারিখ','ধরন','কাজ / বিবরণ','গ্রাহক','মোট','জমা','বাকি','অবস্থা','রসিদ'],
+  widths:[13,14,42,22,15,15,15,13,18],
+  kinds:['date','center','text','text','money','money','money','center','latin'],
+  rows:list.map(e=>[e.date,entryTypeText(e),
+   [e.category||'',e.quantity&&e.rate?`${e.quantity} × ${e.rate}`:'',e.note||'',
+    (e.waivedAmount||e.discountAmount)?`ছাড় ৳${money(e.waivedAmount||e.discountAmount)}`:''].filter(Boolean).join(' • '),
+   e.customerName||'',money(e.grossAmount??e.amount),paidOf(e),entryDueOf(e),statusCell(e),e.txnId||'']),
+  totalLabel:'সর্বমোট',totalCols:[4,5,6],
+  note:'বাকি জমা নতুন বিক্রি নয়, তাই বিক্রিতে দ্বিগুণ যোগ হয় না'};}
 function filteredExportEntries(list,req){
  const from=qstr(req.query.from,10),to=qstr(req.query.to,10),type=qstr(req.query.type,20),
   category=qstr(req.query.category,80),q=qstr(req.query.q,80),status=qstr(req.query.status,20),method=qstr(req.query.method,20);
@@ -1198,49 +1199,44 @@ app.get('/api/export.xlsx',requireAdmin,async(req,res)=>{
  const stockList=await stock.list();
  const shop=await shopProfile();
  const workbook=buildWorkbook({shop,title:`${shop.name} হিসাব রিপোর্ট`,sheets:[
-  {name:'সারাংশ',title:'হিসাব রিপোর্ট সারাংশ',subtitle,tabColor:'FF172554',orientation:'portrait',
+  {name:'সারাংশ',title:'হিসাব সারাংশ',subtitle,tabColor:'FF172554',orientation:'portrait',
    kpis:[['মোট বিক্রি',summary.sales],['হাতে পেয়েছি',summary.collected,'green'],['বাকি গেছে',summary.bakiGeche,'amber'],['মোট খরচ',summary.expense,'red']],
-   headers:['বিবরণ','টাকা','হিসাবের ব্যাখ্যা'],widths:[34,20,58],kinds:['text','money','text'],
+   headers:['বিবরণ','টাকা'],widths:[36,22],kinds:['text','money'],
    rows:[
-    ['মোট বিক্রি',summary.sales,'বিক্রি থেকে জমা + বাকি গেছে'],
-    ['বিক্রি থেকে জমা',summary.salesCollected,'বিক্রির সময়ই হাতে পাওয়া'],
-    ['বাকি গেছে',summary.bakiGeche,'এই সময়ে নতুন বাকি'],
-    ['বাকি আদায়',summary.bakiCollected,'পুরনো বাকির জমা, নতুন বিক্রি নয়'],
-    ['হাতে পেয়েছি',summary.collected,'বিক্রি থেকে জমা + বাকি আদায়'],
-    ['মোট খরচ',summary.expense,'খরচের মোট পরিমাণ'],
-    ['খরচ দেওয়া',summary.expensePaid,'আসলে পরিশোধ করা খরচ'],
-    ['ব্যবসা থেকে নেওয়া',summary.personWithdrawn,'ক্যাশ কমে, নামে পাওনা বাড়ে'],
-    ['ফেরত জমা',summary.personRepaid,'ক্যাশ বাড়ে, পাওনা কমে'],
-    ['ক্যাশ থাকে',summary.cashLeft,'হাতে পেয়েছি − খরচ দেওয়া − নেওয়া + ফেরত'],
-    ['মোট বাকি পাওনা',money(custs.reduce((t,c)=>t+money(c.dueAmount),0)),`${custs.filter(c=>c.dueAmount>0).length} জন গ্রাহকের কাছে`],
-    ['স্টকের মূল্য',money(stockList.reduce((t,x)=>t+money((x.quantity||0)*(x.purchasePrice||0)),0)),'কেনা দামে হিসাব']],
-   note:'সারাংশের টাকা server এর আসল হিসাব থেকে, নিচের sheet গুলোতে বিস্তারিত আছে'},
+    ['মোট বিক্রি',summary.sales],
+    ['হাতে পেয়েছি',summary.collected],
+    ['বাকি গেছে',summary.bakiGeche],
+    ['বাকি আদায়',summary.bakiCollected],
+    ['মোট খরচ',summary.expense],
+    ['ক্যাশ থাকে',summary.cashLeft],
+    ['মোট বাকি পাওনা',money(custs.reduce((t,c)=>t+money(c.dueAmount),0))]],
+   note:`বাকি পাওনা ${custs.filter(c=>c.dueAmount>0).length} জন গ্রাহকের কাছে • বিস্তারিত পরের sheet গুলোতে`},
   entrySheet(list,'সব হিসাব',subtitle,summary),
   {name:'দিন অনুযায়ী',title:'দিন অনুযায়ী হিসাব',subtitle,tabColor:'FF0F766E',orientation:'landscape',
-   headers:['তারিখ','বিক্রি','হাতে পেয়েছি','বাকি গেছে','বাকি আদায়','খরচ','নেওয়া','ফেরত'],
-   widths:[15,17,17,17,17,17,17,17],kinds:['date','money','money','money','money','money','money','money'],
-   rows:Object.values(byDay).sort((a,b)=>a.date.localeCompare(b.date)).map(d=>[d.date,d.sales,d.collected,d.bakiGeche,d.bakiCollected,d.expense,d.withdrawn,d.repaid]),
-   totalLabel:'সর্বমোট',totalCols:[1,2,3,4,5,6,7]},
+   headers:['তারিখ','বিক্রি','হাতে পেয়েছি','বাকি গেছে','বাকি আদায়','খরচ'],
+   widths:[15,17,17,17,17,17],kinds:['date','money','money','money','money','money'],
+   rows:Object.values(byDay).sort((a,b)=>a.date.localeCompare(b.date)).map(d=>[d.date,d.sales,d.collected,d.bakiGeche,d.bakiCollected,d.expense]),
+   totalLabel:'সর্বমোট',totalCols:[1,2,3,4,5]},
   {name:'সার্ভিস বিক্রি',title:'সার্ভিস অনুযায়ী বিক্রি',subtitle,tabColor:'FF7C3AED',orientation:'portrait',
-   headers:['সার্ভিস','ক্যাটাগরি','একক','পরিমাণ','হিসাব সংখ্যা','মোট বিক্রি'],
-   widths:[34,20,13,14,15,18],kinds:['text','text','center','number','number','money'],
-   rows:services.filter(x=>x.sales>0).map(x=>[x.service,x.category||'',x.unit||'',x.qty,x.count,x.sales]),
-   totalLabel:'সর্বমোট',totalCols:[3,4,5]},
+   headers:['সার্ভিস','পরিমাণ','হিসাব সংখ্যা','মোট বিক্রি'],
+   widths:[38,16,16,20],kinds:['text','number','number','money'],
+   rows:services.filter(x=>x.sales>0).map(x=>[x.service,x.qty,x.count,x.sales]),
+   totalLabel:'সর্বমোট',totalCols:[1,2,3]},
   {name:'খাতে খরচ',title:'খাত অনুযায়ী খরচ',subtitle,tabColor:'FFC92A2A',orientation:'portrait',
    headers:['খরচের খাত','টাকা'],widths:[42,20],kinds:['text','money'],
    rows:Object.entries(summary.expByCat||{}).sort((a,b)=>b[1]-a[1]),
    totalLabel:'সর্বমোট',totalCols:[1]},
   {name:'বাকি তালিকা',title:'গ্রাহকের বাকি তালিকা',subtitle:`তৈরি: ${exportStamp()} • মোবাইল masked`,tabColor:'FFB45309',orientation:'landscape',
    kpis:[['মোট বাকি',money(custs.reduce((t,c)=>t+money(c.dueAmount),0)),'amber'],['বাকি আছে',custs.filter(c=>c.dueAmount>0).length],['শূন্য বাকি',custs.filter(c=>!(c.dueAmount>0)).length,'green']],
-   headers:['গ্রাহক','মোবাইল','এলাকা / ঠিকানা','মোট কেনাকাটা','মোট জমা','বর্তমান বাকি','শেষ বাকির তারিখ'],
-   widths:[26,16,30,17,17,17,17],kinds:['text','latin','text','money','money','money','date'],
-   rows:custs.map(c=>[c.name,maskPhone(c.phone),c.address||'',money(c.totalPurchases),money(c.totalPaid),money(c.dueAmount),c.lastDueDate||'']),
-   totalLabel:'সর্বমোট',totalCols:[3,4,5]},
+   headers:['গ্রাহক','মোবাইল','মোট কেনাকাটা','মোট জমা','বর্তমান বাকি','শেষ বাকি'],
+   widths:[28,16,17,17,17,15],kinds:['text','latin','money','money','money','date'],
+   rows:custs.map(c=>[c.name,maskPhone(c.phone),money(c.totalPurchases),money(c.totalPaid),money(c.dueAmount),c.lastDueDate||'']),
+   totalLabel:'সর্বমোট',totalCols:[2,3,4]},
   {name:'স্টক',title:'স্টক তালিকা',subtitle:`তৈরি: ${exportStamp()}`,tabColor:'FF087F5B',orientation:'landscape',
-   headers:['আইটেম','একক','পরিমাণ','কম সীমা','কেনা দাম','বিক্রির দাম','স্টকের মূল্য','সরবরাহকারী'],
-   widths:[28,13,14,13,15,15,17,24],kinds:['text','center','number','number','money','money','money','text'],
-   rows:stockList.map(x=>[x.name,x.unit||'',money(x.quantity),money(x.lowLimit),money(x.purchasePrice),money(x.sellingPrice),money((x.quantity||0)*(x.purchasePrice||0)),x.supplier||'']),
-   totalLabel:'সর্বমোট',totalCols:[6]}
+   headers:['আইটেম','পরিমাণ','কেনা দাম','বিক্রির দাম','স্টকের মূল্য','অবস্থা'],
+   widths:[32,14,15,15,17,14],kinds:['text','number','money','money','money','center'],
+   rows:stockList.map(x=>[x.name,money(x.quantity),money(x.purchasePrice),money(x.sellingPrice),money((x.quantity||0)*(x.purchasePrice||0)),(x.lowLimit&&money(x.quantity)<=money(x.lowLimit))?'কম আছে':'ঠিক আছে']),
+   totalLabel:'সর্বমোট',totalCols:[4]}
  ]});
  await logHistory('Excel export','export','',`${list.length} entries ${from}..${to}`,{operator:operatorOf(req)});
  return sendXlsx(res,`dokan-hishab-${from}-to-${to}.xlsx`,workbook);});
@@ -1251,10 +1247,10 @@ app.get('/api/customers.xlsx',async(req,res)=>{
   name:'বাকি তালিকা',title:'গ্রাহকের বাকি তালিকা',subtitle:`তৈরি: ${exportStamp()} • মোবাইল masked`,
   tabColor:'FFB45309',orientation:'landscape',
   kpis:[['মোট বাকি',money(custs.reduce((t,c)=>t+money(c.dueAmount),0)),'amber'],['বাকি আছে',custs.filter(c=>c.dueAmount>0).length],['শূন্য বাকি',custs.filter(c=>!(c.dueAmount>0)).length,'green']],
-  headers:['গ্রাহক','মোবাইল','এলাকা / ঠিকানা','মোট কেনাকাটা','মোট জমা','বর্তমান বাকি','কত দিনের পুরনো','শেষ বাকির তারিখ'],
-  widths:[26,16,30,17,17,17,16,17],kinds:['text','latin','text','money','money','money','number','date'],
-  rows:custs.map(c=>[c.name,maskPhone(c.phone),c.address||'',money(c.totalPurchases),money(c.totalPaid),money(c.dueAmount),c.ageDays??'',c.lastDueDate||'']),
-  totalLabel:'সর্বমোট',totalCols:[3,4,5]}]});
+  headers:['গ্রাহক','মোবাইল','মোট কেনাকাটা','মোট জমা','বর্তমান বাকি','শেষ বাকি'],
+  widths:[28,16,17,17,17,15],kinds:['text','latin','money','money','money','date'],
+  rows:custs.map(c=>[c.name,maskPhone(c.phone),money(c.totalPurchases),money(c.totalPaid),money(c.dueAmount),c.lastDueDate||'']),
+  totalLabel:'সর্বমোট',totalCols:[2,3,4]}]});
  return sendXlsx(res,'baki-list.xlsx',workbook);});
 app.get('/api/closings.xlsx',async(req,res)=>{
  const rows=(await closings.list()).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
@@ -1262,10 +1258,10 @@ app.get('/api/closings.xlsx',async(req,res)=>{
  const workbook=buildWorkbook({shop,title:'ক্যাশ ক্লোজিং রিপোর্ট',sheets:[{
   name:'ক্যাশ ক্লোজিং',title:'ক্যাশ ক্লোজিং রিপোর্ট',subtitle:`তৈরি: ${exportStamp()}`,
   tabColor:'FF0F766E',orientation:'landscape',
-  headers:['তারিখ','শুরুর ক্যাশ','নগদ জমা','নগদ খরচ','হিসাবে থাকার কথা','গোনা ক্যাশ','পার্থক্য','বিবরণ','কে করেছে'],
-  widths:[14,16,16,16,19,16,15,34,16],kinds:['date','money','money','money','money','money','money','text','text'],
-  rows:rows.map(c=>[c.date,money(c.openingCash),money(c.incomeCash),money(c.expenseCash),money(c.expectedCash),money(c.closingCash),money(c.difference),c.note||'',c.operator||'']),
-  totalLabel:'সর্বমোট',totalCols:[1,2,3,4,5,6]}]});
+  headers:['তারিখ','হিসাবে থাকার কথা','গোনা ক্যাশ','পার্থক্য','বিবরণ'],
+  widths:[15,20,17,15,42],kinds:['date','money','money','money','text'],
+  rows:rows.map(c=>[c.date,money(c.expectedCash),money(c.closingCash),money(c.difference),c.note||'']),
+  totalLabel:'সর্বমোট',totalCols:[1,2,3]}]});
  return sendXlsx(res,'cash-closing.xlsx',workbook);});
 app.get('/api/customers/:id/statement.xlsx',async(req,res)=>{
  const c=await findCustomerMerged(req.params.id);if(!c)return res.status(404).json({error:'গ্রাহক পাওয়া যায় নাই'});
@@ -1275,28 +1271,18 @@ app.get('/api/customers/:id/statement.xlsx',async(req,res)=>{
  const ledger=calc.mine.slice().sort(byDateAsc).map(e=>{
   if(isRevenue(e))balance=money(balance+entryDueOf(e));
   if(e.isCustomerPayment)balance=money(balance-paidOf(e));
-  return[e.date,entryTypeText(e),e.category||'',e.note||'',money(e.grossAmount??e.amount),paidOf(e),entryDueOf(e),Math.max(0,balance),e.paymentMethod||'নগদ',e.operator||'',e.txnId||''];});
+  return[e.date,[e.isCustomerPayment?'বাকি জমা':(e.category||entryTypeText(e)),e.note||''].filter(Boolean).join(' • '),
+   money(e.grossAmount??e.amount),paidOf(e),Math.max(0,balance),e.txnId||''];});
  const shop=await shopProfile();
- const subtitle=`গ্রাহক: ${view.name}${view.phone?' • '+view.phone:''}${view.address?' • '+view.address:''} • তৈরি: ${exportStamp()}`;
+ const subtitle=`গ্রাহক: ${view.name}${view.phone?' • '+view.phone:''} • তৈরি: ${exportStamp()}`;
  const workbook=buildWorkbook({shop,title:`${view.name} এর স্টেটমেন্ট`,sheets:[
-  {name:'স্টেটমেন্ট',title:'গ্রাহক স্টেটমেন্ট',subtitle,tabColor:'FF172554',orientation:'landscape',
+  {name:'স্টেটমেন্ট',title:'গ্রাহক স্টেটমেন্ট',subtitle,tabColor:'FF172554',orientation:'portrait',
    kpis:[['মোট কেনাকাটা',money(view.totalPurchases)],['মোট জমা',money(view.totalPaid),'green'],['বর্তমান বাকি',money(view.dueAmount),'amber']],
-   headers:['তারিখ','ধরন','সার্ভিস / খাত','বিবরণ','মোট','জমা','এই বাকি','বাকি ব্যালেন্স','মাধ্যম','কে তুলেছে','রসিদ নম্বর'],
-   widths:[13,15,24,32,15,15,15,16,11,14,20],
-   kinds:['date','center','text','text','money','money','money','money','center','text','latin'],
-   rows:ledger,totalLabel:'সর্বমোট',totalCols:[4,5,6],
-   note:'বাকি ব্যালেন্স প্রতিটা হিসাবের পরের অবস্থা • পুরা মোবাইল শুধু এই গ্রাহকের স্টেটমেন্টে'},
-  {name:'বাকি বিস্তারিত',title:'কোন বাকি কতটা বাকি আছে',subtitle,tabColor:'FFB45309',orientation:'landscape',
-   headers:['তারিখ','সার্ভিস / খাত','বিবরণ','মোট','জমা','বাকি ছিল','আদায় হয়েছে','এখন বাকি'],
-   widths:[13,26,34,15,15,15,16,15],kinds:['date','text','text','money','money','money','money','money'],
-   rows:calc.dueEntries.map(e=>[e.date,e.category||'',e.note||'',money(e.amount),money(e.paidAmount),money(e.dueAmount),money(e.allocated),money(e.remaining)]),
-   totalLabel:'সর্বমোট',totalCols:[3,4,5,6,7]},
-  {name:'জমা',title:'বাকি জমার তালিকা',subtitle,tabColor:'FF087F5B',orientation:'portrait',
-   headers:['তারিখ','জমা','মাধ্যম','বিবরণ','কে নিয়েছে','রসিদ নম্বর'],
-   widths:[14,17,13,36,16,20],kinds:['date','money','center','text','text','latin'],
-   rows:calc.pays.slice().sort(byDateAsc).map(e=>[e.date,paidOf(e),e.paymentMethod||'নগদ',e.note||'',e.operator||'',e.txnId||'']),
-   totalLabel:'সর্বমোট',totalCols:[1]}
- ]});
+   headers:['তারিখ','কাজ / বিবরণ','মোট','জমা','বাকি ব্যালেন্স','রসিদ'],
+   widths:[14,44,16,16,17,18],
+   kinds:['date','text','money','money','money','latin'],
+   rows:ledger,totalLabel:'সর্বমোট',totalCols:[2,3],
+   note:'বাকি ব্যালেন্স প্রতিটা হিসাবের পরের অবস্থা'}]});
  return sendXlsx(res,'customer-statement.xlsx',workbook);});
 app.get('/api/admin/audit.xlsx',requireAdmin,async(req,res)=>{
  const list=await auditList(req.query),shop=await shopProfile();

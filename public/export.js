@@ -118,20 +118,11 @@ window.printReport=function(){
       </tbody><tfoot><tr><td>সর্বমোট</td><td class="print-num">${bn(expCats.reduce((t,x)=>t+x[1],0))}</td></tr></tfoot></table></section>
     </div>
 
-    <section class="print-sec"><h3>সব হিসাব</h3>
-    <table class="print-table"><thead><tr><th>তারিখ</th><th>ধরন</th><th>সার্ভিস / খাত ও বিবরণ</th><th>গ্রাহক</th><th>মোট</th><th>জমা</th><th>অবস্থা</th></tr></thead><tbody>
-    ${(d.entries||[]).map(e=>`<tr><td class="print-center">${esc(e.date)}</td><td class="print-center">${entryTypeLabel(e)}</td>
-      <td><b>${esc(e.category||'')}</b>${e.note?`<div class="print-muted">${esc(e.note)}</div>`:''}</td>
-      <td>${esc(e.customerName||'—')}${e.customerPhone?`<div class="print-muted">${esc(maskPhone(e.customerPhone))}</div>`:''}</td>
-      <td class="print-num">${bn(e.grossAmount??e.amount)}</td><td class="print-num">${bn(e.paidAmount??e.amount)}</td>
-      <td class="print-center">${statusHtml(e)}</td></tr>`).join('')||'<tr><td colspan="7" class="print-center">কোনো হিসাব নাই</td></tr>'}
-    </tbody></table></section>
-
     <section class="print-sec"><h3>বর্তমান বাকি পাওনা</h3>
-    <table class="print-table"><thead><tr><th>গ্রাহক</th><th>মোবাইল</th><th>শেষ বাকি</th><th>বাকি</th></tr></thead><tbody>
-    ${(d.dueReport||[]).map(c=>`<tr><td><b>${esc(c.name)}</b></td><td class="print-center">${esc(maskPhone(c.phone))}</td>
-      <td class="print-center">${c.lastDueDate?reportDateLabel(c.lastDueDate):'—'}</td><td class="print-num print-red">${bn(c.dueAmount)}</td></tr>`).join('')||'<tr><td colspan="4" class="print-center">বাকি নাই 🎉</td></tr>'}
-    </tbody><tfoot><tr><td colspan="3">মোট বাকি পাওনা</td><td class="print-num">${bn((d.dueReport||[]).reduce((t,c)=>t+(c.dueAmount||0),0))}</td></tr></tfoot></table></section>
+    <table class="print-table"><thead><tr><th>গ্রাহক</th><th>শেষ বাকি</th><th>বাকি</th></tr></thead><tbody>
+    ${(d.dueReport||[]).map(c=>`<tr><td><b>${esc(c.name)}</b></td>
+      <td class="print-center">${c.lastDueDate?reportDateLabel(c.lastDueDate):'—'}</td><td class="print-num print-red">${bn(c.dueAmount)}</td></tr>`).join('')||'<tr><td colspan="3" class="print-center">বাকি নাই 🎉</td></tr>'}
+    </tbody><tfoot><tr><td colspan="2">মোট বাকি পাওনা</td><td class="print-num">${bn((d.dueReport||[]).reduce((t,c)=>t+(c.dueAmount||0),0))}</td></tr></tfoot></table></section>
     <div class="print-sign"><div>হিসাব প্রস্তুতকারী</div><div>মালিকের স্বাক্ষর</div></div>
     ${footHtml('হিসাব রিপোর্ট')}</div>`;
   return printDocument(html,`${shop().name} রিপোর্ট ${d.from} ${d.to}`);
@@ -142,97 +133,108 @@ window.printStatement=async function(id){
   const rows=d.rows||[];
   const html=`<div class="print-doc">${headerHtml('স্টেটমেন্ট')}
     <div class="print-titlebar"><div><h2>গ্রাহক স্টেটমেন্ট</h2>
-    <p><b>${esc(c.name)}</b>${c.phone?' • '+esc(c.phone):''}${c.address?' • '+esc(c.address):''}</p></div>
+    <p><b>${esc(c.name)}</b>${c.phone?' • '+esc(c.phone):''}${c.promiseDate?' • দেওয়ার তারিখ '+esc(c.promiseDate):''}</p></div>
     <div class="print-generated">তৈরি<br>${generated()}</div></div>
     <div class="print-kpis three">
       <div class="print-kpi"><span>মোট কেনাকাটা</span><b>${bn(c.totalPurchases)}</b></div>
       <div class="print-kpi green"><span>মোট জমা</span><b>${bn(c.totalPaid)}</b></div>
       <div class="print-kpi amber"><span>বর্তমান বাকি</span><b>${bn(c.dueAmount)}</b></div>
     </div>
-    <section class="print-sec"><h3>সব লেনদেন</h3>
-    <table class="print-table"><thead><tr><th>তারিখ</th><th>ধরন</th><th>সার্ভিস / খাত ও বিবরণ</th><th>মোট</th><th>জমা</th><th>এই বাকি</th><th>বাকি ব্যালেন্স</th></tr></thead><tbody>
-    ${rows.map(e=>`<tr><td class="print-center">${esc(e.date)}</td><td class="print-center">${entryTypeLabel(e)}</td>
-      <td><b>${esc(e.category||'')}</b>${e.note?`<div class="print-muted">${esc(e.note)}</div>`:''}
-      <div class="print-muted">${esc(e.paymentMethod||'নগদ')}${e.operator?' • '+esc(e.operator):''}${e.txnId?' • '+esc(e.txnId):''}</div></td>
+    <section class="print-sec"><h3>লেনদেন</h3>
+    <table class="print-table"><thead><tr><th>তারিখ</th><th>কাজ / বিবরণ</th><th>মোট</th><th>জমা</th><th>বাকি ব্যালেন্স</th></tr></thead><tbody>
+    ${rows.map(e=>`<tr><td class="print-center">${esc(e.date)}</td>
+      <td><b>${esc(e.isCustomerPayment?'বাকি জমা':(e.category||entryTypeLabel(e)))}</b>${e.note?`<div class="print-muted">${esc(e.note)}</div>`:''}</td>
       <td class="print-num">${bn(e.grossAmount??e.amount)}</td><td class="print-num print-green">${bn(e.paidAmount??e.amount)}</td>
-      <td class="print-num ${e.dueOfEntry?'print-amber':''}">${bn(e.dueOfEntry||0)}</td>
-      <td class="print-num"><b>${bn(e.balanceAfter||0)}</b></td></tr>`).join('')||'<tr><td colspan="7" class="print-center">কোনো লেনদেন নাই</td></tr>'}
-    </tbody><tfoot><tr><td colspan="3">সর্বমোট</td>
+      <td class="print-num"><b>${bn(e.balanceAfter||0)}</b></td></tr>`).join('')||'<tr><td colspan="5" class="print-center">কোনো লেনদেন নাই</td></tr>'}
+    </tbody><tfoot><tr><td colspan="2">সর্বমোট</td>
       <td class="print-num">${bn(rows.reduce((t,e)=>t+Number((e.grossAmount??e.amount)||0),0))}</td>
       <td class="print-num">${bn(rows.reduce((t,e)=>t+Number((e.paidAmount??e.amount)||0),0))}</td>
-      <td class="print-num">${bn(rows.reduce((t,e)=>t+Number(e.dueOfEntry||0),0))}</td>
       <td class="print-num">${bn(c.dueAmount)}</td></tr></tfoot></table></section>
-
-    <div class="print-two">
-      <section class="print-sec"><h3>কোন বাকি কতটা বাকি আছে</h3>
-      <table class="print-table"><thead><tr><th>তারিখ</th><th>সার্ভিস</th><th>এখন বাকি</th></tr></thead><tbody>
-      ${(d.dueEntries||[]).filter(e=>e.remaining>0).map(e=>`<tr><td class="print-center">${esc(e.date)}</td>
-        <td><b>${esc(e.category||'')}</b>${e.note?`<div class="print-muted">${esc(e.note)}</div>`:''}</td>
-        <td class="print-num print-red">${bn(e.remaining)}</td></tr>`).join('')||'<tr><td colspan="3" class="print-center">বাকি নাই 🎉</td></tr>'}
-      </tbody><tfoot><tr><td colspan="2">বর্তমান বাকি</td><td class="print-num">${bn(c.dueAmount)}</td></tr></tfoot></table></section>
-      <section class="print-sec"><h3>বাকি জমা</h3>
-      <table class="print-table"><thead><tr><th>তারিখ</th><th>মাধ্যম</th><th>জমা</th></tr></thead><tbody>
-      ${(d.payments||[]).map(p=>`<tr><td class="print-center">${esc(p.date)}</td><td class="print-center">${esc(p.paymentMethod||'নগদ')}</td>
-        <td class="print-num print-green">${bn(p.amount)}</td></tr>`).join('')||'<tr><td colspan="3" class="print-center">জমা নাই</td></tr>'}
-      </tbody><tfoot><tr><td colspan="2">মোট বাকি জমা</td><td class="print-num">${bn((d.payments||[]).reduce((t,p)=>t+Number(p.amount||0),0))}</td></tr></tfoot></table></section>
-    </div>
-    <div class="print-note">বর্তমান বাকি <b>${bn(c.dueAmount)}</b>। কোনো হিসাব ভুল মনে হলে রসিদ নম্বরসহ দোকানে জানাবেন।</div>
-    <div class="print-sign"><div>গ্রাহকের স্বাক্ষর</div><div>দোকানের পক্ষে</div></div>
+    <div class="print-note">বর্তমান বাকি <b>${bn(c.dueAmount)}</b>। হিসাব ভুল মনে হলে দোকানে জানাবেন। ধন্যবাদ ❤️</div>
     ${footHtml('গ্রাহক স্টেটমেন্ট')}</div>`;
   return printDocument(html,`${c.name} স্টেটমেন্ট`);
 };
 
-
-/* v91: statement as a shareable image (PNG) with ready Bangla message.
-   Uses the phone share sheet when available; otherwise downloads the PNG
-   and copies the message so it can be pasted anywhere. Full PDF stays
-   available through printStatement. */
+/* v93: compact statement image. Only what the customer needs to understand
+   the khata at a glance: who, total bought, total paid, current due, and
+   the latest few transactions. Full history stays in print/PDF + Excel. */
 window.shareStatementImage=async function(id){
-  const d=await api(`/api/customers/${id}/ledger`),c=d.customer,rows=(d.rows||[]).slice(-30);
+  const d=await api(`/api/customers/${id}/ledger`),c=d.customer,allRows=d.rows||[],rows=allRows.slice(-6);
   const s=shop(),money=v=>'৳'+Number(v||0).toLocaleString('bn-BD',{maximumFractionDigits:2});
+  const bnDate=v=>{if(!v)return '';const dt=new Date(v+'T00:00:00');
+    return isNaN(dt)?String(v):dt.toLocaleDateString('bn-BD',{day:'numeric',month:'short',year:'numeric'});};
   try{
     if(!window.__nikoshLoaded){await loadVendor('/nikosh-font.js?v=1');
       const face=new FontFace('Nikosh',`url(${window.__nikoshFont}) format('woff2')`,{weight:'400 700'});
       document.fonts.add(await face.load());window.__nikoshLoaded=true;}
     await document.fonts.load('700 40px Nikosh');await document.fonts.ready;
   }catch(e){}
-  const W=1080,rowH=64,headH=430,H=headH+Math.max(1,rows.length)*rowH+150;
+  const W=960,pad=34,rowH=54;
+  const listH=58+Math.max(1,rows.length)*rowH;
+  const H=196+150+92+listH+64;
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;
   const x=cv.getContext('2d'),F=(w,sz)=>`${w} ${sz}px Nikosh,"Hind Siliguri",sans-serif`;
   const rr=(a,b,w,h,r)=>{x.beginPath();x.roundRect(a,b,w,h,r)};
-  x.fillStyle='#f2f3f9';x.fillRect(0,0,W,H);
-  const g=x.createLinearGradient(0,0,W,300);g.addColorStop(0,'#4a3bd6');g.addColorStop(.6,'#6d4aff');g.addColorStop(1,'#0b7a6e');
-  x.fillStyle=g;rr(36,36,W-72,270,36);x.fill();
-  x.fillStyle='#fff';x.textAlign='center';
-  x.font=F(700,54);x.fillText(s.name,W/2,122);
-  x.font=F(400,30);x.globalAlpha=.9;
-  x.fillText([s.address,s.phone].filter(Boolean).join('  •  ')||'কম্পিউটার • প্রিন্ট • অনলাইন সার্ভিস',W/2,168);
-  x.globalAlpha=1;x.font=F(700,40);x.fillText('গ্রাহক স্টেটমেন্ট',W/2,232);
-  x.font=F(400,30);x.fillText(c.name+(c.phone?'  •  '+c.phone:''),W/2,278);
-  const kpis=[['মোট কেনাকাটা',c.totalPurchases,'#eef2ff','#3730a3'],['মোট জমা',c.totalPaid,'#dcfce7','#15803d'],['বর্তমান বাকি',c.dueAmount,'#fef3c7','#b45309']];
-  kpis.forEach((k,i)=>{const bx=36+i*((W-72-24)/3+12),bw=(W-72-24)/3;
-    x.fillStyle=k[2];rr(bx,330,bw,104,24);x.fill();x.fillStyle='#55506e';x.font=F(400,27);
-    x.fillText(k[0],bx+bw/2,372);x.fillStyle=k[3];x.font=F(700,42);x.fillText(money(k[1]),bx+bw/2,420);});
-  let y=headH+16;
-  x.fillStyle='#fff';rr(36,y-46,W-72,Math.max(1,rows.length)*rowH+62,24);x.fill();
-  x.font=F(700,27);x.fillStyle='#55506e';
-  x.textAlign='left';x.fillText('তারিখ',64,y);x.fillText('কাজ',250,y);
-  x.textAlign='right';x.fillText('মোট',720,y);x.fillText('জমা',860,y);x.fillText('বাকি',1016,y);
-  y+=18;
-  if(!rows.length){x.textAlign='center';x.fillStyle='#888';x.font=F(400,30);x.fillText('কোনো লেনদেন নাই',W/2,y+44);}
-  rows.forEach((e,i)=>{y+=rowH;
-    if(i%2){x.fillStyle='#f7f7fc';x.fillRect(48,y-42,W-96,rowH);}
-    x.fillStyle='#17142e';x.font=F(400,28);x.textAlign='left';
-    x.fillText(String(e.date||'').slice(5),64,y);
-    let cat=String(e.category||'');if(x.measureText(cat).width>330)cat=cat.slice(0,18)+'…';
-    x.fillText(cat,250,y);x.textAlign='right';
-    x.fillText(money(e.grossAmount??e.amount),720,y);
-    x.fillStyle='#15803d';x.fillText(money(e.paidAmount??e.amount),860,y);
-    x.fillStyle='#b45309';x.font=F(700,28);x.fillText(money(e.balanceAfter||0),1016,y);});
-  x.textAlign='center';x.fillStyle='#55506e';x.font=F(400,28);
-  const extra=(d.rows||[]).length-rows.length;
-  x.fillText((extra>0?`আরো ${extra.toLocaleString('bn-BD')}টা আগের লেনদেন PDF স্টেটমেন্টে আছে  •  `:'')+'ধন্যবাদ! আবার আসবেন ❤️',W/2,H-72);
-  x.font=F(400,24);x.fillText('তৈরি: '+generated(),W/2,H-34);
+  const clip=(t,max)=>{t=String(t||'');if(x.measureText(t).width<=max)return t;
+    while(t.length>1&&x.measureText(t+'…').width>max)t=t.slice(0,-1);return t+'…';};
+  x.fillStyle='#eef0f7';x.fillRect(0,0,W,H);
+  /* compact gradient header: shop + customer in two lines */
+  const g=x.createLinearGradient(0,0,W,196);g.addColorStop(0,'#4a3bd6');g.addColorStop(.65,'#6d4aff');g.addColorStop(1,'#0b7a6e');
+  x.fillStyle=g;rr(pad,pad,W-pad*2,162,30);x.fill();
+  x.fillStyle='#fff';x.textAlign='left';
+  x.font=F(700,42);x.fillText(clip(s.name,560),pad+30,pad+58);
+  x.font=F(400,25);x.globalAlpha=.88;
+  x.fillText(clip([s.address,s.phone].filter(Boolean).join('  •  ')||'কম্পিউটার • প্রিন্ট • অনলাইন সার্ভিস',560),pad+30,pad+96);
+  x.globalAlpha=1;x.textAlign='right';
+  x.font=F(700,31);x.fillText('স্টেটমেন্ট',W-pad-30,pad+58);
+  x.font=F(400,24);x.globalAlpha=.88;x.fillText(bnDate(new Date().toISOString().slice(0,10)),W-pad-30,pad+96);x.globalAlpha=1;
+  x.textAlign='left';x.font=F(700,31);
+  x.fillText(clip(c.name,600),pad+30,pad+140);
+  if(c.phone){x.font=F(400,25);x.globalAlpha=.9;x.textAlign='right';
+    x.fillText(c.phone,W-pad-30,pad+140);x.globalAlpha=1;}
+  /* hero: current due, the one number that matters most */
+  const due=Number(c.dueAmount||0),hy=pad+162+18;
+  x.fillStyle=due>0?'#fff7e0':'#e7f7ee';rr(pad,hy,W-pad*2,132,26);x.fill();
+  x.textAlign='left';x.fillStyle='#6b6486';x.font=F(700,27);
+  x.fillText(due>0?'বর্তমান বাকি':'বর্তমান বাকি নেই 🎉',pad+30,hy+52);
+  x.fillStyle=due>0?'#b45309':'#15803d';x.font=F(700,58);
+  x.fillText(money(due),pad+30,hy+112);
+  if(due>0&&c.promiseDate){x.textAlign='right';x.fillStyle='#6b6486';x.font=F(400,25);
+    x.fillText('দেওয়ার তারিখ',W-pad-30,hy+52);
+    x.fillStyle='#17142e';x.font=F(700,30);x.fillText(bnDate(c.promiseDate),W-pad-30,hy+94);}
+  /* two small totals that explain the due */
+  const ky=hy+132+16,kw=(W-pad*2-16)/2;
+  [['মোট কেনাকাটা',c.totalPurchases,'#eef2ff','#3730a3'],['মোট জমা',c.totalPaid,'#dcfce7','#15803d']]
+  .forEach((k,i)=>{const bx=pad+i*(kw+16);
+    x.fillStyle=k[2];rr(bx,ky,kw,76,22);x.fill();
+    x.textAlign='left';x.fillStyle='#55506e';x.font=F(400,24);x.fillText(k[0],bx+24,ky+48);
+    x.textAlign='right';x.fillStyle=k[3];x.font=F(700,34);x.fillText(money(k[1]),bx+kw-24,ky+50);});
+  /* latest transactions only */
+  const ly=ky+76+18;
+  x.fillStyle='#fff';rr(pad,ly,W-pad*2,listH,24);x.fill();
+  x.textAlign='left';x.fillStyle='#17142e';x.font=F(700,27);
+  x.fillText(rows.length?'শেষ লেনদেন':'লেনদেন',pad+26,ly+40);
+  if(allRows.length>rows.length){x.textAlign='right';x.fillStyle='#8a84a3';x.font=F(400,23);
+    x.fillText(`আগের ${(allRows.length-rows.length).toLocaleString('bn-BD')}টা উপরের মোটে আছে`,W-pad-26,ly+40);}
+  let y=ly+58;
+  if(!rows.length){x.textAlign='center';x.fillStyle='#8a84a3';x.font=F(400,27);
+    x.fillText('কোনো লেনদেন নাই',W/2,y+36);}
+  rows.forEach((e,i)=>{
+    if(i){x.strokeStyle='#eef0f7';x.lineWidth=2;x.beginPath();
+      x.moveTo(pad+24,y+4);x.lineTo(W-pad-24,y+4);x.stroke();}
+    const cy=y+38,isPay=!!e.isCustomerPayment;
+    x.textAlign='left';x.fillStyle='#8a84a3';x.font=F(400,24);
+    x.fillText(bnDate(e.date).replace(/,? [০-৯]{4}$/,''),pad+26,cy);
+    x.fillStyle='#17142e';x.font=F(700,27);
+    x.fillText(clip(isPay?'বাকি জমা':(e.category||'কাজ'),300),pad+190,cy);
+    x.textAlign='right';x.font=F(400,26);
+    x.fillStyle=isPay?'#15803d':'#55506e';
+    x.fillText(isPay?('−'+money(e.paidAmount??e.amount)):money(e.grossAmount??e.amount),W-pad-190,cy);
+    x.fillStyle='#b45309';x.font=F(700,27);
+    x.fillText('বাকি '+money(e.balanceAfter||0),W-pad-26,cy);
+    y+=rowH;});
+  x.textAlign='center';x.fillStyle='#6b6486';x.font=F(400,25);
+  x.fillText('ধন্যবাদ! আবার আসবেন ❤️',W/2,H-24);
   const text=(typeof khataMsg==='function')?khataMsg(c,c.dueAmount)
     :`আসসালামু আলাইকুম ${c.name} 🌸 ${s.name} এর খাতায় আপনার মোট বাকি ${money(c.dueAmount)}। ধন্যবাদ ❤️`;
   const blob=await new Promise(ok=>cv.toBlob(ok,'image/png'));
@@ -274,19 +276,15 @@ window.printReceiptDocument=function(r,qrHtml){
 
 window.printClosingReport=function(rows){
   const html=`<div class="print-doc">${headerHtml('ক্যাশ ক্লোজিং')}
-    <div class="print-titlebar"><div><h2>ক্যাশ ক্লোজিং রিপোর্ট</h2><p>${num(rows.length)}টা ক্লোজিং</p></div>
+    <div class="print-titlebar"><div><h2>ক্যাশ ক্লোজিং</h2><p>${num(rows.length)}টা ক্লোজিং</p></div>
     <div class="print-generated">তৈরি<br>${generated()}</div></div>
     <section class="print-sec"><table class="print-table"><thead><tr>
-    <th>তারিখ</th><th>শুরুর ক্যাশ</th><th>নগদ জমা</th><th>নগদ খরচ</th><th>হিসাবে থাকার কথা</th><th>গোনা ক্যাশ</th><th>পার্থক্য</th><th>বিবরণ</th></tr></thead><tbody>
-    ${rows.map(c=>`<tr><td class="print-center">${esc(c.date)}</td><td class="print-num">${bn(c.openingCash)}</td>
-      <td class="print-num print-green">${bn(c.incomeCash)}</td><td class="print-num print-red">${bn(c.expenseCash)}</td>
-      <td class="print-num">${bn(c.expectedCash)}</td><td class="print-num"><b>${bn(c.closingCash)}</b></td>
+    <th>তারিখ</th><th>হিসাবে থাকার কথা</th><th>গোনা ক্যাশ</th><th>পার্থক্য</th><th>বিবরণ</th></tr></thead><tbody>
+    ${rows.map(c=>`<tr><td class="print-center">${esc(c.date)}</td><td class="print-num">${bn(c.expectedCash)}</td>
+      <td class="print-num"><b>${bn(c.closingCash)}</b></td>
       <td class="print-num ${c.difference?'print-red':'print-green'}">${bn(c.difference)}</td><td>${esc(c.note||'')}</td></tr>`).join('')}
-    </tbody><tfoot><tr><td>সর্বমোট</td>
-      ${['openingCash','incomeCash','expenseCash','expectedCash','closingCash','difference'].map(k=>`<td class="print-num">${bn(rows.reduce((t,c)=>t+Number(c[k]||0),0))}</td>`).join('')}
-      <td></td></tr></tfoot></table></section>
-    <div class="print-sign"><div>ক্যাশ গুনেছে</div><div>মালিকের স্বাক্ষর</div></div>
-    ${footHtml('ক্যাশ ক্লোজিং রিপোর্ট')}</div>`;
-  return printDocument(html,'ক্যাশ ক্লোজিং রিপোর্ট');
+    </tbody></table></section>
+    ${footHtml('ক্যাশ ক্লোজিং')}</div>`;
+  return printDocument(html,'ক্যাশ ক্লোজিং');
 };
 })();
