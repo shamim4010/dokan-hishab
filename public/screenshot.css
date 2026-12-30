@@ -1023,19 +1023,19 @@ h1,h2,h3,.brand,#brandName,.topbar h1,.custhead-name h2,
  object-fit:cover;object-position:center;border-radius:50%}
 .cust-avatar i{z-index:2}
 @media(max-width:420px){.duecard.compact .cust-avatar{min-width:44px;max-width:44px;min-height:44px;max-height:44px}}
-.custmenu{width:min(236px,78vw);min-width:0;padding:6px;border-radius:18px;top:56px}
-.custmenu h4{margin:4px 8px 5px;font-size:12px;letter-spacing:.3px}
-.custmenu button.menu-item,.custmenu button.connect-menu-btn{min-height:40px;padding:6px 9px;margin:3px 0;
- border-radius:12px;font-size:14px;font-weight:700;gap:8px;justify-content:flex-start;
+.custmenu{width:min(258px,82vw);min-width:0;padding:7px;border-radius:19px;top:56px}
+.custmenu h4{margin:5px 9px 6px;font-size:12.5px;letter-spacing:.3px}
+.custmenu button.menu-item,.custmenu button.connect-menu-btn{min-height:48px;padding:8px 11px;margin:4px 0;
+ border-radius:13px;font-size:15px;font-weight:700;gap:8px;justify-content:flex-start;
  border:1px solid transparent;transition:transform .12s}
 .custmenu button.menu-item:active,.custmenu button.connect-menu-btn:active{transform:scale(.98)}
-.custmenu .mi-ic{width:27px;height:27px;flex:0 0 27px;display:grid;place-items:center;
- border-radius:9px;color:#fff;font-size:14px;font-weight:900}
+.custmenu .mi-ic{width:31px;height:31px;flex:0 0 31px;display:grid;place-items:center;
+ border-radius:10px;color:#fff;font-size:15px;font-weight:900}
 .custmenu .mi-tx{flex:1;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .custmenu .mi-profile{background:rgba(90,75,255,.12)}.custmenu .mi-profile .mi-ic{background:linear-gradient(135deg,#5a4bff,#8b5cf6)}
 .custmenu .connect-menu-btn{background:linear-gradient(100deg,rgba(37,211,102,.16),rgba(160,51,255,.16));font-size:13.5px}
-.custmenu .connect-menu-ic{width:27px;height:27px;flex:0 0 27px}
-.custmenu .connect-menu-ic .brand-ic{width:25px;height:25px}
+.custmenu .connect-menu-ic{width:31px;height:31px;flex:0 0 31px}
+.custmenu .connect-menu-ic .brand-ic{width:29px;height:29px}
 .custmenu .mi-print{background:rgba(11,122,110,.13)}.custmenu .mi-print .mi-ic{background:linear-gradient(135deg,#0b7a6e,#2fd8c8)}
 .custmenu .mi-excel{background:rgba(22,163,74,.13)}.custmenu .mi-excel .mi-ic{background:linear-gradient(135deg,#16a34a,#84cc16)}
 .custmenu .mi-danger{background:rgba(220,38,38,.11)}.custmenu .mi-danger .mi-ic{background:linear-gradient(135deg,#dc2626,#f97316)}
@@ -1048,4 +1048,5 @@ body.dark .custmenu .mi-danger{background:rgba(220,38,38,.22)}
 .ce-photo-row{display:flex;align-items:center;gap:14px}
 .ce-photo-row .btn{min-height:44px;padding:9px 18px;font-size:15px}
 .custhead-name .cust-avatar{cursor:default}
-.custmenu .connect-menu-btn{white-space:nowrap;font-size:12.5px;letter-spacing:-.2px}
+.custmenu .connect-menu-btn{white-space:nowrap;font-size:13.5px;letter-spacing:-.2px}
+/* v117: three-dot menu buttons slightly bigger */
