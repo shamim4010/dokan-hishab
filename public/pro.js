@@ -1,4 +1,5 @@
-/* v91: ready message send buttons (SMS / WhatsApp / Messenger) */
+/* v96: khata WhatsApp/Messenger send statement image + message together;
+   SMS and receipt rows stay ready-text. Connect is edited separately. */
 (function(){
 const money=v=>'৳'+Number(v||0).toLocaleString('bn-BD',{maximumFractionDigits:2});
 const shopName=()=>document.getElementById('brandName')?.textContent||'দোকান হিসাব';
@@ -17,11 +18,14 @@ window.khataMsg=(c,due)=>{const lines=[`আসসালামু আলাইক
  return lines.join('\n')};
 window.msgSendRow=(phone,text,label,opts={})=>`<div class="msg-send"><div class="msg-send-label">${label||'✉ মেসেজ পাঠাও'}</div><div class="msg-send-row">
  <button type="button" class="msg-btn sms" data-msg="sms" data-phone="${esc(phone||'')}" data-text="${encodeURIComponent(text)}"><span class="msg-ic">✉</span>SMS</button>
- <button type="button" class="msg-btn wa" data-msg="wa" data-phone="${esc(opts.whatsapp||phone||'')}" data-text="${encodeURIComponent(text)}"><span class="msg-ic">☎</span>WhatsApp${opts.whatsapp?' ✓':''}</button>
- <button type="button" class="msg-btn msgr" data-msg="msgr" data-msgr="${esc(opts.messenger||'')}" data-text="${encodeURIComponent(text)}"><span class="msg-ic">💬</span>Messenger${opts.messenger?' ✓':''}</button>
- </div></div>`;
+ <button type="button" class="msg-btn wa" data-msg="wa" ${opts.statementId?`data-stmt="wa" data-cust="${esc(opts.statementId)}"`:''} data-phone="${esc(opts.whatsapp||phone||'')}" data-text="${encodeURIComponent(text)}"><span class="msg-ic">☎</span>WhatsApp${opts.whatsapp?' ✓':''}</button>
+ <button type="button" class="msg-btn msgr" data-msg="msgr" ${opts.statementId?`data-stmt="msgr" data-cust="${esc(opts.statementId)}"`:''} data-msgr="${esc(opts.messenger||'')}" data-text="${encodeURIComponent(text)}"><span class="msg-ic">💬</span>Messenger${opts.messenger?' ✓':''}</button>
+ </div>${opts.statementId?'<div class="msg-send-hint">WhatsApp / Messenger এ স্টেটমেন্ট ছবি + সুন্দর মেসেজ একসাথে যাবে, ওই ব্যক্তির চ্যাট বেছে পাঠাও 🖼</div>':''}</div>`;
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-msg]');if(!b)return;
+ if(b.dataset.stmt&&typeof shareStatementImage==='function'){
+   b.disabled=true;try{await shareStatementImage(b.dataset.cust,b.dataset.stmt)}
+   catch(err){toast('স্টেটমেন্ট তৈরি করা গেল না')}b.disabled=false;return}
  const text=decodeURIComponent(b.dataset.text||''),phone=intlPhone(b.dataset.phone);
  if(b.dataset.msg==='sms'){location.href=(phone?'sms:+'+phone:'sms:')+'?&body='+encodeURIComponent(text);return}
  if(b.dataset.msg==='wa'){window.open(phone?`https://wa.me/${phone}?text=${encodeURIComponent(text)}`:`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`,'_blank');return}
@@ -436,8 +440,8 @@ function mount(){
   ${limit?`<div>লিমিট ${money(limit)} · ${due>limit?'পার হয়েছে '+money(due-limit):'আরো দেওয়া যাবে '+money(limit-due)}</div><div class="mt-2 h-2 overflow-hidden rounded-full" style="background:#ffffff33"><div class="h-2" style="width:${pct}%;background:#ffb547"></div></div>`:''}
   ${c.promiseDate?`<div class="mt-2">দেওয়ার কথা: ${esc(c.promiseDate)}</div>`:''}</div>
   <div class="pro-quick">${[['pay','↓','জমা নিন'],['add','↑','বাকি দিন'],['remind','✉','তাগাদা'],['print','⎙','স্টেটমেন্ট']].map(([k,i,l])=>`<button type="button" data-k="${k}"><b aria-hidden="true">${i}</b>${l}</button>`).join('')}</div>
-  ${due>0?msgSendRow(c.phone,khataMsg(c,due),'✉ বাকির গ্রাহককে মেসেজ পাঠাও',{whatsapp:c.whatsapp,messenger:c.messenger})
-   +`<div class="connect-row"><span>WhatsApp ${c.whatsapp?'Connect করা ✓':(c.phone?'মোবাইল নম্বরেই যাবে':'Connect করা নাই')}</span><span>Messenger ${c.messenger?'Connect করা ✓':'Connect করা নাই'}</span><button type="button" class="btn small gray" data-k="connect">Connect / বদলাও</button></div>`:''}
+  ${due>0?msgSendRow(c.phone,khataMsg(c,due),'✉ বাকির গ্রাহককে স্টেটমেন্ট পাঠাও',{whatsapp:c.whatsapp,messenger:c.messenger,statementId:c.id})
+   +`<div class="connect-row"><span>WhatsApp ${c.whatsapp?'Connect ✓ '+maskPhone(c.whatsapp):(c.phone?'মোবাইল নম্বরেই যাবে':'Connect করা নাই')}</span><span>Messenger ${c.messenger?'Connect ✓ @'+esc(c.messenger):'Connect করা নাই'}</span><button type="button" class="btn small gray" data-k="connect">Connect / বদলাও</button></div>`:''}
   <button type="button" class="btn w-full stmt-share-btn" data-k="stmtimg">🖼 স্টেটমেন্ট ছবি পাঠাও</button>
   <button type="button" class="btn gray w-full" data-k="edit">লিমিট, তারিখ ও নোট</button>
   ${c.khataNote?`<p class="rounded-2xl bg-soft p-3">${esc(c.khataNote)}</p>`:''}
@@ -450,7 +454,7 @@ function mount(){
     if(k==='print')printStatement(c.id);
     if(k==='stmtimg')shareStatementImage(c.id);
     if(k==='edit')edit(c);
-    if(k==='connect'&&typeof editCustProfile==='function')editCustProfile();
+    if(k==='connect'&&typeof editCustConnect==='function')editCustConnect();else if(k==='connect'&&typeof editCustProfile==='function')editCustProfile();
     if(k==='remind'){const text=`আসসালামু আলাইকুম ${c.name}, আপনার বাকি ${money(due)}।${c.promiseDate?' দেওয়ার তারিখ '+c.promiseDate+'।':''} ধন্যবাদ।`;
       navigator.clipboard.writeText(text).then(()=>toast('তাগাদা মেসেজ কপি হয়েছে'),()=>toast('কপি করা গেল না'))}
   };

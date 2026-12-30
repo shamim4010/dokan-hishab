@@ -159,7 +159,22 @@ window.printStatement=async function(id){
 /* v93: compact statement image. Only what the customer needs to understand
    the khata at a glance: who, total bought, total paid, current due, and
    the latest few transactions. Full history stays in print/PDF + Excel. */
-window.shareStatementImage=async function(id){
+/* v96: statement image carries the shop logo + name from settings, and the
+   khata WhatsApp/Messenger buttons send image + beautiful message together
+   (share sheet -> that person's chat). wa.me/m.me cannot attach an image,
+   so without share support we download the image, copy the message and
+   open that person's chat directly. */
+const statementMsg=(c,s,money)=>{
+  const due=Number(c.dueAmount||0),lines=[`আসসালামু আলাইকুম ${c.name} 🌸`,
+   `🧾 ${s.name} থেকে আপনার বাকির স্টেটমেন্ট পাঠালাম।`];
+  if(due>0){lines.push(`💰 বর্তমান বাকি: ${money(due)}`);
+    if(c.promiseDate)lines.push(`📅 দেওয়ার তারিখ: ${c.promiseDate}`);}
+  else lines.push('✅ আপনার কোনো বাকি নেই।');
+  lines.push(`🛒 মোট কেনাকাটা: ${money(c.totalPurchases)} | জমা: ${money(c.totalPaid)}`);
+  lines.push('ছবিতে শেষ লেনদেনগুলো দেওয়া আছে। হিসাব ভুল মনে হলে জানাবেন।');
+  lines.push(`ধন্যবাদ, আবার আসবেন ❤️ — ${s.name}${s.phone?' • '+s.phone:''}`);
+  return lines.join('\n');};
+window.shareStatementImage=async function(id,target){
   const d=await api(`/api/customers/${id}/ledger`),c=d.customer,allRows=d.rows||[],rows=allRows.slice(-6);
   const s=shop(),money=v=>'৳'+Number(v||0).toLocaleString('bn-BD',{maximumFractionDigits:2});
   const bnDate=v=>{if(!v)return '';const dt=new Date(v+'T00:00:00');
@@ -182,10 +197,24 @@ window.shareStatementImage=async function(id){
   /* compact gradient header: shop + customer in two lines */
   const g=x.createLinearGradient(0,0,W,196);g.addColorStop(0,'#4a3bd6');g.addColorStop(.65,'#6d4aff');g.addColorStop(1,'#0b7a6e');
   x.fillStyle=g;rr(pad,pad,W-pad*2,162,30);x.fill();
+  /* shop logo from settings, left of the shop name */
+  let logoImg=null;
+  if(s.logo){try{logoImg=await new Promise((ok,no)=>{const im=new Image();
+    im.onload=()=>ok(im);im.onerror=no;im.src=s.logo;});}catch(e){logoImg=null;}}
+  const lx=pad+26,lyy=pad+22,ls=76;
+  x.save();rr(lx,lyy,ls,ls,20);x.clip();
+  if(logoImg){const sc=Math.max(ls/logoImg.width,ls/logoImg.height);
+    x.drawImage(logoImg,lx+(ls-logoImg.width*sc)/2,lyy+(ls-logoImg.height*sc)/2,
+      logoImg.width*sc,logoImg.height*sc);}
+  else{x.fillStyle='#ffffff2e';x.fillRect(lx,lyy,ls,ls);
+    x.fillStyle='#fff';x.textAlign='center';x.font=F(700,40);
+    x.fillText((s.name||'দ').trim().charAt(0),lx+ls/2,lyy+54);}
+  x.restore();
+  const tx=lx+ls+22;
   x.fillStyle='#fff';x.textAlign='left';
-  x.font=F(700,42);x.fillText(clip(s.name,560),pad+30,pad+58);
+  x.font=F(700,42);x.fillText(clip(s.name,W-pad*2-(tx-pad)-250),tx,pad+58);
   x.font=F(400,25);x.globalAlpha=.88;
-  x.fillText(clip([s.address,s.phone].filter(Boolean).join('  •  ')||'কম্পিউটার • প্রিন্ট • অনলাইন সার্ভিস',560),pad+30,pad+96);
+  x.fillText(clip([s.address,s.phone,s.ownerName?'মালিক: '+s.ownerName:''].filter(Boolean).join('  •  ')||'কম্পিউটার • প্রিন্ট • অনলাইন সার্ভিস',W-pad*2-(tx-pad)-250),tx,pad+96);
   x.globalAlpha=1;x.textAlign='right';
   x.font=F(700,31);x.fillText('স্টেটমেন্ট',W-pad-30,pad+58);
   x.font=F(400,24);x.globalAlpha=.88;x.fillText(bnDate(new Date().toISOString().slice(0,10)),W-pad-30,pad+96);x.globalAlpha=1;
@@ -236,16 +265,28 @@ window.shareStatementImage=async function(id){
     y+=rowH;});
   x.textAlign='center';x.fillStyle='#6b6486';x.font=F(400,25);
   x.fillText('ধন্যবাদ! আবার আসবেন ❤️',W/2,H-24);
-  const text=(typeof khataMsg==='function')?khataMsg(c,c.dueAmount)
-    :`আসসালামু আলাইকুম ${c.name} 🌸 ${s.name} এর খাতায় আপনার মোট বাকি ${money(c.dueAmount)}। ধন্যবাদ ❤️`;
+  const text=statementMsg(c,s,money);
   const blob=await new Promise(ok=>cv.toBlob(ok,'image/png'));
   const file=new File([blob],`statement-${c.name}.png`,{type:'image/png'});
   if(navigator.canShare&&navigator.canShare({files:[file]})){
-    try{await navigator.share({files:[file],text,title:s.name+' স্টেটমেন্ট'});return;}catch(e){if(e.name==='AbortError')return;}
+    try{await navigator.share({files:[file],text,title:s.name+' স্টেটমেন্ট'});
+      toast(target==='wa'?'WhatsApp এ ওই ব্যক্তির চ্যাট বেছে পাঠাও 💬'
+        :target==='msgr'?'Messenger এ ওই ব্যক্তির চ্যাট বেছে পাঠাও 💬'
+        :'স্টেটমেন্ট ছবি + মেসেজ পাঠানো হয়েছে 🖼');return;}
+    catch(e){if(e.name==='AbortError')return;}
   }
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),4000);
   try{await navigator.clipboard.writeText(text);}catch(e){}
+  const intl=p=>{const d=String(p||'').replace(/[^\d]/g,'');
+    return d.startsWith('880')?d:(d.startsWith('01')&&d.length===11?'88'+d:'');};
+  if(target==='wa'){const ph=intl(c.whatsapp||c.phone);
+    window.open(ph?`https://wa.me/${ph}?text=${encodeURIComponent(text)}`
+      :`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`,'_blank');
+    toast('চ্যাট খুলেছে, নামানো স্টেটমেন্ট ছবিটা attach করে পাঠাও 🖼');return;}
+  if(target==='msgr'){const u=String(c.messenger||'').replace(/[^A-Za-z0-9._-]/g,'');
+    window.open(u?'https://m.me/'+encodeURIComponent(u):'https://m.me/','_blank');
+    toast('চ্যাট খুলেছে, মেসেজ paste করে ছবিটা attach করে পাঠাও 🖼');return;}
   toast('স্টেটমেন্ট ছবি নামানো হয়েছে, মেসেজ কপি হয়েছে 🖼');
 };
 

@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>দোকান হিসাব — Premium Shop Accounting</title>
-<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v95">
+<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v96">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1007,7 +1007,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.txncard:focus-v
  section{padding:18px 15px}
 }
 @media(max-width:400px){main{padding-left:11px;padding-right:11px}.card{padding:15px 13px}section{padding:16px 13px}}
-</style><link rel="stylesheet" href="/tw.css?v=13"><link rel="stylesheet" href="/pro.css?v=9"><link rel="stylesheet" href="/redesign.css?v=7"><link rel="stylesheet" href="/screenshot.css?v=15"><link rel="stylesheet" href="/print.css?v=2"></head><body>
+</style><link rel="stylesheet" href="/tw.css?v=13"><link rel="stylesheet" href="/pro.css?v=9"><link rel="stylesheet" href="/redesign.css?v=7"><link rel="stylesheet" href="/screenshot.css?v=16"><link rel="stylesheet" href="/print.css?v=2"></head><body>
 <div id="offlineBar">ইন্টারনেট নাই, হিসাব সেভ হবে না। সংযোগ ফিরলে আবার চেষ্টা করো।</div>
 <div id="loginScreen"><div class="loginbox">
  <div class="logo">দ</div><h1 id="loginShop">দোকান হিসাব</h1><p class="login-sub">আপনার দোকানের পুরো হিসাব</p>
@@ -2359,6 +2359,26 @@ function editCustProfile(){
    closeModal();toast('প্রোফাইল সেভ হয়েছে');openCustomerPage(u.id);}
   catch(err){uiAlert(err.message)}};
 }
+/* v96: WhatsApp/Messenger connect আলাদাভাবে edit/save, মোবাইল নম্বর থেকে আলাদা */
+function editCustConnect(){
+ const c=window._custPage;if(!c)return;const m=$('custMenu');if(m)m.classList.add('hidden');
+ openModal(`<h2>WhatsApp / Messenger Connect</h2>
+ <p class="muted">${esc(c.name)} এর চ্যাটে স্টেটমেন্ট ছবি + মেসেজ পাঠাতে এখানে আলাদা করে বসাও। মোবাইল নম্বরের থেকে আলাদা নম্বরও দেওয়া যাবে।</p>
+ <form class="grid" id="custConnectForm">
+  <div><label>WhatsApp নম্বর</label><input id="ccWhatsapp" type="tel" inputmode="tel" placeholder="01 দিয়ে ১১ ডিজিট, মোবাইলেরটাই হলে ফাঁকা" value="${esc(c.whatsapp||'')}"></div>
+  <div><label>Messenger username / m.me link</label><input id="ccMessenger" placeholder="username অথবা m.me link" value="${esc(c.messenger||'')}"></div>
+  <div style="align-self:end"><button class="btn">Connect সেভ করো</button>
+  <button class="btn gray" type="button" onclick="closeModal()">বাতিল</button></div></form>`);
+ $('custConnectForm').onsubmit=async e=>{e.preventDefault();
+  const wa=normBdPhoneClient($('ccWhatsapp').value);
+  if(wa===null)return uiAlert('WhatsApp নম্বর ঠিক নাই, 01 দিয়ে ১১ ডিজিটের নম্বর দাও');
+  const msgr=normMessengerClient($('ccMessenger').value);
+  if(msgr===null)return uiAlert('Messenger username/link ঠিক নাই, username অথবা m.me link দাও');
+  try{const u=await api('/api/customers/'+c.id,{method:'PUT',body:JSON.stringify({
+   name:c.name,phone:c.phone||'',whatsapp:wa,messenger:msgr,address:c.address||'',note:c.note||''})});
+   closeModal();toast('Connect সেভ হয়েছে ✓');openCustomerPage(u.id);}
+  catch(err){uiAlert(err.message)}};
+}
 async function delCust(){
  const c=window._custPage;if(!c)return;
  const st=custDeleteState(c);if(!st.allowed)return uiAlert(st.label);
@@ -3304,5 +3324,5 @@ function labelTables(){document.querySelectorAll('#view table,#modalBox table').
  scan();
 })();
 </script>
-<script>window._vendor={};window.loadVendor=function(src){return window._vendor[src]||(window._vendor[src]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)}))};window.loadChart=function(){return window.Chart?Promise.resolve():loadVendor('/vendor/chart.umd.js')};</script><script src="/pro.js?v=26"></script><script src="/features.js?v=6"></script><script src="/screenshot.js?v=5"></script><script src="/export.js?v=4"></script>
+<script>window._vendor={};window.loadVendor=function(src){return window._vendor[src]||(window._vendor[src]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)}))};window.loadChart=function(){return window.Chart?Promise.resolve():loadVendor('/vendor/chart.umd.js')};</script><script src="/pro.js?v=27"></script><script src="/features.js?v=6"></script><script src="/screenshot.js?v=5"></script><script src="/export.js?v=5"></script>
 </body></html>
