@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>দোকান হিসাব — Premium Shop Accounting</title>
-<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v86">
+<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v87">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1113,6 +1113,7 @@ async function downloadAuthed(url,filename){
  a.download=filename;a.click();URL.revokeObjectURL(a.href);
 }
 function showLogin(){
+ closeOverlays();
  authToken='';currentUser=null;
  localStorage.removeItem('dokanToken');localStorage.removeItem('dokanUser');_apiCacheClear();
  $('appLayout').style.display='none';$('bottomNav').style.display='none';
@@ -1157,9 +1158,15 @@ async function enterApp(){
  }
 }
 window.addEventListener('unhandledrejection',e=>{const m=e.reason&&e.reason.message;if(m)uiAlert(m)});
-function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2400)}
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(window._toastTimer);window._toastTimer=setTimeout(()=>t.style.display='none',2400)}
 function openModal(html){$('modalBox').innerHTML=html;$('modal').classList.add('open')}
 function closeModal(){$('modal').classList.remove('open')}
+// Route/page বদলালে সব overlay বন্ধ: modal page এর নিচে bottom nav clickable,
+// আগে nav tap করলে page বদলাতো কিন্তু modal/picker উপরেই আটকে থাকতো।
+function closeOverlays(){closeModal();
+ const p=$('picker');if(p)p.classList.remove('open');
+ if(typeof toggleAreaFilter==='function')toggleAreaFilter(false);
+ document.querySelectorAll('.cust-filter-backdrop.open,.cust-filterpanel.open').forEach(el=>el.classList.remove('open'));}
 
 // ===== Custom dynamic dialog (browser alert/confirm/prompt এর বদলে) =====
 const _dlgQueue=[];let _dlgOpen=false;
@@ -1236,7 +1243,7 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredIns
 async function installApp(){if(!deferredInstall)return toast('Browser menu থেকে "Add to Home screen" দাও');
  deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;
  const b=$('installBtn');if(b)b.classList.add('hidden')}
-if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js?v=86',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})} // SPA: update এ full page reload না, নতুন shell পরের খোলায় আসবে
+if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js?v=87',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})} // SPA: update এ full page reload না, নতুন shell পরের খোলায় আসবে
 // quick search + shortcuts
 function openSearch(){
  openModal(`<h2>খুঁজো</h2>
@@ -1247,6 +1254,7 @@ function openSearch(){
  let timer;inp.oninput=()=>{clearTimeout(timer);timer=setTimeout(async()=>{
   const q=inp.value.trim();if(q.length<2)return;
   try{const d=await api('/api/search?q='+encodeURIComponent(q));
+   if(!$('searchBox'))return;
    $('searchBox').innerHTML=
     (d.customers.length?'<h3>গ্রাহক</h3>'+d.customers.map(c=>
      `<div class="snaprow"><span><button class="link" onclick="closeModal();openCustomerPage('${c.id}')"><b>${esc(c.name)} ›</b></button> ${c.phone?'• '+esc(maskPhone(c.phone)):''}</span>
@@ -1255,7 +1263,7 @@ function openSearch(){
      `<div class="snaprow"><span>${esc(x.service)}</span><b>${bn(x.rate)}/${esc(x.unit||'টা')}</b></div>`).join(''):'')
     +(d.entries.length?'<h3>হিসাব</h3>'+entryTable(d.entries,false):'')
     +(!d.customers.length&&!d.services.length&&!d.entries.length?'<div class="empty">কিছু পাওয়া যায় নাই</div>':'');
-  }catch(e){$('searchBox').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
+  }catch(e){if($('searchBox'))$('searchBox').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
  },300)};}
 document.addEventListener('keydown',e=>{
  const tag=(e.target.tagName||'').toLowerCase();
@@ -1294,7 +1302,7 @@ function openMore(){
 }
 window.addEventListener('hashchange',()=>{if(currentUser&&location.hash.replace('#','')!==currentTab)go(savedTab())});
 const savedTab=()=>{const h=location.hash.replace('#','');const t=TABS.some(x=>x[0]===h)?h:localStorage.getItem('dokanTab');return TABS.some(x=>x[0]===t)?t:'dash'};
-function go(tab){if(!TABS.some(x=>x[0]===tab))tab='dash';currentTab=tab;const t=TABS.find(x=>x[0]===tab);
+function go(tab){if(!TABS.some(x=>x[0]===tab))tab='dash';closeOverlays();window._custPage=null;window._custPageId=null;currentTab=tab;const t=TABS.find(x=>x[0]===tab);
  localStorage.setItem('dokanTab',tab);if(location.hash!=='#'+tab)history.replaceState({},'',location.pathname+location.search+'#'+tab);
  $('pageTitle').textContent={dash:'হোম',add:'নতুন হিসাব',due:'গ্রাহক',customers:'গ্রাহক',report:'রিপোর্ট',stock:'স্টক',cash:'ক্যাশ ক্লোজিং',income:'সব হিসাব',expense:'সব হিসাব',admin:'অ্যাডমিন প্যানেল'}[tab]||t[2];
  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
@@ -1304,7 +1312,9 @@ function render(){
  $('view').innerHTML='<div class="cards"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>';
  const fn={dash:vDash,add:vAdd,income:()=>vList('income'),expense:()=>vList('expense'),
   due:vDue,customers:vCustomers,services:vServices,stock:vStock,report:vReport,cash:vCash,settings:vSettings,admin:vAdmin}[currentTab];
- Promise.resolve(fn()).catch(e=>{$('view').innerHTML=`<section><div class="empty">${esc(e.message)}</div></section>`});
+ const _tab=currentTab;
+ Promise.resolve(fn()).then(()=>{if(currentTab!==_tab)render()})
+ .catch(e=>{if(currentTab===_tab)$('view').innerHTML=`<section><div class="empty">${esc(e.message)}</div></section>`});
 }
 const statCard=(lbl,val,cls='navy')=>`<div class="card"><div class="lbl">${lbl}</div><div class="val ${cls}">${val}</div></div>`;
 const statusBadge=e=>{const s=e.paymentStatus||'paid';
@@ -2277,11 +2287,13 @@ function setKhataTab(t){
  if(box)box.innerHTML=(window._khataTabHtml||{})[t]||'<div class="empty">নাই</div>';
 }
 async function openCustomerPage(id){
+ closeOverlays();
  if(window._custPageId!==id&&['due','customers','dash'].includes(currentTab))window._custReturnTab=currentTab;
  if(currentTab==='due'&&window._bakiTab==='team')window._custReturnTab='due';
  if(window._custMenuTimer){clearInterval(window._custMenuTimer);window._custMenuTimer=null;}
  window._custPageId=id;
  const d=await api(`/api/customers/${id}/ledger`),c=d.customer;
+ if(window._custPageId!==id)return; // এর মধ্যে অন্য page এ গেলে পুরনো খাতা বসবে না
  window._custPageId=c.id;window._custPage=c; // merged khata id
  if(c.isWithdrawalKhata){window._bakiTab='team';window._custReturnTab='due';}
  $('pageTitle').textContent=c.name;
