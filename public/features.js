@@ -106,8 +106,8 @@ async function receiptPage(entry){
   <button type="button" id="rcPdf"><b>↓</b>PDF</button></div>
  <div class="sheet-actions"><button class="btn gray" onclick="closeModal()">বন্ধ করো</button></div>`);
  const text=r.qrText;
- document.getElementById('rcPrint').onclick=()=>window.print();
- document.getElementById('rcPdf').onclick=()=>window.print();
+ document.getElementById('rcPrint').onclick=()=>printReceiptDocument(r,qrHtml);
+ document.getElementById('rcPdf').onclick=()=>printReceiptDocument(r,qrHtml);
  document.getElementById('rcSms').onclick=()=>{location.href='sms:?&body='+encodeURIComponent(text);};
  document.getElementById('rcShare').onclick=async()=>{if(navigator.share)await navigator.share({title:'রসিদ',text});
   else{navigator.clipboard.writeText(text);toast('রসিদের তথ্য কপি হয়েছে');}};

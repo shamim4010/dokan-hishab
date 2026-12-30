@@ -152,11 +152,7 @@ function paint(){
   // থাকে আদায় প্ল্যানার/খাতায়, এই page এ শুধু উপরের ৩টা stat দেখায়।
   box.innerHTML='';box.className=''; // summary এখন index এর dynamic pill এ, duplicate stat box বাদ
 }
-function csv(){
-  const q=v=>'"'+String(v??'').replace(/^[=+\-@\t\r]/,"'$&").replace(/"/g,'""')+'"';
-  const text='\ufeff'+[['নাম','মোবাইল','বাকি','দিন'],...debtors().map(c=>[c.name,maskPhone(c.phone),c.dueAmount,c.ageDays])].map(r=>r.map(q).join(',')).join('\n');
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));a.download='baki-list.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-}
+function csv(){downloadAuthed('/api/customers.xlsx','baki-list.xlsx')}
 view.addEventListener('click',e=>{
   const t=e.target.closest('#proCrm button');if(!t)return;
   if(t.dataset.bucket){const b=BUCKETS[t.dataset.bucket];bucket=bucket===b?'':b;paint();if(bucket)document.querySelector('#proCrm details').open=true}
@@ -178,7 +174,7 @@ const btn='cursor-pointer rounded-full border border-solid border-line bg-surfac
 function enhance(){
   const form=document.getElementById('closingForm');if(!form||form.dataset.pro)return;form.dataset.pro=1;
   const box=document.createElement('div');box.className='full-field';
-  box.innerHTML=`<div data-live class="rounded-2xl bg-soft p-3" aria-live="polite"></div><div class="mt-2 flex flex-wrap gap-2"><button type="button" data-do="count" class="${btn}">নোট গুনে বসাও</button><button type="button" data-do="print" class="${btn}">রিপোর্ট প্রিন্ট</button><button type="button" data-do="csv" class="${btn}">CSV নামাও</button></div>`;
+  box.innerHTML=`<div data-live class="rounded-2xl bg-soft p-3" aria-live="polite"></div><div class="mt-2 flex flex-wrap gap-2"><button type="button" data-do="count" class="${btn}">নোট গুনে বসাও</button><button type="button" data-do="print" class="${btn}">রিপোর্ট প্রিন্ট</button><button type="button" data-do="csv" class="${btn}">Excel নামাও</button></div>`;
   form.appendChild(box);
   const live=box.firstChild,val=id=>document.getElementById(id).value;let seq=0,timer;
   const update=()=>{clearTimeout(timer);const mine=++seq;timer=setTimeout(async()=>{
@@ -195,11 +191,8 @@ function enhance(){
     if(act==='count')return document.querySelector('.pro-counter-open').click();
     try{
       const rows=await api('/api/closings');if(!rows.length)return toast('কোনো ক্লোজিং নাই');
-      if(act==='print')return printHtml(`<h2>ক্যাশ ক্লোজিং রিপোর্ট</h2><table><tr>${COLS.map(c=>`<th>${c[1]}</th>`).join('')}</tr>${rows.map(r=>`<tr>${COLS.map(([k])=>`<td>${esc(String(r[k]??''))}</td>`).join('')}</tr>`).join('')}</table>`);
-      const q=v=>'"'+String(v??'').replace(/^[=+@\t\r]|^-(?![0-9])/,"'$&").replace(/"/g,'""')+'"';
-      const a=document.createElement('a');
-      a.href=URL.createObjectURL(new Blob(['\ufeff'+[COLS.map(c=>c[1]),...rows.map(r=>COLS.map(([k])=>r[k]))].map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}));
-      a.download='cash-closing.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+      if(act==='print')return printClosingReport(rows);
+      return downloadAuthed('/api/closings.xlsx','cash-closing.xlsx');
     }catch(err){toast(err.message)}
   });
 }
@@ -325,12 +318,7 @@ const money=v=>'৳'+Number(v||0).toLocaleString('bn-BD');
 const baseApi=window.api;
 window.api=async function(url,...a){const r=await baseApi(url,...a);if(String(url).startsWith('/api/entries?type=')&&Array.isArray(r))list=r;return r};
 const paid=e=>e.paidAmount??e.amount;
-function csv(){
-  const q=v=>'"'+String(v??'').replace(/^[=+\-@\t\r]/,"'$&").replace(/"/g,'""')+'"';
-  const rows=[['তারিখ','ক্যাটাগরি','টাকা','জমা','মাধ্যম','বিবরণ'],...list.map(e=>[e.date,e.category,e.amount,paid(e),e.paymentMethod,e.note])];
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}));
-  a.download='filtered-list.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-}
+function csv(){exportExcelList()}
 function mount(){
   const wrap=document.querySelector('#listBox .txnlist');if(!wrap||wrap.dataset.pro||wrap.children.length!==list.length)return;wrap.dataset.pro=1;
   const cards=[...wrap.children].map((el,i)=>({el,e:list[i],i}));let shown=PAGE;
@@ -338,7 +326,7 @@ function mount(){
   const top=Object.entries(cats).sort((a,b)=>b[1]-a[1]).slice(0,5),max=top[0]?.[1]||1;
   const bar=document.createElement('div');bar.className='mb-3';
   bar.innerHTML=(top.length?'<details class="more"><summary>খাত অনুযায়ী</summary>'+top.map(([k,v])=>`<div class="mb-2"><div class="flex justify-between gap-2"><span class="min-w-0 break-words">${esc(k)}</span><b>${money(v)}</b></div><div class="h-2 overflow-hidden rounded-full bg-soft"><div class="h-2 rounded-full bg-brand" style="width:${Math.max(0,Math.round(v/max*100))}%"></div></div></div>`).join('')+'</details>':'')
-   +'<div class="mt-2 flex flex-wrap items-center gap-2"><select aria-label="সাজাও" style="width:auto"><option value="">ডিফল্ট ক্রম</option><option value="high">বেশি টাকা আগে</option><option value="low">কম টাকা আগে</option></select><button type="button" class="btn gray">এই তালিকার CSV</button></div>';
+   +'<div class="mt-2 flex flex-wrap items-center gap-2"><select aria-label="সাজাও" style="width:auto"><option value="">ডিফল্ট ক্রম</option><option value="high">বেশি টাকা আগে</option><option value="low">কম টাকা আগে</option></select><button type="button" class="btn gray">এই তালিকার Excel</button></div>';
   wrap.before(bar);
   const more=document.createElement('button');more.type='button';more.className='btn gray mt-3 w-full';wrap.after(more);
   const page=()=>{[...wrap.children].forEach((el,i)=>el.hidden=i>=shown);const left=cards.length-shown;more.hidden=left<=0;more.textContent='আরও দেখাও ('+left.toLocaleString('bn-BD')+'টা বাকি)'};
