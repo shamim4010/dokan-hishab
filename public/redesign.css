@@ -1,0 +1,25 @@
+/* Two themes: light (indigo) and dark premium (glass + mint). */
+body{--bg:#f3f4f7;--surface:#fff;--text:#0f1220;--muted:#686e80;--border:#e6e8f0;--brand:#5b4bff;--brand2:#171a2e;--primary:#5b4bff;--primary-soft:#ecebff;--on-brand:#fff;--success:#067a55;--danger:#d63a35;--warning:#a86a08;--cta:#5b4bff;--card:#fff;--hero:radial-gradient(120% 90% at 100% 0,#4a3bd6 0,#171a2e 55%,#0c0e18 100%);background:var(--bg)}
+body.dark{--bg:#080a12;--surface:#141727;--text:#eef0fa;--muted:#9aa0bd;--border:#2a2e45;--brand:#7cf6c4;--brand2:#6a4cff;--primary:#7cf6c4;--primary-soft:#1e2238;--on-brand:#06121a;--success:#5eeeb0;--danger:#ff7b8a;--warning:#ffb547;--cta:linear-gradient(135deg,#7cf6c4,#4fd8ff);--card:linear-gradient(150deg,#1b1e31,#10131f);--hero:linear-gradient(135deg,#6a4cff,#2b1d78 55%,#0e4f60);background:radial-gradient(700px 450px at 110% -5%,#3b2a9e80,transparent 70%),radial-gradient(600px 500px at -20% 80%,#0b6f6a66,transparent 70%),var(--bg);background-attachment:fixed}
+html body section,html body .card,html body .dash-mini,html body .txncard,html body .day-slide .card{background:var(--card);border:1px solid var(--border);border-radius:20px;box-shadow:0 12px 28px -20px #1a1d3a88}
+html body .dash-hero{background:var(--hero);color:#fff;border:1px solid #ffffff22;border-radius:26px;padding:24px;box-shadow:0 20px 40px -18px #4a3bd6aa}
+html body .dash-hero *{color:#fff}
+html body .dash-hero b,html body .dash-hero strong,html body .dash-hero .big{font-size:clamp(34px,10vw,46px)}
+html body .btn:not(.gray):not(.red):not(.greenb):not(.ghost),html body .pro-fab{background:var(--cta);color:var(--on-brand);border:0;box-shadow:0 8px 22px -10px var(--brand)}
+html body .btn,html body input,html body select,html body textarea,html body .iconbtn{border-radius:14px}
+html body .day-controls .active,html body .day-badge{background:var(--cta);color:var(--on-brand)}
+html body .iconbtn{background:var(--card);border:1px solid var(--border);color:var(--text)}
+.tblwrap thead th{background:var(--primary-soft)!important;color:var(--text)}
+html body aside{background:var(--surface);border-right:1px solid var(--border)}
+html body #sideNav button{border-radius:14px}
+html body #sideNav button.active{background:var(--cta);color:var(--on-brand)}
+html body #sideNav button.active *{color:var(--on-brand)}
+html body .bottomnav{background:var(--surface);border:1px solid var(--border);border-radius:26px;box-shadow:0 10px 30px -12px #0006}
+html body .bottomnav button.active{color:var(--brand)}
+html body .bottomnav button:nth-child(3) .ic,html body .bottomnav button:nth-child(3)>svg{background:var(--cta);color:var(--on-brand);border-radius:16px}
+html body #loginScreen{background:var(--hero)}
+html body .loginbox{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:26px}
+html body .loginbox .logo{background:var(--cta);color:var(--on-brand)}
+.pro-quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.pro-quick button{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:10px 2px;font:inherit;font-size:12px;color:var(--text);cursor:pointer}
+.pro-quick b{display:block;font-size:22px;color:var(--brand)}

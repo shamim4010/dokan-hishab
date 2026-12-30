@@ -153,7 +153,7 @@ function paint(){
   <div class="grid grid-cols-2 gap-2 md:grid-cols-4">${BUCKETS.map((b,i)=>{const g=all.filter(c=>c.ageBucket===b);return `<button type="button" data-bucket="${i}" aria-pressed="${bucket===b}" class="cursor-pointer rounded-2xl border border-solid border-line bg-surface p-3 text-left text-ink aria-pressed:border-brand aria-pressed:bg-soft"><span class="block text-xs text-muted">${b} (${g.length.toLocaleString('bn-BD')} জন)</span><b>${money(sum(g))}</b></button>`}).join('')}</div>
   <details class="more mt-3"><summary>তাগাদা তালিকা (${rows.length.toLocaleString('bn-BD')})</summary>
   <div class="my-2"><button type="button" data-csv class="${btn}">CSV নামাও</button></div>
-  ${rows.map(c=>`<div class="flex flex-wrap items-center justify-between gap-2 border-0 border-b border-solid border-line py-2"><div class="min-w-0"><b>${esc(c.name)}</b><div class="text-xs text-muted">${money(c.dueAmount)}${c.ageDays!=null?', '+c.ageDays.toLocaleString('bn-BD')+' দিন':''}</div></div><div class="flex gap-1"><button type="button" data-open="${esc(c.id)}" class="${btn}">খাতা</button><button type="button" data-remind="${esc(c.id)}" class="${btn}">তাগাদা</button></div></div>`).join('')||'<p class="text-sm text-muted">এই তালিকায় কারো বাকি নেই।</p>'}</details>`;
+  ${rows.map(c=>`<div class="flex flex-wrap items-center justify-between gap-2 border-0 border-b border-solid border-line py-2"><div class="min-w-0"><b>${esc(c.name)}</b><div class="text-xs text-muted">${money(c.dueAmount)}${c.ageDays!=null?', '+c.ageDays.toLocaleString('bn-BD')+' দিন':''}${c.promiseDate?' · কথা: '+esc(c.promiseDate):''}</div></div><div class="flex gap-1"><button type="button" data-open="${esc(c.id)}" class="${btn}">খাতা</button><button type="button" data-remind="${esc(c.id)}" class="${btn}">তাগাদা</button></div></div>`).join('')||'<p class="text-sm text-muted">এই তালিকায় কারো বাকি নেই।</p>'}</details>`;
 }
 function csv(){
   const q=v=>'"'+String(v??'').replace(/^[=+\-@\t\r]/,"'$&").replace(/"/g,'""')+'"';
@@ -395,4 +395,95 @@ const top=document.querySelector('.topbar .row');if(!top)return;
 const b=document.createElement('button');b.type='button';b.className='iconbtn';b.textContent='◐';b.title='থিম';b.setAttribute('aria-label','থিম');top.prepend(b);
 b.onclick=()=>{openModal('<h2>থিম</h2><div class="sheet-actions">'+[['light','লাইট'],['dark','ডার্ক'],['system','ফোনের মতো']].map(([k,l])=>`<button type="button" class="btn ${get()===k?'':'gray'}" data-theme-mode="${k}">${l}</button>`).join('')+'</div>')};
 document.addEventListener('click',e=>{const t=e.target.closest('[data-theme-mode]');if(t){closeModal();apply(t.dataset.themeMode)}});
+})();
+/* Dashboard quick row */
+(function(){
+const view=document.getElementById('view');
+const entry=type=>{go('add');let n=0;const t=setInterval(()=>{const s=document.getElementById('fType');if(s){s.value=type;s.dispatchEvent(new Event('change',{bubbles:true}))}if(s||++n>40)clearInterval(t)},100)};
+const ACTIONS=[['৳','জমা',()=>entry('income')],['−','খরচ',()=>entry('expense')],['☷','টাকা গোনা',()=>document.querySelector('.pro-counter-open').click()],['✓','ক্লোজিং',()=>go('cash')]];
+new MutationObserver(()=>{
+  const hero=view.querySelector('.dash-hero');if(!hero||view.querySelector('.pro-quick'))return;
+  const row=document.createElement('div');row.className='pro-quick';
+  ACTIONS.forEach(([icon,label,run])=>{const b=document.createElement('button');b.type='button';b.innerHTML=`<b aria-hidden="true">${icon}</b>${label}`;b.onclick=run;row.appendChild(b)});
+  hero.after(row);
+}).observe(view,{childList:true,subtree:true});
+})();
+
+/* Customer khata page: credit limit, promise date, note, ageing and quick actions. */
+(function(){
+const view=document.getElementById('view'),money=v=>'৳'+Number(v||0).toLocaleString('bn-BD');let data=null;
+const baseApi=window.api;
+window.api=async function(url,...a){const r=await baseApi(url,...a);if(/^\/api\/customers\/[^/]+\/ledger$/.test(url))data=r;return r};
+function edit(c){
+  const admin=isAdminUser();
+  openModal(`<h2>লিমিট ও তারিখ</h2><form id="proCredit">${admin?`<label>বাকির লিমিট (৳, ০ মানে সীমা নেই)</label><input name="creditLimit" type="number" min="0" step="any" value="${Number(c.creditLimit||0)}">`:''}<label>টাকা দেওয়ার তারিখ</label><input name="promiseDate" type="date" value="${esc(c.promiseDate||'')}"><label>নোট</label><textarea name="khataNote" rows="3" maxlength="500">${esc(c.khataNote||'')}</textarea><div class="sheet-actions"><button class="btn">সেভ করো</button><button type="button" class="btn gray" onclick="closeModal()">বন্ধ করো</button></div></form>`);
+  document.getElementById('proCredit').onsubmit=async e=>{e.preventDefault();
+    try{await api(`/api/customers/${c.id}/credit`,{method:'PUT',body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});closeModal();toast('সেভ হয়েছে');openCustomerPage(c.id)}catch(err){toast(err.message)}};
+}
+function mount(){
+  const head=view.querySelector('.custhead');if(!head||!data||view.querySelector('#proKhata'))return;
+  const c=data.customer;if(c.isWithdrawalKhata)return;
+  const limit=Number(c.creditLimit||0),due=Number(c.dueAmount||0),pct=limit?Math.min(100,Math.round(due/limit*100)):0;
+  const ages=Object.entries(data.aging||{}).filter(x=>x[1]>0);
+  const box=document.createElement('div');box.id='proKhata';
+  box.innerHTML=`<div class="dash-hero"><div>মোট বাকি${limit&&pct>=80?' · ⚠ লিমিটের কাছে':''}</div><b class="block">${money(due)}</b>
+  ${limit?`<div>লিমিট ${money(limit)} · ${due>limit?'পার হয়েছে '+money(due-limit):'আরো দেওয়া যাবে '+money(limit-due)}</div><div class="mt-2 h-2 overflow-hidden rounded-full" style="background:#ffffff33"><div class="h-2" style="width:${pct}%;background:#ffb547"></div></div>`:''}
+  ${c.promiseDate?`<div class="mt-2">দেওয়ার কথা: ${esc(c.promiseDate)}</div>`:''}</div>
+  <div class="pro-quick">${[['pay','↓','জমা নিন'],['add','↑','বাকি দিন'],['remind','✉','তাগাদা'],['print','⎙','স্টেটমেন্ট']].map(([k,i,l])=>`<button type="button" data-k="${k}"><b aria-hidden="true">${i}</b>${l}</button>`).join('')}</div>
+  <button type="button" class="btn gray w-full" data-k="edit">লিমিট, তারিখ ও নোট</button>
+  ${c.khataNote?`<p class="rounded-2xl bg-soft p-3">${esc(c.khataNote)}</p>`:''}
+  ${ages.length?'<h3 class="mb-2 mt-3 text-sm text-muted">বাকির বয়স</h3>'+ages.map(([k,v])=>`<div class="mb-2"><div class="flex justify-between"><span>${k}</span><b>${money(v)}</b></div><div class="h-2 rounded-full bg-soft"><div class="h-2 rounded-full bg-brand" style="width:${Math.min(100,Math.round(v/(due||1)*100))}%"></div></div></div>`).join(''):''}`;
+  head.after(box);
+  view.querySelectorAll('.khata-meta,.dueactions').forEach(el=>el.hidden=true);
+  box.onclick=e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(!k)return;
+    if(k==='pay')due>0?payDue(c.id):toast('বাকি নেই');
+    if(k==='add')addDue(c.id);
+    if(k==='print')printStatement(c.id);
+    if(k==='edit')edit(c);
+    if(k==='remind'){const text=`আসসালামু আলাইকুম ${c.name}, আপনার বাকি ${money(due)}।${c.promiseDate?' দেওয়ার তারিখ '+c.promiseDate+'।':''} ধন্যবাদ।`;
+      navigator.clipboard.writeText(text).then(()=>toast('তাগাদা মেসেজ কপি হয়েছে'),()=>toast('কপি করা গেল না'))}
+  };
+}
+new MutationObserver(mount).observe(view,{childList:true,subtree:true});
+})();
+
+/* New entry: multi-item calculator with discount, and a receipt offer after saving. */
+(function(){
+const view=document.getElementById('view'),money=v=>'৳'+Number(v||0).toLocaleString('bn-BD'),r2=n=>Math.round(n*100)/100;
+function mount(){
+  const amt=document.getElementById('fAmt'),form=document.getElementById('entryForm'),type=document.getElementById('fType');
+  if(!amt||!form||!type)return;
+  let box=document.getElementById('proCart');
+  if(box){box.hidden=type.value!=='income';return}
+  box=document.createElement('details');box.id='proCart';box.className='more mb-3';box.hidden=type.value!=='income';
+  box.innerHTML=`<summary>অনেক পণ্য ও ছাড়</summary><div data-rows></div><button type="button" class="btn gray" data-add>+ পণ্য যোগ</button><label>ছাড় (৳)</label><input data-off type="number" min="0" step="any"><p>সর্বমোট <b data-total>৳০</b></p><button type="button" class="btn w-full" data-use>হিসাবে বসাও</button>`;
+  form.before(box);
+  const rows=box.querySelector('[data-rows]');
+  const add=()=>rows.insertAdjacentHTML('beforeend','<div class="pro-item"><input placeholder="পণ্য/সেবা" aria-label="পণ্য"><input type="number" min="0" step="any" placeholder="কয়টা" aria-label="পরিমাণ"><input type="number" min="0" step="any" placeholder="দর" aria-label="দর"><button type="button" class="btn gray" data-del aria-label="বাদ দাও">×</button></div>');
+  const calc=()=>{const items=[...rows.children].map(d=>{const [n,q,r]=d.querySelectorAll('input');return{n:n.value.trim(),q:+q.value||0,r:+r.value||0}}).filter(i=>i.q>0&&i.r>0);
+    const sub=r2(items.reduce((s,i)=>s+i.q*i.r,0)),off=Math.min(sub,Math.max(0,+box.querySelector('[data-off]').value||0)),total=r2(sub-off);
+    box.querySelector('[data-total]').textContent=money(total);return{items,off,total}};
+  box.oninput=calc;
+  box.onclick=e=>{const b=e.target.closest('button');if(!b)return;
+    if('add' in b.dataset)add();
+    if('del' in b.dataset){b.parentNode.remove();calc()}
+    if('use' in b.dataset){const c=calc();if(!c.total)return toast('পরিমাণ আর দর দাও');
+      ['fQty','fRate'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=''});
+      amt.value=c.total;amt.dispatchEvent(new Event('input',{bubbles:true}));
+      const note=document.getElementById('fNote');
+      note.value=c.items.map(i=>`${i.n||'পণ্য'} ${i.q}×${i.r}`).join(', ')+(c.off?`, ছাড় ${c.off}`:'');
+      box.open=false;toast('হিসাবে বসানো হয়েছে')}
+  };
+  add();
+}
+new MutationObserver(mount).observe(view,{childList:true,subtree:true});
+view.addEventListener('change',mount);view.addEventListener('click',()=>setTimeout(mount));
+const baseApi=window.api;
+window.api=async function(url,opts,...a){
+  const r=await baseApi(url,opts,...a);
+  if(url==='/api/entries'&&opts?.method==='POST'&&r?.type==='income'&&currentTab==='add')setTimeout(()=>{
+    openModal(`<h2>সেভ হয়েছে</h2><p>${money(r.amount)}${r.dueAmount?' · বাকি '+money(r.dueAmount):''}</p><div class="sheet-actions"><button type="button" class="btn" id="proReceipt">রসিদ প্রিন্ট</button><button type="button" class="btn gray" onclick="closeModal()">বন্ধ করো</button></div>`);
+    document.getElementById('proReceipt').onclick=()=>printReceipt(r)},400);
+  return r;
+};
 })();

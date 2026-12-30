@@ -577,6 +577,11 @@ app.post('/api/entries',async(req,res)=>{
  const v=validateEntry(req.body);if(v.error)return res.status(400).json({error:v.error});
  const dc=await discountCheck(req,res,v.value);if(!dc)return;
  const rc=await resolveEntryCustomer(v.value);if(rc.error)return res.status(400).json({error:rc.error});
+ if(rc.customer&&rc.customer.creditLimit>0&&v.value.type==='income'&&v.value.dueAmount>0&&!isAdminReq(req)){
+  const view=await customerView(rc.customer);
+  if(money(view.dueAmount+v.value.dueAmount)>rc.customer.creditLimit)
+   return res.status(409).json({error:`বাকির লিমিট ৳${rc.customer.creditLimit} পার হবে, মালিকের অনুমতি লাগবে`});
+ }
  v.value.operator=operatorOf(req);
  await syncCustomerByRef(v.value); // lock legacy openingDue before this entry lands
  const savedAt=new Date();const e=await entries.add({...v.value,...dc,txnId:txnId(),editedCount:0,savedAt,createdAt:savedAt});
@@ -1755,6 +1760,22 @@ app.post('/api/customers/:id/pay',async(req,res)=>{
   {operator:operatorOf(req),before:{dueAmount:before.dueAmount},after:{dueAmount:u.dueAmount}});
  res.json(u);
 });
+// Credit control: limit, promise date and khata note. Never touches balances or entries.
+app.put('/api/customers/:id/credit',async(req,res)=>{
+ const c=await findCustomerMerged(req.params.id);if(!c)return res.status(404).json({error:'পাওয়া যায়নি'});
+ if(c.isWithdrawalKhata)return res.status(400).json({error:'এই খাতায় লিমিট চলে না'});
+ const patch={};
+ if(req.body.creditLimit!==undefined){
+  if(!isAdminReq(req))return res.status(403).json({error:'লিমিট শুধু অ্যাডমিন বদলাতে পারবে'});
+  const n=money(req.body.creditLimit);if(!(n>=0))return res.status(400).json({error:'লিমিট ঠিক নাই'});patch.creditLimit=n;}
+ if(req.body.promiseDate!==undefined){
+  if(req.body.promiseDate&&!validDate(req.body.promiseDate))return res.status(400).json({error:'তারিখ ঠিক নাই'});
+  patch.promiseDate=req.body.promiseDate||'';}
+ if(req.body.khataNote!==undefined)patch.khataNote=str(req.body.khataNote,500);
+ await customers.update(c.id,patch);
+ await logHistory('Credit control','customer',c.id,`${c.name}: ${JSON.stringify(patch)}`,{operator:operatorOf(req)});
+ res.json({ok:true,...patch});
+});
 app.post('/api/customers/:id/add-due',async(req,res)=>{
  const c=await findCustomerMerged(req.params.id);if(!c)return res.status(404).json({error:'pawa jay ni'});
  if(c.isWithdrawalKhata)return res.status(400).json({error:'আমাদের হিসাবের খাতায় বিক্রির বাকি উঠবে না, টাকা নিলাম বাটন ব্যবহার করো'});
@@ -1762,7 +1783,9 @@ app.post('/api/customers/:id/add-due',async(req,res)=>{
  if(!(amount>0))return res.status(400).json({error:'পরিমাণ ০ এর বেশি হতে হবে'});
  if(paid<0||paid>amount)return res.status(400).json({error:'জমা মোটের বেশি হতে পারবে না'});
  const date=validDate(req.body.date)?req.body.date:todayStr();
- await customerView(c); // lock openingDue first
+ const now=await customerView(c); // lock openingDue first
+ if(c.creditLimit>0&&!isAdminReq(req)&&money(now.dueAmount+amount-paid)>c.creditLimit)
+  return res.status(409).json({error:`বাকির লিমিট ৳${c.creditLimit} পার হবে, মালিকের অনুমতি লাগবে`});
  // record as a sale on due so revenue + ledger stay consistent
  await entries.add({type:'income',category:str(req.body.category,80)||'অন্যান্য আয়',amount,paidAmount:paid,
   dueAmount:money(amount-paid),paymentStatus:paid>=amount?'paid':paid>0?'partial':'due',
