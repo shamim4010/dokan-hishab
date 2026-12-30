@@ -362,7 +362,7 @@ async function mergeDuplicateCustomers(){ // same name + same mobile = ONE khata
     if(byId||byNamePhone)await entries.update(e.id,{customerId:keeper.id,customerName:keeper.name,customerPhone:normBdPhone(keeper.phone)||e.customerPhone||''});}
    const firstNonEmpty=f=>{for(const c of group)if(str(c[f]))return c[f];return keeper[f]||'';};
    await customers.update(keeper.id,{openingDue,writeOffs,payments,
-    address:firstNonEmpty('address'),note:firstNonEmpty('note'),
+    address:firstNonEmpty('address'),note:firstNonEmpty('note'),photo:firstNonEmpty('photo'),
     lastDueDate:group.map(c=>c.lastDueDate||'').sort().pop()||keeper.lastDueDate||''});
    for(const d of dups)await customers.remove(d.id);
    await logHistory('গ্রাহক খাতা এক করা','customer',keeper.id,
@@ -974,6 +974,7 @@ function sanitizeBackupCustomer(c){
   openingDue:c.openingDue===undefined?undefined:cleanNum(c.openingDue),
   openingDueDate:validDate(c.openingDueDate)?c.openingDueDate:'',
   note:cleanStr(c.note),payments,writeOffs,
+  photo:/^data:image\/(png|jpeg|webp);base64,/.test(String(c.photo||''))&&String(c.photo).length<=200000?String(c.photo):'',
   lastDueDate:validDate(c.lastDueDate)?c.lastDueDate:'',
   isWithdrawalKhata:cleanBool(c.isWithdrawalKhata),
   withdrawalUsername:cleanStr(c.withdrawalUsername,40).toLowerCase()};}
@@ -1706,9 +1707,15 @@ app.put('/api/customers/:id',async(req,res)=>{
  let openingDue=before.openingDue;
  if(req.body.dueAmount!==undefined) // manual total-due set = opening adjustment, entries stay truth
   openingDue=money(money(req.body.dueAmount)-(before.entryDue-before.collectedDue-before.writeOffTotal));
+ if(req.body.photo!==undefined&&req.body.photo!==''
+   &&!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=\s]+$/.test(String(req.body.photo)))
+  return res.status(400).json({error:'ছবি ঠিক নাই'});
+ if(req.body.photo!==undefined&&String(req.body.photo).length>200000)
+  return res.status(400).json({error:'ছবি অনেক বড়'});
  const u0=await customers.update(req.params.id,{name:str(req.body.name,80)||old.name,
   phone,openingDue,
   address:req.body.address!==undefined?str(req.body.address):old.address||'',
+  photo:req.body.photo!==undefined?String(req.body.photo):old.photo||'',
   note:req.body.note!==undefined?str(req.body.note):old.note});
  await mergeDuplicateCustomers();
  const keeper=await findCustomerMerged(u0.id);

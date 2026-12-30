@@ -150,7 +150,7 @@ function paint(){
   const stat=(l,v)=>`<div class="min-w-0 rounded-2xl bg-soft p-3"><div class="text-xs text-muted">${l}</div><b class="break-words text-lg">${v}</b></div>`;
   // বাকি কত দিনের পুরনো + তাগাদা তালিকা hide (user order): functionality
   // থাকে আদায় প্ল্যানার/খাতায়, এই page এ শুধু উপরের ৩টা stat দেখায়।
-  box.innerHTML=`<div class="grid grid-cols-3 gap-2">${stat('মোট গ্রাহক',list.length.toLocaleString('bn-BD'))}${stat('বাকি আছে',all.length.toLocaleString('bn-BD')+' জন')}${stat('মোট পাওনা',money(sum(all)))}</div>`;
+  box.innerHTML='';box.className=''; // summary এখন index এর dynamic pill এ, duplicate stat box বাদ
 }
 function csv(){
   const q=v=>'"'+String(v??'').replace(/^[=+\-@\t\r]/,"'$&").replace(/"/g,'""')+'"';
@@ -229,7 +229,8 @@ function card(label,key,now,goodUp){
   if(prev){const old=totals(prev)[key],diff=now[key]-old;
     note=diff===0?'আগের সময়ের সমান':`আগের চেয়ে ${money(Math.abs(diff))} ${diff>0?'বেশি':'কম'}`;
     note=`<div class="text-xs ${diff===0?'text-muted':(diff>0)===goodUp?'green':'red'}">${note}</div>`}
-  return `<div class="min-w-0 rounded-2xl bg-soft p-3"><div class="text-xs text-muted">${label}</div><b class="break-words text-xl ${key==='profit'?(now.profit<0?'red':'green'):''}">${money(now[key])}</b>${note}</div>`;
+  const cls=key==='income'?'sales':key==='expense'?'expense':(now.profit<0?'expense':'received');
+  return `<div class="report-card ${cls}"><div class="lbl">${label}</div><div class="val ${key==='profit'?(now.profit<0?'red':'green'):''}">${money(now[key])}</div>${note}</div>`;
 }
 function mount(){
   const host=document.getElementById('reportBox');if(!host||!cur)return;
@@ -238,7 +239,7 @@ function mount(){
   const now=totals(cur),byMonth=cur.byDay.length>62,groups={};
   cur.byDay.forEach(r=>{const k=byMonth?r.date.slice(0,7):r.date.slice(5),g=groups[k]||(groups[k]={income:0,expense:0});g.income+=r.income;g.expense+=r.expense});
   const top=cur.services.filter(s=>s.sales>0).slice(0,5),max=top[0]?.sales||1;
-  box.innerHTML=`<h2>লাভ-ক্ষতি</h2><div class="grid gap-2 md:grid-cols-3">${card('মোট বিক্রি/আয়','income',now,true)}${card('মোট খরচ','expense',now,false)}${card(now.profit<0?'ক্ষতি':'লাভ','profit',now,true)}</div>
+  box.innerHTML=`<h2>লাভ-ক্ষতি</h2><div class="report-cards three">${card('মোট বিক্রি/আয়','income',now,true)}${card('মোট খরচ','expense',now,false)}${card(now.profit<0?'ক্ষতি':'লাভ','profit',now,true)}</div>
   ${cur.byDay.length?'<div class="relative mt-3 h-60"><canvas id="proRChart" role="img" aria-label="আয় ও খরচের চার্ট"></canvas></div>':''}
   ${top.length?'<h3 class="mb-2 mt-4 text-sm font-semibold text-muted">সেরা ৫ সার্ভিস/পণ্য</h3>'+top.map(s=>`<div class="mb-2"><div class="flex justify-between gap-2"><span class="min-w-0 break-words">${esc(s.service)}</span><b>${money(s.sales)}</b></div><div class="h-2 overflow-hidden rounded-full bg-soft"><div class="h-2 rounded-full bg-brand" style="width:${Math.round(s.sales/max*100)}%"></div></div></div>`).join(''):''}`;
   chart?.destroy();const cv=document.getElementById('proRChart');if(!cv)return;if(!window.Chart){loadChart().then(mount).catch(()=>{});return}

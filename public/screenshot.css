@@ -316,3 +316,125 @@ body.dark .cust-filterbtn{background:#1b1832}
 .cust-filterpanel.hidden{display:none}
 .cust-filterhead{font-weight:700;font-size:16px;margin-bottom:10px;color:var(--text)}
 .cust-filterpanel .methodchips{flex-wrap:wrap;overflow:visible}
+
+/* v78: compact cards — less info, tap for full detail */
+.txncard.compact,.duecard.compact,.khatacard.compact{flex-wrap:nowrap;align-items:center;gap:12px;
+ padding:12px 14px;border-radius:22px;min-height:66px;margin:0;cursor:pointer}
+.txnlist,.duegrid,.khatalist{gap:9px}
+.txncard.compact .txn-main,.khatacard.compact .khata-main{flex:1;min-width:0;margin:0}
+.txncard.compact .txn-service,.khatacard.compact .khata-title{font-size:17px;font-weight:700;line-height:1.35;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;word-break:normal}
+.txncard.compact .txn-note,.khatacard.compact .khata-note{font-size:13.5px;font-weight:500;color:var(--muted);
+ margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;word-break:normal}
+.txncard.compact .txn-amt{flex:none;text-align:right}
+.txncard.compact .txn-amt b{font-size:19px;font-weight:800;white-space:nowrap}
+.khatacard.compact .khata-side{flex:none;text-align:right;white-space:nowrap}
+.khatacard.compact .khata-side b{font-size:18px;font-weight:800;line-height:1.3}
+.khatacard.compact .khata-side small{display:block;font-size:12px;color:var(--muted);font-weight:600}
+.txn-chev{flex:none;color:var(--muted);font-size:22px;font-weight:700;line-height:1}
+.cust-avatar{position:relative;width:48px;height:48px;flex:0 0 48px;border:0;border-radius:50%;cursor:pointer;
+ display:grid;place-items:center;background:var(--avatar-bg);color:var(--avatar-fg);
+ font:inherit;font-size:20px;font-weight:800;padding:0;overflow:visible}
+.cust-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.cust-avatar i{position:absolute;right:-2px;bottom:-2px;width:18px;height:18px;border-radius:50%;
+ background:var(--brand);color:#fff;font-size:13px;font-style:normal;font-weight:800;
+ display:grid;place-items:center;border:2px solid var(--surface);line-height:1}
+body.dark .cust-avatar i{background:#63f2c6;color:#05231c;border-color:#141225}
+.cust-avatar.big{width:56px;height:56px;flex-basis:56px;font-size:23px}
+.cust-card-name{flex:1;min-width:0;font-size:17.5px;font-weight:700;color:var(--text);
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cust-card-amt{flex:none;font-size:19px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cust-card-amt.due{color:var(--danger)}
+.cust-card-amt.zero{color:var(--success)}
+.cust-summary{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 4px}
+.sum-pill{background:var(--surface);border:1px solid var(--border);border-radius:999px;
+ padding:7px 14px;font-size:14px;font-weight:600;color:var(--muted);box-shadow:var(--shadow)}
+body.dark .sum-pill{background:#1b1832}
+.sum-pill b{color:var(--text);font-weight:800}
+.sum-pill.due{background:rgba(229,72,77,.1);border-color:transparent;color:var(--danger)}
+.sum-pill.due b{color:var(--danger)}
+.sum-pill.ok{background:rgba(7,149,110,.12);border-color:transparent;color:var(--success)}
+.cust-sec{margin:16px 0 8px!important;font-size:16px!important;display:flex;align-items:center;gap:8px}
+.cust-sec span{background:var(--primary-soft);color:var(--brand);border-radius:999px;
+ padding:1px 10px;font-size:13.5px;font-weight:800}
+body.dark .cust-sec span{color:#63f2c6}
+.custhead-name{display:flex;align-items:center;gap:12px;margin-top:12px}
+.custhead-name h2{margin:0;min-width:0;overflow-wrap:anywhere}
+/* v78: home + report summary cards — no coloured top border,
+   whole card light tint of its colour, bigger amount, equal size */
+.dash-top{grid-auto-rows:1fr;align-items:stretch}
+.dash-breakdown{grid-auto-rows:1fr;align-items:stretch}
+.report-cards{grid-auto-rows:1fr;align-items:stretch}
+.allhisab-grid{grid-auto-rows:1fr;align-items:stretch}
+.dash-mini,.dash-item,.report-card,.allhisab-item{border:1px solid transparent!important;
+ border-top:1px solid transparent!important;height:100%;display:flex;flex-direction:column;
+ justify-content:center;box-shadow:none}
+.dash-mini{min-height:118px;padding:18px 20px}
+.dash-item{min-height:118px;padding:18px}
+.report-card{min-height:112px;padding:18px}
+.allhisab-item{min-height:104px;padding:16px 18px}
+.dash-mini .val{font-size:clamp(30px,8vw,38px);font-weight:800;line-height:1.2}
+.dash-item .val{font-size:clamp(28px,7.5vw,34px);font-weight:800;line-height:1.2}
+.report-card .val{font-size:clamp(28px,7.5vw,34px);font-weight:800;line-height:1.2}
+.allhisab-item .val{font-size:30px;font-weight:800;line-height:1.2}
+.dash-mini.cash,.dash-item.received,.dash-item.cashleft,.report-card.received,
+.allhisab-item.cash,.allhisab-item.received{background:rgba(11,138,95,.12)!important}
+.dash-mini.due,.dash-item.baki,.report-card.baki,.allhisab-item.due,.allhisab-item.baki{
+ background:rgba(217,119,6,.14)!important}
+.dash-item.sales,.report-card.sales,.allhisab-item.sales{background:rgba(37,99,235,.11)!important}
+.dash-item.expense,.report-card.expense,.allhisab-item.expense{background:rgba(220,38,38,.1)!important}
+.dash-item.owner,.report-card.owner,.report-card.cash,.allhisab-item.owner{background:rgba(124,58,237,.12)!important}
+.dash-item.ownerin,.report-card.ownerin,.report-card.bakijoma{background:rgba(8,145,178,.12)!important}
+.report-card.stock{background:rgba(180,83,9,.13)!important}
+body.dark .dash-mini.cash,body.dark .dash-item.received,body.dark .dash-item.cashleft,
+body.dark .report-card.received,body.dark .allhisab-item.cash,body.dark .allhisab-item.received{
+ background:rgba(11,138,95,.22)!important}
+body.dark .dash-mini.due,body.dark .dash-item.baki,body.dark .report-card.baki,
+body.dark .allhisab-item.due,body.dark .allhisab-item.baki{background:rgba(217,119,6,.24)!important}
+body.dark .dash-item.sales,body.dark .report-card.sales,body.dark .allhisab-item.sales{
+ background:rgba(37,99,235,.22)!important}
+body.dark .dash-item.expense,body.dark .report-card.expense,body.dark .allhisab-item.expense{
+ background:rgba(220,38,38,.2)!important}
+body.dark .dash-item.owner,body.dark .report-card.owner,body.dark .report-card.cash,
+body.dark .allhisab-item.owner{background:rgba(124,58,237,.24)!important}
+body.dark .dash-item.ownerin,body.dark .report-card.ownerin,body.dark .report-card.bakijoma{
+ background:rgba(8,145,178,.22)!important}
+body.dark .report-card.stock{background:rgba(180,83,9,.24)!important}
+.dash-item .received-split{margin-top:auto;padding-top:9px}
+.dash-item .received-part{background:rgba(255,255,255,.55);border-color:transparent}
+body.dark .dash-item .received-part{background:rgba(255,255,255,.08)}
+@media(max-width:420px){
+ .dash-mini,.dash-item{min-height:108px;padding:15px 16px}
+ .report-card{min-height:102px;padding:15px 16px}
+ .cust-card-name{font-size:16.5px}
+ .cust-card-amt,.txncard.compact .txn-amt b{font-size:18px}
+}
+
+/* v78: area filter = small bottom sheet */
+.cust-filter-backdrop{position:fixed;inset:0;background:rgba(10,8,28,.45);z-index:64;
+ opacity:0;pointer-events:none;transition:opacity .28s ease}
+.cust-filter-backdrop.open{opacity:1;pointer-events:auto}
+.cust-filterpanel{position:fixed;left:0;right:0;bottom:0;z-index:65;margin:0 auto;max-width:560px;
+ background:var(--surface);border:1px solid var(--border);border-bottom:0;
+ border-radius:26px 26px 0 0;box-shadow:0 -18px 44px -18px #0008;
+ padding:10px 18px calc(18px + env(safe-area-inset-bottom));
+ transform:translateY(105%);transition:transform .32s cubic-bezier(.32,.72,.24,1);
+ visibility:hidden}
+.cust-filterpanel.open{transform:translateY(0);visibility:visible}
+body.dark .cust-filterpanel{background:#1b1832}
+.cust-filter-handle{width:44px;height:5px;border-radius:99px;background:var(--border);margin:2px auto 12px}
+.cust-filterhead{font-size:15px;font-weight:700;margin-bottom:10px;color:var(--text)}
+.cust-filterpanel .methodchips{display:flex;flex-wrap:wrap;gap:8px;overflow:visible}
+.cust-filterpanel .methodchips button{min-height:38px;height:auto;padding:7px 14px;
+ font-size:13.5px;font-weight:600;border-radius:999px}
+.cust-filterpanel .methodchips button small{font-size:11.5px;opacity:.75}
+@media(prefers-reduced-motion:reduce){
+ .cust-filterpanel,.cust-filter-backdrop{transition:none}}
+
+/* v78 fix: equal rows via stretch, no circular height */
+.dash-mini,.dash-item,.report-card,.allhisab-item{height:auto}
+.report-cards,.allhisab-grid{grid-auto-rows:auto}
+@media(max-width:820px){
+ .report-cards,.report-cards.three{grid-template-columns:1fr 1fr}
+ .report-cards.three .report-card:last-child{grid-column:span 2}
+}
