@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>দোকান হিসাব — Premium Shop Accounting</title>
-<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v115">
+<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v116">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1017,7 +1017,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.txncard:focus-v
 .txncard.payablepay::before{background:#DB2777}.txncard.payablepay .txn-amt b{color:#DB2777}.txncard.payablepay .typepill{background:rgba(219,39,119,.12);color:#DB2777}
 body.dark .txncard.income .txn-amt b{color:#34D399}body.dark .txncard.payment .txn-amt b{color:#60A5FA}
 body.dark .txncard.payable .txn-amt b{color:#FB923C}body.dark .txncard.payablepay .txn-amt b{color:#F472B6}
-</style><link rel="stylesheet" href="/tw.css?v=13"><link rel="stylesheet" href="/pro.css?v=9"><link rel="stylesheet" href="/redesign.css?v=7"><link rel="stylesheet" href="/screenshot.css?v=32"><link rel="stylesheet" href="/print.css?v=2"></head><body>
+</style><link rel="stylesheet" href="/tw.css?v=13"><link rel="stylesheet" href="/pro.css?v=9"><link rel="stylesheet" href="/redesign.css?v=7"><link rel="stylesheet" href="/screenshot.css?v=33"><link rel="stylesheet" href="/print.css?v=2"></head><body>
 <div id="offlineBar">ইন্টারনেট নাই, হিসাব সেভ হবে না। সংযোগ ফিরলে আবার চেষ্টা করো।</div>
 <div id="loginScreen"><div class="loginbox">
  <div class="logo">দ</div><h1 id="loginShop">দোকান হিসাব</h1><p class="login-sub">আপনার দোকানের পুরো হিসাব</p>
@@ -2354,14 +2354,16 @@ function pickCustPhoto(id,ev){if(ev){ev.stopPropagation();ev.preventDefault();}
  inp.onchange=()=>{const f=inp.files&&inp.files[0];if(!f)return;
   const img=new Image(),url=URL.createObjectURL(f);
   img.onload=async()=>{try{
-   const sc=Math.min(1,256/Math.max(img.width,img.height));
-   const cv=document.createElement('canvas');
-   cv.width=Math.max(1,Math.round(img.width*sc));cv.height=Math.max(1,Math.round(img.height*sc));
-   cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+   const side=Math.min(img.width,img.height),out=Math.min(256,side);
+   const cv=document.createElement('canvas');cv.width=out;cv.height=out;
+   cv.getContext('2d').drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,out,out);
    const photo=cv.toDataURL('image/jpeg',0.82);
    await api('/api/customers/'+id,{method:'PUT',body:JSON.stringify({photo})});
    toast('প্রোফাইল ছবি সেভ হয়েছে');
-   if(window._custPageId===id)openCustomerPage(id);
+   const prev=document.getElementById('cePhotoPreview');
+   if(prev){prev.src=photo;prev.hidden=false;const ini=document.getElementById('cePhotoInitial');if(ini)ini.remove();
+    if(window._custPage&&window._custPage.id===id)window._custPage.photo=photo;}
+   else if(window._custPageId===id)openCustomerPage(id);
    else if($('custBox'))loadCustomers(!!window._custDueOnly);
   }catch(e){uiAlert(e.message)}finally{URL.revokeObjectURL(url)}};
   img.onerror=()=>{URL.revokeObjectURL(url);uiAlert('ছবিটা পড়া গেল না')};
@@ -2458,6 +2460,7 @@ function editCustProfile(){
  const c=window._custPage;if(!c)return;$('custMenu').classList.add('hidden');
  openModal(`<h2>সেটিংস — ${esc(c.name)}</h2>
  <form class="grid" id="custEditForm">
+  <div class="full-field ce-photo-row"><span class="cust-avatar big">${c.photo?`<img id="cePhotoPreview" src="${esc(c.photo)}" alt="">`:`<img id="cePhotoPreview" alt="" hidden><span id="cePhotoInitial">${esc(String(c.name||'•').trim().slice(0,1))}</span>`}</span><button type="button" class="btn gray" onclick="pickCustPhoto('${c.id}',event)">প্রোফাইল ছবি বদলাও</button></div>
   <div><label>নাম *</label><input id="ceName" required value="${esc(c.name)}"></div>
   <div><label>মোবাইল (ঐচ্ছিক)</label><input id="cePhone" placeholder="নম্বর যোগ/বদল করো" type="tel" inputmode="tel" value="${esc(c.phone||'')}"></div>
   <div><label>WhatsApp Connect</label><input id="ceWhatsapp" placeholder="মোবাইলেরটাই হলে ফাঁকা রাখো" type="tel" inputmode="tel" value="${esc(c.whatsapp||'')}"></div>
@@ -2554,17 +2557,17 @@ async function openCustomerPage(id,opts={}){
  $('view').innerHTML=`
  <section><div class="custhead"><div>
  <button type="button" class="btn gray khata-back-btn" onclick="window._custPage=null;window._custPageId=null;go(window._custReturnTab==='customers'?'customers':'due')">‹ ফিরে যাও</button>
- <div class="custhead-name"><button type="button" class="cust-avatar big" onclick="pickCustPhoto('${c.id}',event)" title="প্রোফাইল ছবি দাও" aria-label="প্রোফাইল ছবি দাও">${c.photo?`<img src="${esc(c.photo)}" alt="">`:`<span>${esc(String(c.name||'•').trim().slice(0,1))}</span><i aria-hidden="true">+</i>`}</button><h2>${esc(c.name)}</h2></div>
+ <div class="custhead-name"><span class="cust-avatar big" aria-hidden="true">${c.photo?`<img src="${esc(c.photo)}" alt="">`:`<span>${esc(String(c.name||'•').trim().slice(0,1))}</span>`}</span><h2>${esc(c.name)}</h2></div>
  <p>${c.phone?`<a class="callbtn" href="tel:${esc(c.phone)}">📞 ${esc(c.phone)}</a> `:''}${c.address?esc(c.address):''}</p></div>
  <div class="custmenu-wrap">
   <button class="dotsbtn" onclick="toggleCustMenu(event)" aria-label="সেটিংস মেনু" title="সেটিংস">⋮</button>
   <div class="custmenu hidden" id="custMenu">
    <h4>সেটিংস</h4>
-   <button onclick="editCustProfile()">প্রোফাইল এডিট <span>›</span></button>
-   <button class="connect-menu-btn" onclick="editCustConnect()"><span class="connect-menu-ic" aria-hidden="true">${window.msgIcon?msgIcon('wa'):'💬'}</span>WhatsApp / Messenger Connect <span>›</span></button>
-   <button onclick="$('custMenu').classList.add('hidden');printStatement('${c.id}')">স্টেটমেন্ট প্রিন্ট / PDF <span>›</span></button>
-   <button onclick="$('custMenu').classList.add('hidden');exportStatementExcel('${c.id}')">স্টেটমেন্ট Excel <span>›</span></button>
-   <button class="danger" id="custDeleteBtn" onclick="delCust()">মুছো <span>›</span></button>
+   <button class="menu-item mi-profile" onclick="editCustProfile()"><span class="mi-ic" aria-hidden="true">✎</span><span class="mi-tx">প্রোফাইল এডিট</span><span>›</span></button>
+   <button class="connect-menu-btn" onclick="editCustConnect()"><span class="connect-menu-ic" aria-hidden="true">${window.msgIcon?msgIcon('wa'):'💬'}</span><span class="mi-tx">WhatsApp / Messenger Connect</span><span>›</span></button>
+   <button class="menu-item mi-print" onclick="$('custMenu').classList.add('hidden');printStatement('${c.id}')"><span class="mi-ic" aria-hidden="true">⎙</span><span class="mi-tx">স্টেটমেন্ট প্রিন্ট / PDF</span><span>›</span></button>
+   <button class="menu-item mi-excel" onclick="$('custMenu').classList.add('hidden');exportStatementExcel('${c.id}')"><span class="mi-ic" aria-hidden="true">▦</span><span class="mi-tx">স্টেটমেন্ট Excel</span><span>›</span></button>
+   <button class="menu-item mi-danger danger" id="custDeleteBtn" onclick="delCust()"><span class="mi-ic" aria-hidden="true">🗑</span><span class="mi-tx">মুছো</span><span>›</span></button>
    <small id="custDeleteState"></small>
   </div>
  </div></div>
