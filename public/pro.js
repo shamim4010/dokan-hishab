@@ -95,12 +95,25 @@ document.addEventListener('pointerdown',e=>{
   i.style.cssText=`width:${s}px;height:${s}px;left:${e.clientX-r.left-s/2}px;top:${e.clientY-r.top-s/2}px`;
   b.appendChild(i);setTimeout(()=>i.remove(),550);
 });
-/* loading bar around every API call */
+/* Loading line only for a genuinely slow foreground request.
+   Cached/instant calls and silent background prefetch never flash it. */
 const bar=document.createElement('div');bar.className='pro-bar';document.body.appendChild(bar);
-let busy=0;const baseApi=window.api;
-window.api=async function(...a){
-  if(++busy===1)bar.classList.add('on');
-  try{return await baseApi(...a)}finally{if(--busy===0)bar.classList.remove('on')}
+let busy=0,barShowTimer=0,barHideTimer=0;const baseApi=window.api;
+window.api=async function(url,opts={}){
+  if(opts&&opts._silent)return baseApi(url,opts);
+  if(++busy===1){
+    clearTimeout(barHideTimer);
+    barShowTimer=setTimeout(()=>{if(busy>0){bar.classList.remove('done');bar.classList.add('on')}},450);
+  }
+  try{return await baseApi(url,opts)}finally{
+    if(--busy===0){
+      clearTimeout(barShowTimer);
+      if(bar.classList.contains('on')){
+        bar.classList.add('done');
+        barHideTimer=setTimeout(()=>bar.classList.remove('on','done'),420);
+      }
+    }
+  }
 };
 /* cash note counter */
 const NOTES=[1000,500,200,100,50,20,10,5,2,1],qty={};
