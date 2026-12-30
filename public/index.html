@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>দোকান হিসাব — Premium Shop Accounting</title>
-<meta name="theme-color" content="#0b3b4f">
+<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v72">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1007,7 +1007,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.txncard:focus-v
  section{padding:18px 15px}
 }
 @media(max-width:400px){main{padding-left:11px;padding-right:11px}.card{padding:15px 13px}section{padding:16px 13px}}
-</style><link rel="stylesheet" href="/tw.css?v=11"><link rel="stylesheet" href="/pro.css?v=7"><link rel="stylesheet" href="/redesign.css?v=4"></head><body>
+</style><link rel="stylesheet" href="/tw.css?v=12"><link rel="stylesheet" href="/pro.css?v=8"><link rel="stylesheet" href="/redesign.css?v=5"></head><body>
 <div id="offlineBar">ইন্টারনেট নাই, হিসাব সেভ হবে না। সংযোগ ফিরলে আবার চেষ্টা করো।</div>
 <div id="loginScreen"><div class="loginbox">
  <div class="logo">DH</div><h1 id="loginShop">দোকান হিসাব</h1>
@@ -1150,7 +1150,7 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredIns
 async function installApp(){if(!deferredInstall)return toast('Browser menu থেকে "Add to Home screen" দাও');
  deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;
  const b=$('installBtn');if(b)b.classList.add('hidden')}
-if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+if('serviceWorker' in navigator){let swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(swReloaded||!sessionStorage.getItem('dokanSwV72'))return;swReloaded=true;location.reload()});navigator.serviceWorker.register('/sw.js?v=72',{updateViaCache:'none'}).then(r=>{sessionStorage.setItem('dokanSwV72','1');r.update()}).catch(()=>{})}
 // quick search + shortcuts
 function openSearch(){
  openModal(`<h2>খুঁজো</h2>
@@ -3078,5 +3078,5 @@ function labelTables(){document.querySelectorAll('#view table,#modalBox table').
 })();
 </script>
 <script src="/vendor/chart.umd.js"></script>
-<script src="/pro.js?v=14"></script>
+<script src="/pro.js?v=15"></script>
 </body></html>
