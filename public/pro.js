@@ -1,5 +1,5 @@
-/* v97: khata clean, no small texts, no statement-image button. WhatsApp/Messenger
-   click auto-attaches statement image + message. Connect lives in three-dot settings. */
+/* v98: baki member khata always shows SMS/WhatsApp/Messenger, even at zero due.
+   WhatsApp/Messenger click auto-attaches statement image + message. */
 (function(){
 const money=v=>'৳'+Number(v||0).toLocaleString('bn-BD',{maximumFractionDigits:2});
 const shopName=()=>document.getElementById('brandName')?.textContent||'দোকান হিসাব';
@@ -442,7 +442,7 @@ function mount(){
   ${limit?`<div>লিমিট ${money(limit)} · ${due>limit?'পার হয়েছে '+money(due-limit):'আরো দেওয়া যাবে '+money(limit-due)}</div><div class="mt-2 h-2 overflow-hidden rounded-full" style="background:#ffffff33"><div class="h-2" style="width:${pct}%;background:#ffb547"></div></div>`:''}
   ${c.promiseDate?`<div class="mt-2">দেওয়ার কথা: ${esc(c.promiseDate)}</div>`:''}</div>
   <div class="pro-quick">${[['pay','↓','জমা নিন'],['add','↑','বাকি দিন'],['remind','✉','তাগাদা'],['print','⎙','স্টেটমেন্ট']].map(([k,i,l])=>`<button type="button" data-k="${k}"><b aria-hidden="true">${i}</b>${l}</button>`).join('')}</div>
-  ${due>0?msgSendRow(c.phone,khataMsg(c,due),'',{whatsapp:c.whatsapp,messenger:c.messenger,statementId:c.id}):''}
+  ${msgSendRow(c.phone,khataMsg(c,due),'',{whatsapp:c.whatsapp,messenger:c.messenger,statementId:c.id})}
   <button type="button" class="btn gray w-full" data-k="edit">লিমিট, তারিখ ও নোট</button>
   ${c.khataNote?`<p class="rounded-2xl bg-soft p-3">${esc(c.khataNote)}</p>`:''}
   ${ages.length?'<h3 class="mb-2 mt-3 text-sm text-muted">বাকির বয়স</h3>'+ages.map(([k,v])=>`<div class="mb-2"><div class="flex justify-between"><span>${k}</span><b>${money(v)}</b></div><div class="h-2 rounded-full bg-soft"><div class="h-2 rounded-full bg-brand" style="width:${Math.min(100,Math.round(v/(due||1)*100))}%"></div></div></div>`).join(''):''}`;

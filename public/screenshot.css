@@ -68,6 +68,7 @@ body.dark .btn.gray{background:#1b1832}
 .btn.greenb{background:var(--cta);color:var(--on-cta)}
 .btn.ghost{background:transparent;color:var(--brand);border:1px solid var(--border);box-shadow:none}
 .btn.small{min-height:44px;border-radius:999px;font-size:15px;padding:8px 18px}
+.btn.khata-back-btn{min-height:58px;border-radius:999px;font-size:18px;font-weight:800;padding:14px 28px}
 .chip,.segmented button,.recenttabs button,.baki-tabs button,.admintab,.report-presets .btn{
  background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:999px;
  padding:11px 22px;font:inherit;font-weight:600;font-size:16px;min-height:48px;box-shadow:none;cursor:pointer}
