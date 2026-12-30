@@ -28,25 +28,34 @@ app.use((req,res,next)=>{ // body must be a plain object, never null/array/scala
   return res.status(400).json({error:'ভুল তথ্য পাঠানো হয়েছে'});
  next();});
 
-// v77 perf: gzip text responses (static shell + JSON). No new dependency.
-const _gzCache=new Map();
+// v86 perf: brotli/gzip text, ETag 304, immutable versioned assets. No new dependency.
+const _encCache=new Map();
 app.use((req,res,next)=>{
- if(!/\bgzip\b/.test(req.headers['accept-encoding']||''))return next();
+ const ae=req.headers['accept-encoding']||'';
+ const enc=/\bbr\b/.test(ae)?'br':/\bgzip\b/.test(ae)?'gzip':null;
+ if(!enc)return next();
  const origJson=res.json.bind(res);
  res.json=(body)=>{const raw=Buffer.from(JSON.stringify(body));
   if(raw.length<1024||res.headersSent)return origJson(body);
   res.setHeader('Content-Type','application/json; charset=utf-8');
-  res.setHeader('Content-Encoding','gzip');res.setHeader('Vary','Accept-Encoding');
-  return res.end(zlib.gzipSync(raw,{level:6}));};
- if(req.method==='GET'&&/\.(html|js|css|svg|webmanifest)$/.test(req.path)){
-  const file=path.join(__dirname,'public',path.normalize(req.path));
+  res.setHeader('Content-Encoding',enc);res.setHeader('Vary','Accept-Encoding');
+  return res.end(enc==='br'?zlib.brotliCompressSync(raw,{params:{[zlib.constants.BROTLI_PARAM_QUALITY]:5}}):zlib.gzipSync(raw,{level:6}));};
+ if(req.method==='GET'&&(req.path==='/'||/\.(html|js|css|svg|webmanifest)$/.test(req.path))){
+  const file=path.join(__dirname,'public',req.path==='/'?'index.html':path.normalize(req.path));
   if(file.startsWith(path.join(__dirname,'public'))&&fs.existsSync(file)&&fs.statSync(file).isFile()){
-   const mt=fs.statSync(file).mtimeMs;let hit=_gzCache.get(file);
-   if(!hit||hit.mt!==mt){hit={mt,buf:zlib.gzipSync(fs.readFileSync(file),{level:9})};_gzCache.set(file,hit)}
+   const st=fs.statSync(file),mt=st.mtimeMs;
+   const etag='"'+st.size.toString(36)+'-'+Math.floor(mt).toString(36)+'"';
+   const versioned=/[?&]v=/.test(req.originalUrl);
+   res.setHeader('ETag',etag);res.setHeader('Vary','Accept-Encoding');
+   res.setHeader('Cache-Control',versioned?'public, max-age=31536000, immutable':/\.html$/.test(file)?'no-cache':'public, max-age=604800');
+   if(req.headers['if-none-match']===etag){res.statusCode=304;return res.end()}
+   const key=file+':'+enc;let hit=_encCache.get(key);
+   if(!hit||hit.mt!==mt){const raw=fs.readFileSync(file);
+    hit={mt,buf:enc==='br'?zlib.brotliCompressSync(raw,{params:{[zlib.constants.BROTLI_PARAM_QUALITY]:11}}):zlib.gzipSync(raw,{level:9})};
+    _encCache.set(key,hit)}
    const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
    res.setHeader('Content-Type',types[path.extname(file)]||'text/plain');
-   res.setHeader('Content-Encoding','gzip');res.setHeader('Vary','Accept-Encoding');
-   res.setHeader('Cache-Control',/\.(html|js)$/.test(file)?'no-cache':'public, max-age=604800');
+   res.setHeader('Content-Encoding',enc);
    return res.end(hit.buf);
   }
  }
@@ -54,7 +63,7 @@ app.use((req,res,next)=>{
 });
 app.use(express.static(path.join(__dirname,'public'),{dotfiles:'ignore',index:false,etag:true,maxAge:'7d',
  setHeaders:(res,file)=>{ // shell সবসময় fresh (SW cache সামলায়), icon/manifest long cache
-  if(/\.(html|js)$/.test(file))res.setHeader('Cache-Control','no-cache');}}));
+  if(/\.html$/.test(file))res.setHeader('Cache-Control','no-cache');}}));
 const INCOME_CATS=['ফটোকপি','প্রিন্ট (সাদা-কালো)','প্রিন্ট (কালার)','ছবি / পাসপোর্ট সাইজ','ছবি এডিটিং','চাকরির আবেদন','অনলাইন ফর্ম','ল্যামিনেশন','স্ক্যানিং','স্পাইরাল বাইন্ডিং','কম্পিউটার সার্ভিস','অন্যান্য আয়'];
 const EXPENSE_CATS=['কাগজ','কালি / টোনার','বিদ্যুৎ বিল','দোকান ভাড়া','ইন্টারনেট','রক্ষণাবেক্ষণ','কর্মচারী বেতন','যন্ত্রপাতি কেনা','যাতায়াত','অন্যান্য খরচ'];
 const TOTAL_ENTRY_CAT='মোট বিক্রি (একসাথে)';
@@ -159,6 +168,7 @@ const entries=coll('entries','Entry'),customers=coll('customers','Customer'),pri
  closings=coll('closings','Closing'),stock=coll('stock','Stock'),history=coll('history','History'),
  recurring=coll('recurring','Recurring'),adjustments=coll('adjustments','Adjustment'),users=coll('users','User'),
  snapshots=coll('snapshots','Snapshot');
+const _dbReady=initDb(); // v86 start DB connect early, listen does not wait
 const snap=e=>e?{type:e.type,category:e.category,amount:e.amount,paidAmount:e.paidAmount,dueAmount:e.dueAmount,date:e.date,customerName:e.customerName||'',customerId:e.customerId||'',customerPhone:e.customerPhone||'',personName:e.personName||e.customerName||'',isOwnerWithdrawal:!!e.isOwnerWithdrawal,isOwnerRepayment:!!e.isOwnerRepayment,fullyReceived:!!e.fullyReceived,grossAmount:e.grossAmount,discountAmount:e.discountAmount,waivedAmount:e.waivedAmount,paymentMethod:e.paymentMethod||'',note:e.note||'',operator:e.operator||'',txnId:e.txnId||'',isTotalEntry:!!e.isTotalEntry,dateFrom:e.dateFrom||'',dateTo:e.dateTo||'',savedAt:e.savedAt||e.createdAt||null,deletedAt:e.deletedAt||null}:null;
 async function logHistory(action,entity,entityId,detail,extra={}){try{await history.add({action,entity,entityId:String(entityId||''),detail:detail||'',operator:str(extra.operator,60),before:extra.before||null,after:extra.after||null,at:new Date()});}catch{}}
 async function getSetting(key,def){if(usingMongo){const d=await models.Setting.findOne({key});return d?d.value:def;}return key in mem.settings?mem.settings[key]:def;}
@@ -449,6 +459,7 @@ async function resolveWithdrawalAccount(req,create){
 
 // Health check: শুধু ok, ভিতরের সংখ্যা/তথ্য বাইরে যাবে না
 app.get('/api/health',(req,res)=>res.json({ok:true}));
+app.use('/api',async(req,res,next)=>{try{await _dbReady}catch{}next()});
 
 // ---- Auth routes (only these two are public) ----
 const loginAttempts=new Map(); // key -> {count,until}
@@ -2425,9 +2436,11 @@ app.use((err,req,res,next)=>{ // no stack traces / internal details to client
  console.error('Server error:',err&&err.message);
  if(!res.headersSent)res.status(500).json({error:'সার্ভারে সমস্যা হয়েছে, আবার চেষ্টা করো'});});
 const PORT=process.env.PORT||3000;
-initDb().then(async()=>{
+// v86: listen immediately so Render cold start answers shell/health fast;
+// DB connect + snapshot finish in background, /api waits on _dbReady.
+app.listen(PORT,()=>console.log(`🖨️ Dokan Hishab v7 running: http://localhost:${PORT}`));
+_dbReady.then(async()=>{
  await setSetting('pin','').catch(()=>{}); // wipe any old plaintext PIN
  await autoDailySnapshot(true);
  setInterval(()=>autoDailySnapshot(true),6*60*60*1000).unref();
- app.listen(PORT,()=>console.log(`🖨️ Dokan Hishab v7 running: http://localhost:${PORT}`));
-});
+}).catch(e=>console.error('DB init:',e&&e.message));

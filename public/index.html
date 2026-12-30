@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>দোকান হিসাব — Premium Shop Accounting</title>
-<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v85">
+<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v86">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -11,7 +11,7 @@
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap"><link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript><script>fetch("/api/health").catch(()=>{})</script>
 <style>
 :root{--slate:#64748B}
 body.dark{--slate:#94A3B8}
@@ -1075,12 +1075,36 @@ let authToken=localStorage.getItem('dokanToken')||'';
 let currentUser=null;try{currentUser=JSON.parse(localStorage.getItem('dokanUser')||'null')}catch{}
 if(localStorage.getItem('dark')==='1')document.body.classList.add('dark');
 function toggleDark(){document.body.classList.toggle('dark');localStorage.setItem('dark',document.body.classList.contains('dark')?'1':'0');render()}
-async function api(url,opts={}){
+const _apiCacheable=url=>['/api/dashboard','/api/meta','/api/settings','/api/prices'].includes(url);
+function _apiCacheGet(url){try{const x=JSON.parse(localStorage.getItem('dokanCache:'+url)||'null');return x&&x.d!==undefined?x:null}catch{return null}}
+function _apiCacheClear(){try{Object.keys(localStorage).filter(k=>k.startsWith('dokanCache:')).forEach(k=>localStorage.removeItem(k))}catch{}}
+async function _apiFetch(url,opts){
  opts.headers={'Content-Type':'application/json','Authorization':'Bearer '+authToken,...(opts.headers||{})};
  const r=await fetch(url,opts);
  if(r.status===401){showLogin();throw new Error('আবার লগইন করো')}
  if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'সমস্যা হয়েছে');
  return r.json();
+}
+async function api(url,opts={}){
+ const method=(opts.method||'GET').toUpperCase();
+ if(method!=='GET'){_apiCacheClear();return _apiFetch(url,opts)} // হিসাব বদলালে cache বাদ, fresh আসবে
+ if(_apiCacheable(url)){
+  const hit=_apiCacheGet(url);
+  if(hit){
+   if(Date.now()-hit.t>8000){ // stale-while-revalidate: আগেরটা সাথে সাথে, পেছনে fresh
+    _apiFetch(url,{}).then(d=>{
+     const changed=JSON.stringify(d)!==JSON.stringify(hit.d);
+     try{localStorage.setItem('dokanCache:'+url,JSON.stringify({t:Date.now(),d}))}catch{}
+     if(changed&&url==='/api/dashboard'&&currentTab==='dash'&&currentUser)render();
+    }).catch(()=>{});
+   }
+   return hit.d;
+  }
+  const d=await _apiFetch(url,opts);
+  try{localStorage.setItem('dokanCache:'+url,JSON.stringify({t:Date.now(),d}))}catch{}
+  return d;
+ }
+ return _apiFetch(url,opts);
 }
 async function downloadAuthed(url,filename){
  const r=await fetch(url,{headers:{'Authorization':'Bearer '+authToken}});
@@ -1090,7 +1114,7 @@ async function downloadAuthed(url,filename){
 }
 function showLogin(){
  authToken='';currentUser=null;
- localStorage.removeItem('dokanToken');localStorage.removeItem('dokanUser');
+ localStorage.removeItem('dokanToken');localStorage.removeItem('dokanUser');_apiCacheClear();
  $('appLayout').style.display='none';$('bottomNav').style.display='none';
  $('loginScreen').classList.add('open');loadLoginUsers();
 }
@@ -1212,7 +1236,7 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredIns
 async function installApp(){if(!deferredInstall)return toast('Browser menu থেকে "Add to Home screen" দাও');
  deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;
  const b=$('installBtn');if(b)b.classList.add('hidden')}
-if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js?v=85',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})} // SPA: update এ full page reload না, নতুন shell পরের খোলায় আসবে
+if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js?v=86',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})} // SPA: update এ full page reload না, নতুন shell পরের খোলায় আসবে
 // quick search + shortcuts
 function openSearch(){
  openModal(`<h2>খুঁজো</h2>
@@ -3076,18 +3100,18 @@ async function adminImport(){
  toast('Restore হয়েছে: '+num(r.added)+' এন্ট্রি');await boot(false);render()}catch(e){uiAlert(e.message)}
 }
 async function boot(first=true){
- meta=await api('/api/meta');
+ if(first){buildNav();go(savedTab())} // skeleton/cache সাথে সাথে, API পেছনে
+ const [m,st,pr]=await Promise.all([api('/api/meta'),api('/api/settings').catch(()=>({})),api('/api/prices').catch(()=>[])]);
+ meta=m;settings=st;prices=pr;
  if(meta.user){currentUser=meta.user;localStorage.setItem('dokanUser',JSON.stringify(currentUser));
   $('whoAmI').textContent=currentUser.name+(currentUser.role==='admin'?' (অ্যাডমিন)':'')}
- settings=await api('/api/settings').catch(()=>({}));
  $('brandName').textContent=settings.shopName||'দোকান হিসাব';
  $('storage').textContent='ডেটা: '+meta.storage;
- prices=await api('/api/prices').catch(()=>[]);
- if(first){buildNav();go(savedTab())}
 }
 $('loginForm').onsubmit=doLogin;
 updateOnline();
 (async()=>{
+ if(authToken&&currentUser){enterApp();return} // refresh instant, token check API তেই হবে
  if(authToken){
   try{const me=await api('/api/auth/me');currentUser=me.user;await enterApp();return}
   catch{/* session sesh, login dekhaw */}
