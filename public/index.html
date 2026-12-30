@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>দোকান হিসাব — Premium Shop Accounting</title>
-<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v113">
+<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v114">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -11,7 +11,7 @@
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap"><link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript><script>fetch("/api/health").catch(()=>{})</script>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@600;700&display=swap"><link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@600;700&display=swap" rel="stylesheet"></noscript><script>fetch("/api/health").catch(()=>{})</script>
 <style>
 :root{--slate:#64748B}
 body.dark{--slate:#94A3B8}
@@ -1017,7 +1017,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.txncard:focus-v
 .txncard.payablepay::before{background:#DB2777}.txncard.payablepay .txn-amt b{color:#DB2777}.txncard.payablepay .typepill{background:rgba(219,39,119,.12);color:#DB2777}
 body.dark .txncard.income .txn-amt b{color:#34D399}body.dark .txncard.payment .txn-amt b{color:#60A5FA}
 body.dark .txncard.payable .txn-amt b{color:#FB923C}body.dark .txncard.payablepay .txn-amt b{color:#F472B6}
-</style><link rel="stylesheet" href="/tw.css?v=13"><link rel="stylesheet" href="/pro.css?v=9"><link rel="stylesheet" href="/redesign.css?v=7"><link rel="stylesheet" href="/screenshot.css?v=31"><link rel="stylesheet" href="/print.css?v=2"></head><body>
+</style><link rel="stylesheet" href="/tw.css?v=13"><link rel="stylesheet" href="/pro.css?v=9"><link rel="stylesheet" href="/redesign.css?v=7"><link rel="stylesheet" href="/screenshot.css?v=32"><link rel="stylesheet" href="/print.css?v=2"></head><body>
 <div id="offlineBar">ইন্টারনেট নাই, হিসাব সেভ হবে না। সংযোগ ফিরলে আবার চেষ্টা করো।</div>
 <div id="loginScreen"><div class="loginbox">
  <div class="logo">দ</div><h1 id="loginShop">দোকান হিসাব</h1><p class="login-sub">আপনার দোকানের পুরো হিসাব</p>
@@ -2456,19 +2456,19 @@ function editCustConnect(focus){
  const c=window._custPage;if(!c)return;const m=$('custMenu');if(m)m.classList.add('hidden');
  const waOn=!!c.whatsapp,msOn=!!c.messenger;
  openModal(`<div class="connect-page">
- <div class="connect-hero"><div class="connect-hero-ic" aria-hidden="true">💬</div>
+ <div class="connect-hero"><div class="connect-hero-ic" aria-hidden="true">${window.msgIcon?msgIcon('wa'):'💬'}${window.msgIcon?msgIcon('msgr'):''}</div>
   <h2>WhatsApp / Messenger Connect</h2>
   <p>${esc(c.name)} এর চ্যাটে স্টেটমেন্ট ছবি + সুন্দর মেসেজ পাঠাতে এখানে বসাও। মোবাইল নম্বরের থেকে আলাদা নম্বরও দেওয়া যাবে।</p></div>
  <form id="custConnectForm" class="connect-form">
   <div class="connect-card wa">
-   <div class="connect-card-head"><span class="connect-brand">🟢 WhatsApp</span><span class="connect-status ${waOn?'on':''}">${waOn?'Connect করা ✓':'মোবাইল নম্বরেই যাবে'}</span></div>
+   <div class="connect-card-head"><span class="connect-brand">${window.msgIcon?msgIcon('wa'):'🟢'} WhatsApp</span><span class="connect-status ${waOn?'on':''}">${waOn?'Connect করা ✓':'মোবাইল নম্বরেই যাবে'}</span></div>
    <label for="ccWhatsapp">WhatsApp নম্বর</label>
    <div class="connect-input-row"><input id="ccWhatsapp" type="tel" inputmode="tel" autocomplete="tel" placeholder="01 দিয়ে ১১ ডিজিটের নম্বর" value="${esc(c.whatsapp||'')}">
    <button type="button" class="connect-paste" onclick="pasteConnect('ccWhatsapp')">Paste</button></div>
    <small>ফাঁকা রাখলে মোবাইল নম্বরেই WhatsApp যাবে।</small>
   </div>
   <div class="connect-card msgr">
-   <div class="connect-card-head"><span class="connect-brand">🟣 Messenger</span><span class="connect-status ${msOn?'on':''}">${msOn?'Connect করা ✓':'Connect করা নাই'}</span></div>
+   <div class="connect-card-head"><span class="connect-brand">${window.msgIcon?msgIcon('msgr'):'🟣'} Messenger</span><span class="connect-status ${msOn?'on':''}">${msOn?'Connect করা ✓':'Connect করা নাই'}</span></div>
    <label for="ccMessenger">Messenger username / m.me link</label>
    <div class="connect-input-row"><input id="ccMessenger" autocomplete="off" placeholder="username অথবা m.me/username" value="${esc(c.messenger||'')}">
    <button type="button" class="connect-paste" onclick="pasteConnect('ccMessenger')">Paste</button></div>
@@ -2528,7 +2528,7 @@ async function openCustomerPage(id){
   <div class="custmenu hidden" id="custMenu">
    <h4>সেটিংস</h4>
    <button onclick="editCustProfile()">প্রোফাইল এডিট <span>›</span></button>
-   <button class="connect-menu-btn" onclick="editCustConnect()"><span class="connect-menu-ic" aria-hidden="true">💬</span>WhatsApp / Messenger Connect <span>›</span></button>
+   <button class="connect-menu-btn" onclick="editCustConnect()"><span class="connect-menu-ic" aria-hidden="true">${window.msgIcon?msgIcon('wa'):'💬'}</span>WhatsApp / Messenger Connect <span>›</span></button>
    <button onclick="$('custMenu').classList.add('hidden');printStatement('${c.id}')">স্টেটমেন্ট প্রিন্ট / PDF <span>›</span></button>
    <button onclick="$('custMenu').classList.add('hidden');exportStatementExcel('${c.id}')">স্টেটমেন্ট Excel <span>›</span></button>
    <button class="danger" id="custDeleteBtn" onclick="delCust()">মুছো <span>›</span></button>
@@ -3454,5 +3454,5 @@ function labelTables(){document.querySelectorAll('#view table,#modalBox table').
  scan();
 })();
 </script>
-<script>window._vendor={};window.loadVendor=function(src){return window._vendor[src]||(window._vendor[src]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)}))};window.loadChart=function(){return window.Chart?Promise.resolve():loadVendor('/vendor/chart.umd.js')};</script><script src="/pro.js?v=35"></script><script src="/features.js?v=7"></script><script src="/screenshot.js?v=5"></script><script src="/export.js?v=9"></script>
+<script>window._vendor={};window.loadVendor=function(src){return window._vendor[src]||(window._vendor[src]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)}))};window.loadChart=function(){return window.Chart?Promise.resolve():loadVendor('/vendor/chart.umd.js')};</script><script src="/pro.js?v=36"></script><script src="/features.js?v=7"></script><script src="/screenshot.js?v=5"></script><script src="/export.js?v=10"></script>
 </body></html>

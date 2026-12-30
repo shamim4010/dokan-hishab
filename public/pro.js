@@ -6,22 +6,30 @@ const money=v=>'৳'+Number(v||0).toLocaleString('bn-BD',{maximumFractionDigits:
 const shopName=()=>document.getElementById('brandName')?.textContent||'দোকান হিসাব';
 const intlPhone=p=>{let d=String(p||'').replace(/[^\d]/g,'');if(d.startsWith('880'))return d;if(d.startsWith('01')&&d.length===11)return '88'+d;return ''};
 window.receiptMsg=r=>{const lines=[`আসসালামু আলাইকুম${r.customerName?' '+r.customerName:''} 🌸`,
- `${r.shopName||shopName()} থেকে রসিদ 🧾`,`রসিদ নং: ${r.receiptNo||''} | তারিখ: ${r.date||''}`,
- `কাজ: ${r.category||'সার্ভিস'}`,`মোট: ${money(r.total)} | জমা: ${money(r.paid)} (${r.method||'নগদ'})`];
- if(Number(r.due)>0)lines.push(`এই বাকি: ${money(r.due)}`);else lines.push('পুরো টাকা পরিশোধ হয়েছে ✅');
- if(r.dueAfter!=null)lines.push(`মোট বাকি: ${money(r.dueAfter)}`);
- lines.push('ধন্যবাদ, আবার আসবেন ❤️');return lines.join('\n')};
-window.khataMsg=(c,due)=>{const lines=[`আসসালামু আলাইকুম ${c.name} 🌸`];
- if(Number(due)>0){lines.push(`${shopName()} থেকে জানাচ্ছি, আপনার মোট বাকি ${money(due)}।`);
-  if(c.promiseDate)lines.push(`দেওয়ার তারিখ: ${c.promiseDate}`);
-  lines.push('সুবিধামতো পরিশোধ করলে উপকার হয়। ধন্যবাদ ❤️');}
- else lines.push(`${shopName()} এর খাতায় আপনার কোনো বাকি নেই ✅ ধন্যবাদ ❤️`);
+ `✨ ${r.shopName||shopName()} ✨`,'━━━━━━━━━━━━━━',
+ `🧾 রসিদ নং: ${r.receiptNo||''}  •  📅 ${r.date||''}`,
+ `🛠 কাজ: ${r.category||'সার্ভিস'}`,
+ `💵 মোট: ${money(r.total)}  •  জমা: ${money(r.paid)} (${r.method||'নগদ'})`];
+ if(Number(r.due)>0)lines.push(`📌 এই বাকি: ${money(r.due)}`);else lines.push('✅ পুরো টাকা পরিশোধ হয়েছে');
+ if(r.dueAfter!=null)lines.push(`💰 মোট বাকি: ${money(r.dueAfter)}`);
+ lines.push('━━━━━━━━━━━━━━','ধন্যবাদ, আবার আসবেন ❤️');return lines.join('\n')};
+window.khataMsg=(c,due)=>{const lines=[`আসসালামু আলাইকুম ${c.name} 🌸`,`✨ ${shopName()} ✨`,'━━━━━━━━━━━━━━'];
+ if(Number(due)>0){lines.push(`💰 আপনার মোট বাকি: ${money(due)}`);
+  if(c.promiseDate)lines.push(`📅 দেওয়ার তারিখ: ${c.promiseDate}`);
+  lines.push('সুবিধামতো পরিশোধ করলে উপকার হয়।');}
+ else lines.push('✅ আপনার কোনো বাকি নেই');
+ lines.push('━━━━━━━━━━━━━━','ধন্যবাদ ❤️');
  return lines.join('\n')};
+/* v114: original brand icons (inline SVG, no emoji lookalikes) */
+window.msgIcon=function(kind){
+ if(kind==='wa')return `<svg class="brand-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="12" fill="#25D366"/><path d="M12 3.6a8.4 8.4 0 0 0-7.2 12.7L3.7 20.4l4.2-1.1A8.4 8.4 0 1 0 12 3.6z" fill="none" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/><path transform="translate(7.1 7.1) scale(.41)" fill="#fff" d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>`;
+ if(kind==='msgr')return `<svg class="brand-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><defs><linearGradient id="msgrGrad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0099FF"/><stop offset=".45" stop-color="#A033FF"/><stop offset=".75" stop-color="#FF5280"/><stop offset="1" stop-color="#FF7061"/></linearGradient></defs><path fill="url(#msgrGrad)" d="M12 2C6.4 2 2 6.1 2 11.2c0 2.9 1.4 5.5 3.7 7.2V22l3.4-1.9c.9.3 1.9.4 2.9.4 5.6 0 10-4.1 10-9.3S17.6 2 12 2z"/><path fill="#fff" d="M13.4 6.2 7.9 13h3.3l-1 4.8 5.9-6.8h-3.4l.7-4.8z"/></svg>`;
+ return `<svg class="brand-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="12" fill="#1D9BF0"/><rect x="4.6" y="7" width="14.8" height="10" rx="2" fill="#fff"/><path d="M5.4 8.2 12 13l6.6-4.8" fill="none" stroke="#1D9BF0" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;};
 window.msgSendRow=(phone,text,label,opts={})=>{
  const btns=[
-  `<button type="button" class="msg-btn sms" data-msg="sms" aria-label="SMS পাঠাও" title="SMS" data-phone="${esc(phone||'')}" data-text="${encodeURIComponent(text)}"><span class="msg-ic">✉</span>${opts.iconsOnly?'':'SMS'}</button>`,
-  `<button type="button" class="msg-btn wa" data-msg="wa" aria-label="WhatsApp এ পাঠাও" title="WhatsApp" ${opts.statementId?`data-stmt="wa" data-cust="${esc(opts.statementId)}"`:''} data-phone="${esc(opts.whatsapp||phone||'')}" data-text="${encodeURIComponent(text)}"><span class="msg-ic">☎</span>${opts.iconsOnly?'':'WhatsApp'+(opts.whatsapp?' ✓':'')}</button>`,
-  `<button type="button" class="msg-btn msgr" data-msg="msgr" aria-label="Messenger এ পাঠাও" title="Messenger" ${opts.statementId?`data-stmt="msgr" data-cust="${esc(opts.statementId)}"`:''} data-msgr="${esc(opts.messenger||'')}" data-text="${encodeURIComponent(text)}"><span class="msg-ic">💬</span>${opts.iconsOnly?'':'Messenger'+(opts.messenger?' ✓':'')}</button>`].join('');
+  `<button type="button" class="msg-btn sms" data-msg="sms" aria-label="SMS পাঠাও" title="SMS" data-phone="${esc(phone||'')}" data-text="${encodeURIComponent(text)}">${msgIcon('sms')}${opts.iconsOnly?'':'SMS'}</button>`,
+  `<button type="button" class="msg-btn wa" data-msg="wa" aria-label="WhatsApp এ পাঠাও" title="WhatsApp" ${opts.statementId?`data-stmt="wa" data-cust="${esc(opts.statementId)}"`:''} data-phone="${esc(opts.whatsapp||phone||'')}" data-text="${encodeURIComponent(text)}">${msgIcon('wa')}${opts.iconsOnly?'':'WhatsApp'+(opts.whatsapp?' ✓':'')}</button>`,
+  `<button type="button" class="msg-btn msgr" data-msg="msgr" aria-label="Messenger এ পাঠাও" title="Messenger" ${opts.statementId?`data-stmt="msgr" data-cust="${esc(opts.statementId)}"`:''} data-msgr="${esc(opts.messenger||'')}" data-text="${encodeURIComponent(text)}">${msgIcon('msgr')}${opts.iconsOnly?'':'Messenger'+(opts.messenger?' ✓':'')}</button>`].join('');
  return opts.iconsOnly?`<span class="msg-icons">${btns}</span>`:`<div class="msg-send"><div class="msg-send-row">${btns}</div></div>`};
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-msg]');if(!b)return;

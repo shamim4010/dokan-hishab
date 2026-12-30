@@ -168,14 +168,14 @@ window.printStatement=async function(id){
    upload fails the image is copied/downloaded and the chat still opens. */
 const statementMsg=(c,s,money)=>{
   const due=Number(c.dueAmount||0),payable=Number(c.payableDue||0),lines=[`আসসালামু আলাইকুম ${c.name} 🌸`,
-   `🧾 ${s.name} থেকে আপনার বাকির স্টেটমেন্ট পাঠালাম।`];
+   `✨ ${s.name} ✨`,'━━━━━━━━━━━━━━','🧾 আপনার বাকির স্টেটমেন্ট পাঠালাম।'];
   if(due>0){lines.push(`💰 বর্তমান বাকি: ${money(due)}`);
     if(c.promiseDate)lines.push(`📅 দেওয়ার তারিখ: ${c.promiseDate}`);}
   else lines.push('✅ আপনার কোনো বাকি নেই।');
   if(payable>0)lines.push(`🔴 আমাদের কাছে আপনার পাওনা (দেনা): ${money(payable)}`);
   lines.push(`🛒 মোট কেনাকাটা: ${money(c.totalPurchases)} | জমা: ${money(c.totalPaid)}`);
   lines.push('ছবিতে শেষ লেনদেনগুলো দেওয়া আছে। হিসাব ভুল মনে হলে জানাবেন।');
-  lines.push(`ধন্যবাদ, আবার আসবেন ❤️ — ${s.name}${s.phone?' • '+s.phone:''}`);
+  lines.push('━━━━━━━━━━━━━━',`ধন্যবাদ, আবার আসবেন ❤️ — ${s.name}${s.phone?' • '+s.phone:''}`);
   return lines.join('\n');};
 const _stmtPrep=new Map();
 window.prepStatement=function(id,sig){
@@ -205,7 +205,7 @@ window.shareStatementImage=async function(id,target){
     if(!window.__nikoshLoaded){await loadVendor('/nikosh-font.js?v=1');
       const face=new FontFace('Nikosh',`url(${window.__nikoshFont}) format('woff2')`,{weight:'400 700'});
       document.fonts.add(await face.load());window.__nikoshLoaded=true;}
-    await document.fonts.load('700 40px Nikosh');await document.fonts.ready;
+    await Promise.allSettled([document.fonts.load('700 40px Nikosh'),document.fonts.load('800 42px "Baloo Da 2"'),document.fonts.load('700 30px "Noto Serif Bengali"')]);await document.fonts.ready;
   }catch(e){}
   const W=960,pad=34,rowH=54;
   const listH=58+Math.max(1,rows.length)*rowH;
@@ -234,13 +234,13 @@ window.shareStatementImage=async function(id,target){
   x.restore();
   const tx=lx+ls+22;
   x.fillStyle='#fff';x.textAlign='left';
-  x.font=F(700,42);x.fillText(clip(s.name,W-pad*2-(tx-pad)-250),tx,pad+58);
+  x.font=FB(800,44);x.fillText(clip(s.name,W-pad*2-(tx-pad)-250),tx,pad+58);
   x.font=F(400,25);x.globalAlpha=.88;
   x.fillText(clip([s.address,s.phone,s.ownerName?'মালিক: '+s.ownerName:''].filter(Boolean).join('  •  ')||'কম্পিউটার • প্রিন্ট • অনলাইন সার্ভিস',W-pad*2-(tx-pad)-250),tx,pad+96);
   x.globalAlpha=1;x.textAlign='right';
-  x.font=F(700,31);x.fillText('স্টেটমেন্ট',W-pad-30,pad+58);
+  x.font=FB(700,32);x.fillText('স্টেটমেন্ট',W-pad-30,pad+58);
   x.font=F(400,24);x.globalAlpha=.88;x.fillText(bnDate(new Date().toISOString().slice(0,10)),W-pad-30,pad+96);x.globalAlpha=1;
-  x.textAlign='left';x.font=F(700,31);
+  x.textAlign='left';x.font=FB(700,33);
   x.fillText(clip(c.name,600),pad+30,pad+140);
   if(c.phone){x.font=F(400,25);x.globalAlpha=.9;x.textAlign='right';
     x.fillText(c.phone,W-pad-30,pad+140);x.globalAlpha=1;}
@@ -249,7 +249,7 @@ window.shareStatementImage=async function(id,target){
   x.fillStyle='#e7f7ee';rr(pad,hy,W-pad*2,132,26);x.fill(); // পাওনা সবুজ
   x.textAlign='left';x.fillStyle='#6b6486';x.font=F(700,27);
   x.fillText(due>0?'বর্তমান বাকি':'বর্তমান বাকি নেই 🎉',pad+30,hy+52);
-  x.fillStyle='#15803d';x.font=F(700,58);
+  x.fillStyle='#15803d';x.font=FB(800,60);
   x.fillText(money(due),pad+30,hy+112);
   if(due>0&&c.promiseDate){x.textAlign='right';x.fillStyle='#6b6486';x.font=F(400,25);
     x.fillText('দেওয়ার তারিখ',W-pad-30,hy+52);
@@ -259,7 +259,7 @@ window.shareStatementImage=async function(id,target){
   if(payableDue>0){x.fillStyle='#fee2e2';rr(pad,ky,W-pad*2,92,24);x.fill();
     x.textAlign='left';x.fillStyle='#7f1d1d';x.font=F(700,27);
     x.fillText('মোট দেনা (আপনি পাবেন)',pad+30,ky+58);
-    x.textAlign='right';x.fillStyle='#dc2626';x.font=F(700,44);
+    x.textAlign='right';x.fillStyle='#dc2626';x.font=FB(800,46);
     x.fillText(money(payableDue),W-pad-30,ky+62);ky+=92+16;}
   /* two small totals that explain the due */
   const kw=(W-pad*2-16)/2;

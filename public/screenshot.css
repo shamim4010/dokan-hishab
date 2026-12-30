@@ -989,3 +989,26 @@ body.dark .cust-net-card b{color:#34d399}body.dark .cust-net-card.payable b{colo
  .recentgroup .txncard.compact{padding:14px 15px;min-height:80px}
  .recentgroup .txncard.compact .txn-service{font-size:17.5px}
 }
+
+
+/* v114: Google stylish fonts (Baloo Da 2 headings/amounts/buttons,
+   Hind Siliguri readable body) + original brand icons, slightly bigger */
+h1,h2,h3,.brand,#brandName,.topbar h1,.custhead-name h2,
+.card .val,.khata-hero-amt,.dash-item .val,.cust-total-card b,
+.btn,.msg-btn,.bottomnav button,aside nav button,.chip,.tabbtn{
+ font-family:"Baloo Da 2","Hind Siliguri",system-ui,sans-serif;letter-spacing:.1px}
+.topbar h1{font-weight:800}
+.brand-ic{width:25px;height:25px;flex:none;display:block;filter:drop-shadow(0 3px 6px #0003)}
+.msg-icons{gap:7px}
+.msg-icons .msg-btn{width:45px;height:45px;min-height:45px;background:none!important;box-shadow:none;overflow:visible}
+.msg-icons .msg-btn::after{display:none}
+.msg-icons .brand-ic{width:43px;height:43px}
+.msg-send-row .brand-ic{width:27px;height:27px}
+.connect-brand{display:inline-flex;align-items:center;gap:8px}
+.connect-brand .brand-ic{width:28px;height:28px}
+.connect-hero-ic{display:flex;justify-content:center;gap:10px;background:none;box-shadow:none;width:auto;height:auto}
+.connect-hero-ic .brand-ic{width:52px;height:52px}
+.connect-menu-ic{background:none}
+.connect-menu-ic .brand-ic{width:32px;height:32px}
+
+.msg-send-row .brand-ic{background:#fff;border-radius:50%;padding:2px}
