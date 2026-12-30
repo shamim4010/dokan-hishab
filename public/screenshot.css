@@ -665,3 +665,41 @@ body.dark .saved-chip.due{background:#3a2a05;color:#fbbf24;border-color:#713f12}
 .saved-nav{display:flex;gap:12px;width:100%}
 .saved-nav .btn{flex:1;min-height:58px;border-radius:22px;font-size:17px}
 .saved-close{background:none;border:0;color:var(--muted);font:inherit;font-weight:600;padding:10px;cursor:pointer}
+
+/* v89 QA: dark contrast, nav padding, summary grids, a11y, layout waste */
+html{color-scheme:light}body.dark{color-scheme:dark}
+body.dark input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(.85) brightness(1.4);opacity:.9}
+input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.75}
+body.dark .chip{background:#1e1a38;border-color:#ffffff2e;color:#f0efff}
+body.dark .chip.sel,body.dark .methodchips .chip.sel,body.dark .recenttabs .chip.sel{
+ background:linear-gradient(100deg,#6ff5c8,#3fd2f2);color:#05231c;border-color:transparent;font-weight:800}
+.chip.sel{font-weight:800}
+body.dark .badge{background:#232040;border-color:#ffffff2b;color:#e6e2ff}
+body.dark .badge.paid{background:#052e22;color:#4ade80;border-color:#14532d}
+body.dark .badge.partial{background:#3a2a05;color:#fbbf24;border-color:#713f12}
+body.dark .badge.due{background:#3b0f1c;color:#fda4af;border-color:#881337}
+.badge.paid{background:#dcfce7;color:#15803d;border-color:#bbf7d0}
+.badge.partial{background:#fef3c7;color:#b45309;border-color:#fde68a}
+.badge.due{background:#ffe4e6;color:#be123c;border-color:#fecdd3}
+.filepick{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 14px;border:1.5px dashed var(--border);
+ border-radius:14px;background:var(--surface);color:var(--text);font-weight:600;cursor:pointer;overflow:hidden}
+.filepick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.filepick input[type="file"]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.filepick:focus-within{outline:3px solid var(--brand);outline-offset:2px}
+html body main{padding-bottom:calc(158px + env(safe-area-inset-bottom))}
+@media(min-width:821px){html body main{padding-bottom:54px}}
+.modal .box{padding-bottom:calc(158px + env(safe-area-inset-bottom))}
+.cards,.report-cards,.dash-top,.duemeta{grid-auto-rows:1fr;align-items:stretch}
+.cards>*,.report-cards>*,.dash-top>*,.duemeta>*{min-width:0;height:100%}
+.cards .val,.report-cards .val,.dash-mini .val,.duemeta b{overflow-wrap:anywhere}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,.csel-btn:focus-visible{
+ outline:3px solid var(--brand);outline-offset:2px}
+.bottomnav button{min-height:52px}
+@media(max-width:640px){
+ html body main{padding:14px 14px calc(158px + env(safe-area-inset-bottom))}
+ #view{gap:12px}
+ section,.card,.report-sec,.report-card,.report-date-card{padding:17px}
+ .topbar h1{font-size:28px}
+ .dash-hero,.shot-hero{padding:20px}
+}
+@media(max-width:640px){html body .topbar{margin:0 -14px;padding:14px 14px 10px}}

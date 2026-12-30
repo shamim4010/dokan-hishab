@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>দোকান হিসাব — Premium Shop Accounting</title>
-<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v88">
+<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v89">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1007,7 +1007,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.txncard:focus-v
  section{padding:18px 15px}
 }
 @media(max-width:400px){main{padding-left:11px;padding-right:11px}.card{padding:15px 13px}section{padding:16px 13px}}
-</style><link rel="stylesheet" href="/tw.css?v=13"><link rel="stylesheet" href="/pro.css?v=9"><link rel="stylesheet" href="/redesign.css?v=7"><link rel="stylesheet" href="/screenshot.css?v=9"><link rel="stylesheet" href="/print.css?v=1"></head><body>
+</style><link rel="stylesheet" href="/tw.css?v=13"><link rel="stylesheet" href="/pro.css?v=9"><link rel="stylesheet" href="/redesign.css?v=7"><link rel="stylesheet" href="/screenshot.css?v=10"><link rel="stylesheet" href="/print.css?v=1"></head><body>
 <div id="offlineBar">ইন্টারনেট নাই, হিসাব সেভ হবে না। সংযোগ ফিরলে আবার চেষ্টা করো।</div>
 <div id="loginScreen"><div class="loginbox">
  <div class="logo">দ</div><h1 id="loginShop">দোকান হিসাব</h1><p class="login-sub">আপনার দোকানের পুরো হিসাব</p>
@@ -1030,22 +1030,22 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.txncard:focus-v
 <main>
  <div class="topbar"><div class="page-heading"><h1 id="pageTitle">ড্যাশবোর্ড</h1></div>
  <div class="row" style="flex:0"><span class="pill" id="netPill">অনলাইন</span><button class="iconbtn" onclick="openSearch()" title="খুঁজো (Ctrl+K)" aria-label="খুঁজো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4"/></svg></button>
- <button class="iconbtn hidden" id="installBtn" onclick="installApp()" title="App install করো">Install</button>
- <button class="iconbtn" onclick="toggleDark()" title="Dark mode" aria-label="Dark mode"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14A8 8 0 0110 4a8 8 0 1010 10z"/></svg></button>
+ <button class="iconbtn hidden" id="installBtn" onclick="installApp()" title="অ্যাপ ইনস্টল করো" aria-label="অ্যাপ ইনস্টল করো">ইনস্টল</button>
+ <button class="iconbtn" onclick="toggleDark()" title="ডার্ক মোড" aria-label="ডার্ক মোড চালু/বন্ধ"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14A8 8 0 0110 4a8 8 0 1010 10z"/></svg></button>
  <button class="btn" onclick="go('add')">+ নতুন হিসাব</button>
  <div class="userbox"><b id="whoAmI">—</b>
   <button class="btn small gray" onclick="logout()">লগআউট</button></div></div></div>
  <div id="view"></div>
 </main>
 </div>
-<nav class="bottomnav" id="bottomNav"></nav>
-<div class="modal" id="modal"><div class="box" id="modalBox"></div></div>
+<nav class="bottomnav" id="bottomNav" aria-label="মূল মেনু"></nav>
+<div class="modal" id="modal"><div class="box" id="modalBox" role="dialog" aria-modal="true"></div></div>
 <div class="dlg-backdrop" id="dlgBackdrop" hidden><form class="dlg-box" id="dlgBox" role="alertdialog" aria-modal="true" aria-labelledby="dlgTitle">
 <div class="dlg-icon" id="dlgIcon" aria-hidden="true">!</div>
 <h2 id="dlgTitle"></h2><p id="dlgMsg"></p>
 <div id="dlgExtra"></div>
 <div class="dlg-actions" id="dlgActions"></div></form></div>
-<div id="printArea"></div><div id="toast"></div>
+<div id="printArea"></div><div id="toast" role="status" aria-live="polite"></div>
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1075,9 +1075,37 @@ let authToken=localStorage.getItem('dokanToken')||'';
 let currentUser=null;try{currentUser=JSON.parse(localStorage.getItem('dokanUser')||'null')}catch{}
 if(localStorage.getItem('dark')==='1')document.body.classList.add('dark');
 function toggleDark(){document.body.classList.toggle('dark');localStorage.setItem('dark',document.body.classList.contains('dark')?'1':'0');render()}
-const _apiCacheable=url=>['/api/dashboard','/api/meta','/api/settings','/api/prices'].includes(url);
-function _apiCacheGet(url){try{const x=JSON.parse(localStorage.getItem('dokanCache:'+url)||'null');return x&&x.d!==undefined?x:null}catch{return null}}
-function _apiCacheClear(){try{Object.keys(localStorage).filter(k=>k.startsWith('dokanCache:')).forEach(k=>localStorage.removeItem(k))}catch{}}
+// Instant navigation: সব page এর GET data SWR cache (memory + localStorage)।
+// নিজের হিসাব বদলালেই (non-GET) পুরা cache বাদ, তাই নিজের data কখনো পুরনো দেখাবে না।
+const _apiCacheable=url=>/^\/api\/(dashboard|meta|settings|prices|customers|stock|cash|closings|recurring|history|entries|report|daily-summary|services\/stats|withdrawals\/people|features\/(permissions|suppliers|installments))/.test(url);
+const _apiMem=new Map();
+function _apiCacheGet(url){if(_apiMem.has(url))return _apiMem.get(url);
+ try{const x=JSON.parse(localStorage.getItem('dokanCache:'+url)||'null');
+  if(x&&x.d!==undefined){_apiMem.set(url,x);return x}}catch{}return null}
+function _apiCacheSet(url,d){const x={t:Date.now(),d};_apiMem.set(url,x);
+ try{localStorage.setItem('dokanCache:'+url,JSON.stringify(x))}catch{}}
+function _apiCacheClear(){_apiMem.clear();
+ try{Object.keys(localStorage).filter(k=>k.startsWith('dokanCache:')).forEach(k=>localStorage.removeItem(k))}catch{}}
+const _TAB_PREFETCH={dash:['/api/dashboard'],
+ add:['/api/prices','/api/customers','/api/recurring'],
+ due:['/api/customers?q=','/api/customers/areas'],customers:['/api/customers?q=','/api/customers/areas'],
+ income:['/api/entries?type=income&q=&from=&to=&category=&status=&method=','/api/history'],
+ expense:['/api/entries?type=expense&q=&from=&to=&category=&status=&method=','/api/history'],
+ report:['/api/report?kind=all'],stock:['/api/stock'],cash:['/api/cash'],
+ services:['/api/prices','/api/services/stats'],settings:['/api/settings']};
+let _prefetchBusy=false;
+function prefetchTab(tab){if(!authToken||!navigator.onLine)return;
+ (_TAB_PREFETCH[tab]||[]).forEach(u=>{const hit=_apiCacheGet(u);
+  if(!hit||Date.now()-hit.t>20000)api(u).catch(()=>{})})}
+function prefetchAllIdle(){if(_prefetchBusy||!authToken)return;_prefetchBusy=true;
+ const run=()=>{if(document.hidden||!navigator.onLine){_prefetchBusy=false;return}
+  const urls=[...new Set(Object.values(_TAB_PREFETCH).flat())]
+   .filter(u=>{const h=_apiCacheGet(u);return!h||Date.now()-h.t>20000});
+  let i=0;const next=()=>{if(i>=urls.length){_prefetchBusy=false;return}
+   api(urls[i++]).catch(()=>{}).finally(()=>setTimeout(next,60))};next()};
+ if(window.requestIdleCallback)requestIdleCallback(run,{timeout:2500});else setTimeout(run,900)}
+document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('[data-tab]');
+ if(b)prefetchTab(b.dataset.tab)},{passive:true});
 async function _apiFetch(url,opts){
  opts.headers={'Content-Type':'application/json','Authorization':'Bearer '+authToken,...(opts.headers||{})};
  const r=await fetch(url,opts);
@@ -1087,22 +1115,31 @@ async function _apiFetch(url,opts){
 }
 async function api(url,opts={}){
  const method=(opts.method||'GET').toUpperCase();
- if(method!=='GET'){_apiCacheClear();return _apiFetch(url,opts)} // হিসাব বদলালে cache বাদ, fresh আসবে
+ if(method!=='GET'){_apiCacheClear();const r=await _apiFetch(url,opts);prefetchAllIdle();return r}
  if(_apiCacheable(url)){
   const hit=_apiCacheGet(url);
   if(hit){
-   if(Date.now()-hit.t>8000){ // stale-while-revalidate: আগেরটা সাথে সাথে, পেছনে fresh
+   const _static=/^\/api\/(meta|settings|prices|customers\/areas)/.test(url);
+   if(!_static||Date.now()-hit.t>20000){ // cache থেকে সাথে সাথে, পেছনে fresh যাচাই, মোট কখনো পুরনো থাকবে না
     _apiFetch(url,{}).then(d=>{
      const changed=JSON.stringify(d)!==JSON.stringify(hit.d);
-     try{localStorage.setItem('dokanCache:'+url,JSON.stringify({t:Date.now(),d}))}catch{}
-     if(changed&&url==='/api/dashboard'&&currentTab==='dash'&&currentUser)render();
+     _apiCacheSet(url,d);
+     // input-ওয়ালা page এ auto re-render নয় (লেখা/ফিল্টার হারাবে), পরের navigation এ fresh পাবে
+     const _typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'');
+     const _listClean=(currentTab==='income'||currentTab==='expense')
+      &&!($('q')?.value||$('from')?.value||$('to')?.value||$('catF')?.value||$('statusF')?.value||$('methodF')?.value);
+     const _custClean=(currentTab==='due'||currentTab==='customers')&&!($('cq')?.value);
+     if(changed&&currentUser&&!document.querySelector('.modal.open')&&!_typing
+      &&(['dash','report','stock','cash'].includes(currentTab)||_listClean||_custClean)){
+       const y=window.scrollY;render();restoreScroll(y)}
+     else if(changed&&currentUser&&window._custPageId&&url.includes('/ledger')
+      &&!document.querySelector('.modal.open')&&!_typing){
+       const y=window.scrollY;openCustomerPage(window._custPageId).then(()=>restoreScroll(y))}
     }).catch(()=>{});
    }
    return hit.d;
   }
-  const d=await _apiFetch(url,opts);
-  try{localStorage.setItem('dokanCache:'+url,JSON.stringify({t:Date.now(),d}))}catch{}
-  return d;
+  const d=await _apiFetch(url,opts);_apiCacheSet(url,d);return d;
  }
  return _apiFetch(url,opts);
 }
@@ -1149,7 +1186,7 @@ async function enterApp(){
  $('loginScreen').classList.remove('open');
  $('appLayout').style.display='';$('bottomNav').style.display='';
  $('whoAmI').textContent=currentUser?(currentUser.name+(currentUser.role==='admin'?' (অ্যাডমিন)':'')):'—';
- await boot(true);
+ await boot(true);prefetchAllIdle();
  const dp=new URLSearchParams(location.search);
  if(dp.get('drive')){
   history.replaceState({},'',location.pathname);
@@ -1240,7 +1277,7 @@ window.addEventListener('offline',updateOnline);
 let deferredInstall=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;
  const b=$('installBtn');if(b)b.classList.remove('hidden')});
-async function installApp(){if(!deferredInstall)return toast('Browser menu থেকে "Add to Home screen" দাও');
+async function installApp(){if(!deferredInstall)return toast('ব্রাউজার মেনু থেকে "হোম স্ক্রিনে যোগ করো" দাও');
  deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;
  const b=$('installBtn');if(b)b.classList.add('hidden')}
 if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js?v=87',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})} // SPA: update এ full page reload না, নতুন shell পরের খোলায় আসবে
@@ -1293,7 +1330,7 @@ function buildNav(){
  const main5=['dash','due','add','report'];
  $('bottomNav').innerHTML=main5.map(id=>{const t=TABS.find(x=>x[0]===id);
   const LBL={dash:'হোম',due:'বাকি',add:'',report:'রিপোর্ট'};return `<button data-tab="${t[0]}" onclick="go('${t[0]}')" aria-label="${t[2]}"><span class="ic">${t[1]}</span>${LBL[t[0]]}</button>`}).join('')
-  +`<button onclick="openMore()"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span>আরো</button>`;
+  +`<button data-tab="more" onclick="openMore()" aria-label="আরো মেনু"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span>আরো</button>`;
 }
 function openMore(){
  openModal('<h2>সব মেনু</h2><div class="moremenu">'
@@ -1302,18 +1339,22 @@ function openMore(){
 }
 window.addEventListener('hashchange',()=>{if(currentUser&&location.hash.replace('#','')!==currentTab)go(savedTab())});
 const savedTab=()=>{const h=location.hash.replace('#','');const t=TABS.some(x=>x[0]===h)?h:localStorage.getItem('dokanTab');return TABS.some(x=>x[0]===t)?t:'dash'};
-function go(tab){if(!TABS.some(x=>x[0]===tab))tab='dash';closeOverlays();window._custPage=null;window._custPageId=null;currentTab=tab;const t=TABS.find(x=>x[0]===tab);
+function go(tab){if(!TABS.some(x=>x[0]===tab))tab='dash';if(tab!=='add'){editId=null;window._editOrigin=null;window._editReturn=''}closeOverlays();window._custPage=null;window._custPageId=null;currentTab=tab;const t=TABS.find(x=>x[0]===tab);
  localStorage.setItem('dokanTab',tab);if(location.hash!=='#'+tab)history.replaceState({},'',location.pathname+location.search+'#'+tab);
  $('pageTitle').textContent={dash:'হোম',add:'নতুন হিসাব',due:'গ্রাহক',customers:'গ্রাহক',report:'রিপোর্ট',stock:'স্টক',cash:'ক্যাশ ক্লোজিং',income:'সব হিসাব',expense:'সব হিসাব',admin:'অ্যাডমিন প্যানেল'}[tab]||t[2];
- document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+ const _navTab={income:'report',expense:'report',customers:'due',services:'more',stock:'more',cash:'more',settings:'more',admin:'more'}[tab]||tab;
+ document.querySelectorAll('[data-tab]').forEach(b=>{const on=b.dataset.tab===_navTab;
+  b.classList.toggle('active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
  window.scrollTo(0,0);render();
 }
 function render(){
- $('view').innerHTML='<div class="cards"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>';
+ const _v=$('view');_v.setAttribute('aria-busy','true');
+ if((_v.innerText||'').trim().length<40)
+  _v.innerHTML='<div class="cards"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>';
  const fn={dash:vDash,add:vAdd,income:()=>vList('income'),expense:()=>vList('expense'),
   due:vDue,customers:vCustomers,services:vServices,stock:vStock,report:vReport,cash:vCash,settings:vSettings,admin:vAdmin}[currentTab];
  const _tab=currentTab;
- Promise.resolve(fn()).then(()=>{if(currentTab!==_tab)render()})
+ Promise.resolve(fn()).then(()=>{$('view').removeAttribute('aria-busy');if(currentTab!==_tab)render()})
  .catch(e=>{if(currentTab===_tab)$('view').innerHTML=`<section><div class="empty">${esc(e.message)}</div></section>`});
 }
 const statCard=(lbl,val,cls='navy')=>`<div class="card"><div class="lbl">${lbl}</div><div class="val ${cls}">${val}</div></div>`;
@@ -1401,26 +1442,44 @@ async function delEntry(id){
   if(!note)return uiAlert('কারণ ছাড়া মোছা যাবে না')}
  if(!await uiDeleteConfirm('এন্ট্রি মুছে ফেলবা? (ইতিহাসে থেকে যাবে, অ্যাডমিন ফেরত আনতে পারবে)'))return;
  try{await api('/api/entries/'+id,{method:'DELETE',
-  body:JSON.stringify({note})});toast('মুছে গেছে');render()}
+  body:JSON.stringify({note})});toast('মুছে গেছে');if(window._custPageId)openCustomerPage(window._custPageId);else render()}
  catch(e){uiAlert(e.message)}}
-function editEntry(e){if(!canEditEntry(e))return uiAlert('🔒 ১ মিনিট পার হয়ে গেছে, এখন আর এডিট করা যাবে না। অ্যাডমিন প্যানেল থেকে ঠিক করো');if(e.isOwnerWithdrawal||e.isOwnerRepayment)return openPersonEntryEdit(e);editId=e.id;go('add');let tries=0;const wait=setInterval(()=>{if(++tries>80){clearInterval(wait);return}
+function captureEditOrigin(){window._editOrigin={tab:currentTab,custId:window._custPageId||null,khataTab:window._khataTab||'all',admin:window._editReturn==='admin',scrollY:window.scrollY||0}}
+function restoreScroll(y){if(!y)return;let n=0;const iv=setInterval(()=>{window.scrollTo(0,y);if(++n>14)clearInterval(iv)},120)}
+function finishEditReturn(){const o=window._editOrigin||{};editId=null;window._editOrigin=null;window._editReturn='';
+ if(o.admin){window._adminTab='entries';go('admin');restoreScroll(o.scrollY);return}
+ if(o.custId){currentTab=['due','customers','dash'].includes(o.tab)?o.tab:'due';
+  localStorage.setItem('dokanTab',currentTab);
+  if(location.hash!=='#'+currentTab)history.replaceState({},'',location.pathname+location.search+'#'+currentTab);
+  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===currentTab));
+  window._khataTab=o.khataTab||'all';
+  Promise.resolve(openCustomerPage(o.custId)).then(()=>restoreScroll(o.scrollY));return}
+ go(o.tab&&o.tab!=='add'?o.tab:'dash');restoreScroll(o.scrollY)}
+function editEntry(e){if(!canEditEntry(e))return uiAlert('🔒 ১ মিনিট পার হয়ে গেছে, এখন আর এডিট করা যাবে না। অ্যাডমিন প্যানেল থেকে ঠিক করো');captureEditOrigin();if(e.isOwnerWithdrawal||e.isOwnerRepayment)return openPersonEntryEdit(e);editId=e.id;go('add');let tries=0;const wait=setInterval(()=>{if(++tries>80){clearInterval(wait);return}
  if(!$('fCat')||!window._entryCusts)return;clearInterval(wait);
  $('fType').value=e.type;fillCats(e.category);$('fCat').value=e.category;syncSvcChips();
  $('fQty').value=e.quantity||'';$('fRate').value=e.rate||'';$('fAmt').value=e.grossAmount??e.amount;
  $('fPaid').value=e.paidAmount!==undefined?e.paidAmount:e.amount;$('fPaid').dataset.touched=1;
  if($('fFull'))$('fFull').checked=!!e.fullyReceived;
  $('fDate').value=e.date;$('fNote').value=e.note||'';
- const known=window._entryCusts.find(c=>c.id===e.customerId||(e.customerName&&c.name===e.customerName));
- if(known){$('fCustSel').value=known.id}
+ const sameName=window._entryCusts.filter(c=>e.customerName&&c.name===e.customerName);
+ const known=window._entryCusts.find(c=>e.customerId&&c.id===e.customerId)
+  ||sameName.find(c=>e.customerPhone&&maskPhone(e.customerPhone)===maskPhone(c.phone))
+  ||(sameName.length===1?sameName[0]:null);
+ if(known){$('fCustSel').value=known.id;$('fCust').value=known.name;
+  $('fCustPhone').value=(e.customerPhone&&!e.customerPhone.includes('*'))?e.customerPhone:''}
  else if(e.customerName){$('fCustSel').value='__new__';$('fCust').value=e.customerName;$('fCustPhone').value=(e.customerPhone&&!e.customerPhone.includes('*'))?e.customerPhone:''}
- else $('fCustSel').value='';
+ else{$('fCustSel').value='';$('fCust').value='';$('fCustPhone').value=''}
  if(e.customerName){$('fCustSel').dataset.preserve='1';
   if($('fBaki')&&!e.fullyReceived){$('fBaki').checked=true;$('fBaki').dataset.manual='1'}}
+ else delete $('fCustSel').dataset.preserve;
+ if($('fOperator'))$('fOperator').value=e.operator||(currentUser?currentUser.name:'');
  toggleCustomerFields();
  if($('fFrom'))$('fFrom').value=e.dateFrom||e.date;if($('fTo'))$('fTo').value=e.dateTo||e.date;toggleTotalFields();
  $('fMethod').value=e.paymentMethod||'নগদ';renderMethodChips();
  $('pageTitle').textContent='এন্ট্রি ঠিক করো';$('saveBtn').textContent='আপডেট করো';
  $('cancelEdit').classList.remove('hidden');updateDuePreview();
+ ['fType','fCatSel','fCustSel'].forEach(id=>{if(window._syncCsel&&$(id))window._syncCsel($(id))});
 },60)}
 </script>
 <script>
@@ -1512,7 +1571,7 @@ function openPersonEntryEdit(e){
  $('personEditForm').onsubmit=async ev=>{ev.preventDefault();
   try{await api('/api/entries/'+e.id,{method:'PUT',body:JSON.stringify({
    amount:$('peAmt').value,paymentMethod:$('peMethod').value,date:$('peDate').value,note:$('peNote').value})});
-   closeModal();toast('ঠিক হয়েছে');render()}catch(err){uiAlert(err.message)}};
+   closeModal();toast('ঠিক হয়েছে');const _o=window._editOrigin||{};window._editOrigin=null;if(_o.custId)openCustomerPage(_o.custId);else if(window._custPageId)openCustomerPage(window._custPageId);else render()}catch(err){uiAlert(err.message)}};
 }
 
 const RECENT_TABS=[['all','সব'],['income','আয়'],['expense','খরচ'],['payment','বাকি জমা'],['owner','নেওয়া/ফেরত']];
@@ -1816,7 +1875,7 @@ function pickMethod(m){const prev=$('fMethod').value;$('fMethod').value=m;
  else if(prev==='বাকি'){const a=Number($('fAmt').value)||0;$('fPaid').value=a;delete $('fPaid').dataset.touched}
  syncMethodChips();updateDuePreview();
  if(m==='বাকি'){const box=$('bakiCustBox');if(box&&!box.classList.contains('hidden'))setTimeout(()=>box.scrollIntoView({behavior:'smooth',block:'nearest'}),60)}}
-function toggleCustomerFields(){const sel=$('fCustSel');if(!sel)return;
+function toggleCustomerFields(){const sel=$('fCustSel');if(!sel)return;if(window._syncCsel)window._syncCsel(sel);
  const isNew=sel.value==='__new__';
  if($('newCustBox'))$('newCustBox').classList.toggle('hidden',!isNew);
  const c=(window._entryCusts||[]).find(x=>x.id===sel.value);
@@ -1831,13 +1890,16 @@ function syncBakiBox(){
  const amt=Number($('fAmt')&&$('fAmt').value)||0,paid=Number($('fPaid')&&$('fPaid').value)||0;
  const diff=Math.round((amt-paid)*100)/100;
  const hasDiff=amt>0&&Math.abs(diff)>0.004;
+ // edit এ সেভ করা গ্রাহক থাকলে নামটা বাকির জায়গায় দেখাবেই (জমা=মোট / পুরো রিসিভ হলেও), বদলানোও যাবে
+ const preserve=!!editId&&$('fCustSel')&&$('fCustSel').dataset.preserve==='1'&&!!selectedEntryCustomerName();
  // মোট আর জমা সমান হলে দুই বাটনই লুকানো, কম/বেশি হলেই পাশাপাশি ছোট করে আসবে
- if(row)row.classList.toggle('hidden',!(isItemIncome&&hasDiff));
- if(!isItemIncome||!hasDiff){tick.checked=false;delete tick.dataset.manual;
+ if(row)row.classList.toggle('hidden',!(isItemIncome&&(hasDiff||preserve)));
+ if(!isItemIncome||(!hasDiff&&!preserve)){tick.checked=false;delete tick.dataset.manual;
   if(fullBox)fullBox.checked=false;box.classList.add('hidden');return false}
  const full=fullBox&&fullBox.checked;
- if(full){tick.checked=false;delete tick.dataset.manual;box.classList.add('hidden');return false}
- if(diff>0)tick.checked=true;
+ if(full&&!preserve){tick.checked=false;delete tick.dataset.manual;box.classList.add('hidden');return false}
+ if(full&&preserve){tick.checked=false;box.classList.remove('hidden');return true}
+ if(diff>0||preserve)tick.checked=true;
  else if(!tick.dataset.manual)tick.checked=false;
  const show=!!tick.checked;
  box.classList.toggle('hidden',!show);
@@ -1912,7 +1974,7 @@ async function vAdd(){
    <div class="methodchips" id="methodChips"></div></div>
   <div class="notTotal"><label>তারিখ</label><input id="fDate" type="date" required value="${today()}"></div>
   <div><label>নামে উঠবে</label>
-   <input value="${esc(currentUser?currentUser.name:'')}" readonly tabindex="-1"
+   <input id="fOperator" value="${esc(currentUser?currentUser.name:'')}" readonly tabindex="-1"
     style="background:var(--primary-soft);font-weight:600"></div>
   <div class="full-field tickrow hidden" id="tickRow">
    <label class="checkline baki-check" id="bakiBox"><input type="checkbox" id="fBaki">
@@ -1932,12 +1994,12 @@ async function vAdd(){
   <div class="full-field"><label id="noteLabel">বিবরণ</label>
    <textarea id="fNote" class="note-big desc-big" rows="4"></textarea></div>
   <div class="full-field save-row"><button class="btn" id="saveBtn">সেভ করো</button>
-   <button class="btn gray hidden" type="button" id="cancelEdit" onclick="editId=null;if(window._editReturn==='admin'){window._editReturn='';window._adminTab='entries';go('admin')}else render()">বাতিল</button></div>
+   <button class="btn gray hidden" type="button" id="cancelEdit" onclick="finishEditReturn()">বাতিল</button></div>
  </form></section>
  <details class="more"><summary>নিয়মিত খরচ</summary><section><div id="recurringBox">লোড হচ্ছে...</div></section></details>`;
  $('fType').onchange=fillCats;
  $('fCatSel').onchange=e=>pickSvc(e.target.value);
- $('fFull').onchange=()=>{if($('fFull').checked){if($('fMethod').value==='বাকি'){$('fMethod').value='নগদ';syncMethodChips()}$('fBaki').checked=false;delete $('fBaki').dataset.manual;delete $('fCustSel').dataset.preserve}updateDuePreview()};
+ $('fFull').onchange=()=>{if($('fFull').checked){if($('fMethod').value==='বাকি'){$('fMethod').value='নগদ';syncMethodChips()}$('fBaki').checked=false;delete $('fBaki').dataset.manual;if(!editId)delete $('fCustSel').dataset.preserve}updateDuePreview()};
  $('fBaki').onchange=()=>{const b=$('fBaki');
   if(b.checked){b.dataset.manual='1';$('fFull').checked=false;updateDuePreview();
    const box=$('bakiCustBox');if(box)setTimeout(()=>box.scrollIntoView({behavior:'smooth',block:'nearest'}),60)}
@@ -1975,7 +2037,7 @@ async function vAdd(){
    customerId:known?known.id:'',customerName:(isTotal||isExpense)?'':(known?known.name:newName),customerPhone:(isTotal||isExpense)?'':phone,
    note:$('fNote').value,paymentMethod:$('fMethod').value};
   try{
-   if(editId){await api('/api/entries/'+editId,{method:'PUT',body:JSON.stringify(body)});toast('আপডেট হয়েছে');editId=null;if(window._editReturn==='admin'){window._editReturn='';window._adminTab='entries';go('admin')}else go(body.type)}
+   if(editId){await api('/api/entries/'+editId,{method:'PUT',body:JSON.stringify(body)});toast('আপডেট হয়েছে');finishEditReturn()}
    else{const r=await api('/api/entries',{method:'POST',body:JSON.stringify(body)});
     toast('সেভ হয়েছে '+r.txnId+(fmtSaved(r)?' • '+fmtSaved(r):''));render()}
   }catch(err){uiAlert(err.message)}};
@@ -2307,8 +2369,8 @@ async function openCustomerPage(id){
   <div class="custmenu hidden" id="custMenu">
    <h4>সেটিংস</h4>
    <button onclick="editCustProfile()">এডিট <span>›</span></button>
-   <button onclick="$('custMenu').classList.add('hidden');printStatement('${c.id}')">Statement প্রিন্ট / PDF <span>›</span></button>
-   <button onclick="$('custMenu').classList.add('hidden');exportStatementExcel('${c.id}')">Statement Excel <span>›</span></button>
+   <button onclick="$('custMenu').classList.add('hidden');printStatement('${c.id}')">স্টেটমেন্ট প্রিন্ট / PDF <span>›</span></button>
+   <button onclick="$('custMenu').classList.add('hidden');exportStatementExcel('${c.id}')">স্টেটমেন্ট Excel <span>›</span></button>
    <button class="danger" id="custDeleteBtn" onclick="delCust()">মুছো <span>›</span></button>
    <small id="custDeleteState"></small>
   </div>
@@ -2368,7 +2430,7 @@ async function printStatement(id){
  printHtml(`<div style="max-width:720px;margin:auto">
   <h2 style="text-align:center;margin:0">${esc(settings.shopName||'দোকান হিসাব')}</h2>
   <p style="text-align:center">${esc(settings.address||'')} ${settings.phone?'• '+esc(settings.phone):''}</p>
-  <h3>Statement: ${esc(c.name)} ${c.phone?'('+esc(c.phone)+')':''}</h3>
+  <h3>স্টেটমেন্ট: ${esc(c.name)} ${c.phone?'('+esc(c.phone)+')':''}</h3>
   <p>মোট কেনাকাটা ${bn(c.totalPurchases)} • মোট জমা ${bn(c.totalPaid)} • বর্তমান বাকি <b>${bn(c.dueAmount)}</b></p>
   <h4>বাকি</h4>
   <table style="width:100%;border-collapse:collapse" border="1" cellpadding="6">
@@ -2471,17 +2533,17 @@ async function delStock(id){if(!await uiDeleteConfirm('স্টকের আই
  await api('/api/stock/'+id,{method:'DELETE'});render()}
 </script>
 <script>
-let reportKind='daily'; // রিপোর্ট খুললেই আজকেরটা দেখাবে
-const REPORT_PRESETS=[['daily','আজ'],['yesterday','গতকাল'],['weekly','শেষ ৭ দিন'],['monthly','এই মাস'],['yearly','এই বছর'],['all','সব হিসাব']];
+let reportKind='all'; // রিপোর্ট খুললেই সকল হিসাব default selected
+const REPORT_PRESETS=[['all','সকল হিসাব'],['daily','আজ'],['yesterday','গতকাল'],['weekly','শেষ ৭ দিন'],['monthly','এই মাস'],['yearly','এই বছর']];
 const bnDigits=v=>String(v||'').replace(/\d/g,c=>'০১২৩৪৫৬৭৮৯'[c]);
 function setReportKind(k){reportKind=k;
- document.querySelectorAll('[data-rkind]').forEach(b=>b.classList.toggle('gray',b.dataset.rkind!==k));
+ document.querySelectorAll('[data-rkind]').forEach(b=>{b.classList.toggle('gray',b.dataset.rkind!==k);b.setAttribute('aria-pressed',b.dataset.rkind===k?'true':'false')});
  loadReport(false);}
-async function vReport(){
+async function vReport(){reportKind='all'; // প্রতিবার খুললেই সকল হিসাব selected
  $('view').innerHTML=`<section class="report-wrap">
 
  <div class="report-presets">
-  ${REPORT_PRESETS.map(k=>`<button type="button" data-rkind="${k[0]}" class="btn ${reportKind===k[0]?'':'gray'}" onclick="setReportKind('${k[0]}')">${k[1]}</button>`).join('')}
+  ${REPORT_PRESETS.map(k=>`<button type="button" data-rkind="${k[0]}" aria-pressed="${reportKind===k[0]}" class="btn ${reportKind===k[0]?'':'gray'}" onclick="setReportKind('${k[0]}')">${k[1]}</button>`).join('')}
  </div>
  <div class="report-datebox">
   <div class="report-date-card"><h3>একটা তারিখ</h3>
@@ -2870,7 +2932,7 @@ async function loadAdmin(date){
     <button class="btn small red" onclick="deleteSnapshot('${sn.id}')" aria-label="মুছো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></span></div>`).join('')
    :'<div class="empty">নাই</div>'}</div>
   <div style="margin-top:14px"><label>JSON Restore</label>
-   <input type="file" id="adminImportFile" accept=".json"></div>
+   <label class="filepick"><span>ফাইল বেছে নাও</span><input type="file" id="adminImportFile" accept=".json" onchange="this.previousElementSibling.textContent=this.files[0]?this.files[0].name:'ফাইল বেছে নাও'"></label></div>
   <label class="switch-line" style="margin-top:8px"><input type="checkbox" id="adminImportReplace">
    আগের data মুছে restore<span class="switch-state" aria-hidden="true"></span></label>
   <div style="margin-top:8px"><button class="btn" onclick="adminImport()">Restore করো</button></div>
@@ -3080,7 +3142,7 @@ async function vSettings(){
   <div><label>মুদ্রা</label><input id="setCurrency" value="${esc(settings.currency||'৳')}"></div>
   <div><label>তারিখ</label><select id="setDateFmt">
    ${['YYYY-MM-DD','DD/MM/YYYY'].map(f=>`<option ${settings.dateFormat===f?'selected':''}>${f}</option>`).join('')}</select></div>
-  <div><label>লোগো</label><input id="setLogo" type="file" accept="image/*"></div>
+  <div><label>লোগো</label><label class="filepick"><span>ছবি বেছে নাও</span><input id="setLogo" type="file" accept="image/*" onchange="this.previousElementSibling.textContent=this.files[0]?this.files[0].name:'ছবি বেছে নাও'"></label></div>
   <div style="align-self:end"><button class="btn">সেভ করো</button></div>
  </form>
  <div class="row" style="margin-top:12px"><div><button class="btn gray" aria-pressed="${document.body.classList.contains('dark')}" onclick="toggleDark()">ডার্ক মোড: ${document.body.classList.contains('dark')?'চালু':'বন্ধ'}</button></div>
@@ -3158,6 +3220,7 @@ function labelTables(){document.querySelectorAll('#view table,#modalBox table').
   btn.querySelector('.csel-val').textContent=opt?opt.textContent:'বেছে নাও';
   if(sel._seg)sel._seg.querySelectorAll('button').forEach(b=>{const on=b.dataset.v===sel.value;b.classList.toggle('sel',on);b.setAttribute('aria-pressed',on?'true':'false')});
  }
+ window._syncCsel=sync;
  function open(sel){
   cur=sel;
   document.getElementById('pickerTitle').textContent=labelFor(sel);
