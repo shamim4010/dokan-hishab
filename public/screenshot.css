@@ -57,6 +57,18 @@ body.dark .pro-quick b,body.dark .shot-quick4 b{color:#63f2c6}
 .khata-quick-center{display:flex;justify-content:center;margin-top:12px}
 .khata-quick-center.cols3 button{flex:0 1 calc((100% - 24px)/3)}
 .khata-quick-center.cols4 button{flex:0 1 calc((100% - 36px)/4)}
+/* khata action buttons slightly smaller */
+.khata-quick-top button,.khata-quick-center button{min-height:78px;padding:10px 2px;font-size:14px;border-radius:20px}
+.khata-quick-top button b,.khata-quick-center button b{font-size:23px;margin-bottom:4px}
+/* SMS/WhatsApp/Messenger icons right side beside customer name */
+.custhead{position:relative}
+.custhead>div:first-child{flex:1;min-width:0}
+.custmenu-wrap{position:absolute;top:0;right:0}
+.custhead-name h2{flex:1;font-size:24px}
+.custhead-name .cust-avatar{flex:none}
+.msg-icons{margin-left:auto;display:flex;gap:6px;flex:none}
+.msg-icons .msg-btn{width:38px;height:38px;min-height:38px;padding:0;border-radius:50%}
+.msg-icons .msg-ic{font-size:16px}
 .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 .cards .card{padding:20px}
 .grid2{display:grid;grid-template-columns:1fr;gap:var(--shot-gap)}
@@ -274,6 +286,7 @@ body.dark .modal{background:radial-gradient(680px 440px at 112% -6%,#4a2fd6a6,tr
  .iconbtn{width:50px;height:50px}
  .pro-quick,.shot-quick4{gap:9px}
  .pro-quick button,.shot-quick4 button{min-height:88px;font-size:14px;border-radius:21px}
+ .khata-quick-top button,.khata-quick-center button{min-height:74px;font-size:13.5px;border-radius:19px}
  .khata-quick-center{margin-top:9px}
  .khata-quick-center.cols3 button{flex-basis:calc((100% - 18px)/3)}
  .khata-quick-center.cols4 button{flex-basis:calc((100% - 27px)/4)}

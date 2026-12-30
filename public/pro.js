@@ -16,11 +16,12 @@ window.khataMsg=(c,due)=>{const lines=[`আসসালামু আলাইক
   lines.push('সুবিধামতো পরিশোধ করলে উপকার হয়। ধন্যবাদ ❤️');}
  else lines.push(`${shopName()} এর খাতায় আপনার কোনো বাকি নেই ✅ ধন্যবাদ ❤️`);
  return lines.join('\n')};
-window.msgSendRow=(phone,text,label,opts={})=>`<div class="msg-send"><div class="msg-send-row">
- <button type="button" class="msg-btn sms" data-msg="sms" data-phone="${esc(phone||'')}" data-text="${encodeURIComponent(text)}"><span class="msg-ic">✉</span>SMS</button>
- <button type="button" class="msg-btn wa" data-msg="wa" ${opts.statementId?`data-stmt="wa" data-cust="${esc(opts.statementId)}"`:''} data-phone="${esc(opts.whatsapp||phone||'')}" data-text="${encodeURIComponent(text)}"><span class="msg-ic">☎</span>WhatsApp${opts.whatsapp?' ✓':''}</button>
- <button type="button" class="msg-btn msgr" data-msg="msgr" ${opts.statementId?`data-stmt="msgr" data-cust="${esc(opts.statementId)}"`:''} data-msgr="${esc(opts.messenger||'')}" data-text="${encodeURIComponent(text)}"><span class="msg-ic">💬</span>Messenger${opts.messenger?' ✓':''}</button>
- </div></div>`;
+window.msgSendRow=(phone,text,label,opts={})=>{
+ const btns=[
+  `<button type="button" class="msg-btn sms" data-msg="sms" aria-label="SMS পাঠাও" title="SMS" data-phone="${esc(phone||'')}" data-text="${encodeURIComponent(text)}"><span class="msg-ic">✉</span>${opts.iconsOnly?'':'SMS'}</button>`,
+  `<button type="button" class="msg-btn wa" data-msg="wa" aria-label="WhatsApp এ পাঠাও" title="WhatsApp" ${opts.statementId?`data-stmt="wa" data-cust="${esc(opts.statementId)}"`:''} data-phone="${esc(opts.whatsapp||phone||'')}" data-text="${encodeURIComponent(text)}"><span class="msg-ic">☎</span>${opts.iconsOnly?'':'WhatsApp'+(opts.whatsapp?' ✓':'')}</button>`,
+  `<button type="button" class="msg-btn msgr" data-msg="msgr" aria-label="Messenger এ পাঠাও" title="Messenger" ${opts.statementId?`data-stmt="msgr" data-cust="${esc(opts.statementId)}"`:''} data-msgr="${esc(opts.messenger||'')}" data-text="${encodeURIComponent(text)}"><span class="msg-ic">💬</span>${opts.iconsOnly?'':'Messenger'+(opts.messenger?' ✓':'')}</button>`].join('');
+ return opts.iconsOnly?`<span class="msg-icons">${btns}</span>`:`<div class="msg-send"><div class="msg-send-row">${btns}</div></div>`};
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-msg]');if(!b)return;
  if(b.dataset.stmt&&typeof shareStatementImage==='function'){
@@ -445,11 +446,13 @@ function mount(){
   ${c.promiseDate?`<div class="mt-2">দেওয়ার কথা: ${esc(c.promiseDate)}</div>`:''}</div>
   <div class="pro-quick khata-quick-top${payable>0?'':' cols3'}">${[['pay','↓','জমা নিন'],['add','↑','বাকি দিন'],['addpayable','＋','দেনা যোগ'],...(payable>0?[['paypayable','−','দেনা পরিশোধ']]:[])].map(([k,i,l])=>`<button type="button" data-k="${k}"><b aria-hidden="true">${i}</b>${l}</button>`).join('')}</div>
   <div class="pro-quick khata-quick-center${payable>0?' cols4':' cols3'}">${[['remind','✉','তাগাদা'],['print','⎙','স্টেটমেন্ট']].map(([k,i,l])=>`<button type="button" data-k="${k}"><b aria-hidden="true">${i}</b>${l}</button>`).join('')}</div>
-  ${msgSendRow(c.phone,khataMsg(c,due),'',{whatsapp:c.whatsapp,messenger:c.messenger,statementId:c.id})}
   <button type="button" class="btn gray w-full" data-k="edit">লিমিট, তারিখ ও নোট</button>
   ${c.khataNote?`<p class="rounded-2xl bg-soft p-3">${esc(c.khataNote)}</p>`:''}
   ${ages.length?'<h3 class="mb-2 mt-3 text-sm text-muted">বাকির বয়স</h3>'+ages.map(([k,v])=>`<div class="mb-2"><div class="flex justify-between"><span>${k}</span><b>${money(v)}</b></div><div class="h-2 rounded-full bg-soft"><div class="h-2 rounded-full bg-brand" style="width:${Math.min(100,Math.round(v/(due||1)*100))}%"></div></div></div>`).join(''):''}`;
   head.after(box);
+  const nameRow=head.querySelector('.custhead-name');
+  if(nameRow&&!nameRow.querySelector('.msg-icons'))
+    nameRow.insertAdjacentHTML('beforeend',msgSendRow(c.phone,khataMsg(c,due),'',{whatsapp:c.whatsapp,messenger:c.messenger,statementId:c.id,iconsOnly:true}));
   view.querySelectorAll('.khata-meta,.dueactions').forEach(el=>el.hidden=true);
   box.onclick=e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(!k)return;
     if(k==='pay')due>0?payDue(c.id):toast('বাকি নেই');
