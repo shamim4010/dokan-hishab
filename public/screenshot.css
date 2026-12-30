@@ -1066,3 +1066,13 @@ body.dark .custmenu .mi-danger{background:rgba(220,38,38,.22)}
 .backup-mode label{border:1px solid var(--border);border-radius:14px;padding:12px;cursor:pointer}
 .backup-mode small{display:block;color:var(--muted);margin-top:4px;line-height:1.45}
 @media(max-width:640px){.backup-actions,.backup-status,.backup-settings,.backup-mode{grid-template-columns:1fr}.backup-status span{padding:9px}}
+
+/* v121 easy smart restore, compact mode cards */
+.backup-actions{grid-template-columns:1.3fr 1fr .8fr 1fr}
+.backup-help{display:block;color:var(--muted);line-height:1.5;margin:6px 0 10px}
+.backup-mode{grid-template-columns:1fr 1fr}
+.backup-mode label{display:flex;align-items:flex-start;gap:10px;min-height:76px}
+.backup-mode input{width:22px;height:22px;flex:0 0 22px;margin:2px 0 0;accent-color:#4f46e5}
+.backup-mode label:has(input:checked){border-color:#4f46e5;background:rgba(79,70,229,.08);box-shadow:0 0 0 1px #4f46e5 inset}
+.backup-restore .backup-main{width:100%}
+@media(max-width:640px){.backup-actions{grid-template-columns:1fr 1fr}.backup-mode{grid-template-columns:1fr}.backup-mode label{min-height:0}}

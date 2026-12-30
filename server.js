@@ -1034,14 +1034,25 @@ const DEFAULT_BACKUP_CFG={autoSnapshot:true,autoDrive:true,keep:30,beforeRestore
 async function getBackupCfg(){const c=await getSetting('backupSettings',null)||{};
  return{autoSnapshot:c.autoSnapshot!==false,autoDrive:c.autoDrive!==false,
   keep:Math.min(60,Math.max(5,Number(c.keep)||30)),beforeRestore:c.beforeRestore!==false};}
+const stableStringify=v=>{
+ if(v===null||typeof v!=='object')return JSON.stringify(v);
+ if(Array.isArray(v))return '['+v.map(stableStringify).join(',')+']';
+ return '{'+Object.keys(v).sort().filter(k=>v[k]!==undefined)
+  .map(k=>JSON.stringify(k)+':'+stableStringify(v[k])).join(',')+'}';};
+const sha256Text=t=>crypto.createHash('sha256').update(t).digest('hex');
+const backupChecksum=d=>{const{checksum,...rest}=d||{};return sha256Text(stableStringify(rest));};
+const withBackupId=list=>(list||[]).map(x=>({...x,backupId:x.backupId||x.id||''}));
 async function buildBackup(){
  const [ents,custs,prs,cls,stk,rec,adj,hist,feat,ctrl,usrs,cfg]=await Promise.all([
   allEntries(),syncedCustomers(),prices.list(),closings.list(),stock.list(),recurring.list(),
   adjustments.list(),history.list(),getSetting('featuresV73',null),getControls(),users.list(),getBackupCfg()]);
- return{exportedAt:new Date().toISOString(),app:'dokan-hishab',version:8,
+ const data={format:'dokan-hishab-backup',schemaVersion:9,exportedAt:new Date().toISOString(),
+  app:'dokan-hishab',version:9,source:'DIGITAL POINT Dokan Hishab',
   // Full shop data. Password hashes, Drive tokens and secrets are NEVER in a backup.
-  entries:ents,customers:custs,prices:prs,closings:cls,stock:stk,recurring:rec,adjustments:adj,
-  history:hist,features:feat||{permissions:{},installments:[],suppliers:[]},controls:ctrl,
+  entries:withBackupId(ents),customers:withBackupId(custs),prices:withBackupId(prs),
+  closings:withBackupId(cls),stock:withBackupId(stk),recurring:withBackupId(rec),
+  adjustments:withBackupId(adj),history:withBackupId(hist),
+  features:feat||{permissions:{},installments:[],suppliers:[]},controls:ctrl,
   users:usrs.map(u=>({username:u.username,name:u.name,role:u.role,disabled:!!u.disabled})),
   backupSettings:cfg,
   counts:{entries:ents.length,customers:custs.length,prices:prs.length,closings:cls.length,
@@ -1051,18 +1062,83 @@ async function buildBackup(){
    ownerName:await getSetting('ownerName',''),phone:await getSetting('phone',''),address:await getSetting('address',''),
    currency:await getSetting('currency','৳'),dateFormat:await getSetting('dateFormat','YYYY-MM-DD'),
    logo:await getSetting('logo','')}};
+ const jsonData=JSON.parse(JSON.stringify(data)); // checksum over exact JSON file content
+ jsonData.checksum=backupChecksum(jsonData);
+ return jsonData;
 }
-function backupPreview(d){
- if(!d||!Array.isArray(d.entries))throw new Error('ভুল backup file');
- const n=k=>Array.isArray(d[k])?d[k].length:0;
- return{ok:true,app:d.app||'',version:d.version||0,exportedAt:d.exportedAt||'',
-  counts:{entries:n('entries'),customers:n('customers'),prices:n('prices'),closings:n('closings'),
-   stock:n('stock'),recurring:n('recurring'),adjustments:n('adjustments'),history:n('history'),
-   installments:Array.isArray(d.features&&d.features.installments)?d.features.installments.length:0,
-   suppliers:Array.isArray(d.features&&d.features.suppliers)?d.features.suppliers.length:0,
-   users:n('users')},
-  shopName:(d.settings&&d.settings.shopName)||''};
-}
+// Third-party / older backup compatibility: unwrap common containers and map
+// common English table/field names into this app's backup shape. Unknown or
+// secret fields are still dropped later by the whitelist sanitizers.
+const firstArr=(o,keys)=>{for(const k of keys)if(Array.isArray(o&&o[k]))return o[k];return[];};
+const pick=(o,keys)=>{for(const k of keys)if(o&&o[k]!==undefined&&o[k]!==null&&o[k]!=='')return o[k];return undefined;};
+function genericDate(v){
+ if(!v)return'';
+ const t=String(v).trim();
+ if(validDate(t.slice(0,10)))return t.slice(0,10);
+ const m=t.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/);
+ if(m){const d=`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;if(validDate(d))return d;}
+ const ms=Date.parse(t);return isNaN(ms)?'':new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka'}).format(new Date(ms));}
+function genericEntry(e,forcedType){
+ if(!e||typeof e!=='object')return e;
+ const rawType=String(pick(e,['type','transactionType','kind','entryType','ধরন'])||forcedType||'').toLowerCase();
+ const type=forcedType||(/expense|purchase|debit|out|খরচ|কেনা/.test(rawType)?'expense':'income');
+ const amount=Math.abs(Number(pick(e,['amount','total','grandTotal','totalAmount','হিসাবের মোট (৳)','মোট','টাকা']))||0);
+ let paid=pick(e,['paidAmount','paid','received','receivedAmount','জমা (৳)','জমা']);
+ const due=pick(e,['dueAmount','due','balance','বাকি (৳)','বাকি']);
+ if(paid===undefined&&due!==undefined)paid=Math.max(0,amount-Math.abs(Number(due)||0));
+ const cat=String(pick(e,['category','service','item','title','name','ক্যাটাগরি','কাজ / বিবরণ'])||'অন্যান্য');
+ const flags={isCustomerPayment:/বাকি জমা|customer payment|due collection/i.test(rawType+' '+cat),
+  isPayable:/^দেনা$|payable(?! payment)/i.test(rawType+' '+cat),
+  isPayablePayment:/দেনা পরিশোধ|payable payment/i.test(rawType+' '+cat),
+  isOwnerWithdrawal:/ব্যবসা থেকে নেওয়া|withdrawal/i.test(rawType+' '+cat),
+  isOwnerRepayment:/ফেরত জমা|repayment/i.test(rawType+' '+cat)};
+ return{...e,...flags,type,amount,paidAmount:paid===undefined?amount:Math.abs(Number(paid)||0),
+  category:cat,date:genericDate(pick(e,['date','transactionDate','createdAt','savedAt','তারিখ'])),
+  note:pick(e,['note','description','details','নোট','বিবরণ'])||'',
+  customerName:pick(e,['customerName','customer','clientName','client','গ্রাহক'])||'',
+  customerPhone:pick(e,['customerPhone','phone','mobile','গ্রাহকের মোবাইল'])||'',
+  customerId:pick(e,['customerId','customer_id','clientId','client_id'])||'',
+  paymentMethod:pick(e,['paymentMethod','method','পেমেন্ট মাধ্যম'])||'নগদ',
+  quantity:pick(e,['quantity','qty','পরিমাণ']),rate:pick(e,['rate','price','রেট']),
+  operator:pick(e,['operator','createdBy','অপারেটর'])||'',
+  txnId:pick(e,['txnId','receipt','invoiceNo','রসিদ','Txn ID'])||'',
+  backupId:pick(e,['backupId','id','_id','uuid'])||''};}
+function normalizeBackup(raw){
+ if(Array.isArray(raw))raw={entries:raw,source:'third-party-array'};
+ if(!raw||typeof raw!=='object')throw new Error('ভুল backup file');
+ let d=raw;
+ for(const k of['data','backup','tables','collections','database'])
+  if(d[k]&&typeof d[k]==='object'&&!Array.isArray(d[k])&&!Array.isArray(d.entries)){d={...d,...d[k]};break;}
+ let entries=firstArr(d,['entries','transactions','records','ledger','hishab','হিসাব']);
+ if(!entries.length){
+  entries=[...firstArr(d,['sales','incomes','income']).map(e=>genericEntry(e,'income')),
+   ...firstArr(d,['expenses','expenditures','expense','purchases']).map(e=>genericEntry(e,'expense'))];
+ }else entries=entries.map(e=>genericEntry(e));
+ const customers=firstArr(d,['customers','clients','parties','contacts','গ্রাহক']).map(c=>({...c,
+  name:pick(c,['name','customerName','clientName','partyName','গ্রাহক'])||'',
+  phone:pick(c,['phone','mobile','contact','customerPhone','মোবাইল'])||'',
+  address:pick(c,['address','area','ঠিকানা'])||'',
+  openingDue:pick(c,['openingDue','openingBalance'])!==undefined?pick(c,['openingDue','openingBalance'])
+   :(entries.length?undefined:pick(c,['dueAmount','due','balance','বাকি'])),
+  backupId:pick(c,['backupId','id','_id','uuid'])||''}));
+ const stockList=firstArr(d,['stock','products','items','inventory','স্টক']).map(x=>({...x,
+  name:pick(x,['name','productName','itemName','আইটেম'])||'',
+  quantity:pick(x,['quantity','stock','qty','পরিমাণ'])||0,
+  purchasePrice:pick(x,['purchasePrice','costPrice','buyPrice','কেনা দাম'])||0,
+  sellingPrice:pick(x,['sellingPrice','salePrice','price','বিক্রির দাম'])||0,
+  backupId:pick(x,['backupId','id','_id','uuid'])||''}));
+ const priceList=firstArr(d,['prices','services','servicePrices','সার্ভিস']).map(x=>({...x,
+  service:pick(x,['service','name','serviceName','সার্ভিস'])||'',
+  rate:pick(x,['rate','price','amount','দাম'])||0,cost:pick(x,['cost','costPrice'])||0,
+  backupId:pick(x,['backupId','id','_id','uuid'])||''}));
+ return{...d,entries,customers,stock:stockList,prices:priceList,
+  closings:firstArr(d,['closings','cashClosings','dayClosings']),
+  recurring:firstArr(d,['recurring','recurringEntries','subscriptions']),
+  adjustments:firstArr(d,['adjustments','cashAdjustments']),
+  history:firstArr(d,['history','auditLogs','audit','logs']),
+  settings:(d.settings&&typeof d.settings==='object')?d.settings:
+   ((d.shop&&typeof d.shop==='object')?{shopName:d.shop.name||d.shop.shopName,ownerName:d.shop.ownerName||'',phone:d.shop.phone||'',address:d.shop.address||''}:{}),
+  source:d.source||d.app||'third-party'};}
 // Backup restore: whitelist + validate every field. A crafted backup file
 // must not inject flags (isOwnerWithdrawal), operators, __proto__, huge
 // amounts or script-y settings into the database.
@@ -1088,7 +1164,7 @@ function sanitizeBackupEntry(e){
   discountAmount:Math.max(0,cleanNum(e.discountAmount||0)),
   listAmount:Math.max(0,cleanNum(e.listAmount||0)),
   paymentMethod:ENTRY_METHODS.includes(e.paymentMethod)?e.paymentMethod:'নগদ',
-  date:e.date,txnId:cleanStr(e.txnId,40),operator:cleanStr(e.operator,60),
+  date:e.date,txnId:cleanStr(e.txnId,40),backupId:cleanStr(e.backupId||e.id,80),operator:cleanStr(e.operator,60),
   editedCount:Math.max(0,Math.min(10000,Number(e.editedCount)||0)),
   lastEditedBy:cleanStr(e.lastEditedBy,60),
   serviceId:cleanStr(e.serviceId,80),recurringId:cleanStr(e.recurringId,80),
@@ -1118,7 +1194,7 @@ function sanitizeBackupCustomer(c){
    date:validDate(w.date)?w.date:todayStr(),note:cleanStr(w.note),
    paymentMethod:METHODS.includes(w.paymentMethod)?w.paymentMethod:'নগদ',
    entryId:cleanStr(w.entryId,80),operator:cleanStr(w.operator,60)}));
- return{name:cleanStr(c.name,80),phone:normBdPhone(c.phone)||'',whatsapp:normBdPhone(c.whatsapp)||'',messenger:normMessenger(c.messenger)||'',
+ return{backupId:cleanStr(c.backupId||c.id,80),name:cleanStr(c.name,80),phone:normBdPhone(c.phone)||'',whatsapp:normBdPhone(c.whatsapp)||'',messenger:normMessenger(c.messenger)||'',
   address:cleanStr(c.address),dueAmount:cleanNum(c.dueAmount||0),
   openingDue:c.openingDue===undefined?undefined:cleanNum(c.openingDue),
   openingDueDate:validDate(c.openingDueDate)?c.openingDueDate:'',
@@ -1128,64 +1204,195 @@ function sanitizeBackupCustomer(c){
   creditLimit:Math.max(0,cleanNum(c.creditLimit||0)),promiseDate:validDate(c.promiseDate)?c.promiseDate:'',
   isWithdrawalKhata:cleanBool(c.isWithdrawalKhata),
   withdrawalUsername:cleanStr(c.withdrawalUsername,40).toLowerCase()};}
-async function applyBackup(d,replace){
- if(!d||!Array.isArray(d.entries))throw new Error('ভুল backup file');
- if(d.entries.length>20000||(d.customers||[]).length>5000)
+const fpFields=(o,fields)=>sha256Text(stableStringify(Object.fromEntries(fields.map(k=>[k,o&&o[k]!==undefined?o[k]:null]))));
+const entryContentFp=e=>fpFields(e,['type','category','amount','paidAmount','quantity','rate','costAmount','note',
+ 'customerName','customerPhone','fullyReceived','grossAmount','waivedAmount','discountAmount','listAmount',
+ 'paymentMethod','date','txnId','operator','isCustomerPayment','isOwnerWithdrawal','isOwnerRepayment',
+ 'isPayable','isPayablePayment','personName','withdrawalUsername','isTotalEntry','dateFrom','dateTo']);
+const genericFp=o=>sha256Text(stableStringify(o));
+function prepareBackup(raw){
+ const d=normalizeBackup(raw);
+ if(d.checksum&&backupChecksum(raw)!==d.checksum&&backupChecksum(d)!==d.checksum)
+  throw new Error('Backup file checksum মিলে নাই, file নষ্ট বা বদলানো হয়েছে');
+ if(d.entries.length>20000||d.customers.length>5000||d.stock.length>5000||d.history.length>20000)
   throw new Error('backup file অনেক বড়');
- const cleanEntries=d.entries.map(sanitizeBackupEntry);
- if(cleanEntries.some(e=>!e))throw new Error('backup এ ভুল entry আছে');
+ const entriesClean=d.entries.map(sanitizeBackupEntry);
+ const customersClean=d.customers.map(sanitizeBackupCustomer);
+ return{d,entries:entriesClean.filter(Boolean),invalidEntries:entriesClean.filter(x=>!x).length,
+  customers:customersClean.filter(Boolean),invalidCustomers:customersClean.filter(x=>!x).length,
+  checksumValid:!!d.checksum};}
+async function backupPreview(raw){
+ const p=prepareBackup(raw),d=p.d;
+ const [curE,curC,curS,curP]=await Promise.all([allEntries(),customers.list(),stock.list(),prices.list()]);
+ const ids=new Set(curE.flatMap(e=>[e.id,e.backupId].filter(Boolean).map(String)));
+ const counts=new Map();curE.forEach(e=>{const f=entryContentFp(sanitizeBackupEntry({...e,backupId:''})||e);
+  counts.set(f,(counts.get(f)||0)+1);});
+ let newEntries=0,dupEntries=0;
+ for(const e of p.entries){
+  if(e.backupId&&ids.has(String(e.backupId))){dupEntries++;continue;}
+  const f=entryContentFp(e),n=counts.get(f)||0;
+  if(n>0){counts.set(f,n-1);dupEntries++;}else newEntries++;}
+ const custIds=new Set(curC.flatMap(c=>[c.id,c.backupId].filter(Boolean).map(String)));
+ const custKeys=new Set(curC.map(c=>c.isWithdrawalKhata?'w:'+String(c.withdrawalUsername||'').toLowerCase()
+  :(custKey(c)||('n:'+normCustName(c.name)+'|'+normCustName(c.address)))));
+ let newCustomers=0,dupCustomers=0;
+ for(const c of p.customers){const k=c.isWithdrawalKhata?'w:'+String(c.withdrawalUsername||'').toLowerCase()
+   :(custKey(c)||('n:'+normCustName(c.name)+'|'+normCustName(c.address)));
+  if((c.backupId&&custIds.has(String(c.backupId)))||custKeys.has(k))dupCustomers++;else{newCustomers++;custKeys.add(k);}}
+ const stockNames=new Set(curS.map(x=>normCustName(x.name)+'|'+normCustName(x.unit)));
+ const priceNames=new Set(curP.map(x=>normCustName(x.service)));
+ const n=k=>Array.isArray(d[k])?d[k].length:0;
+ return{ok:true,app:d.app||'',source:d.source||'',format:d.format||'compatible-json',
+  version:d.schemaVersion||d.version||0,exportedAt:d.exportedAt||'',checksumValid:p.checksumValid,
+  counts:{entries:p.entries.length,customers:p.customers.length,prices:n('prices'),closings:n('closings'),
+   stock:n('stock'),recurring:n('recurring'),adjustments:n('adjustments'),history:n('history'),
+   installments:Array.isArray(d.features&&d.features.installments)?d.features.installments.length:0,
+   suppliers:Array.isArray(d.features&&d.features.suppliers)?d.features.suppliers.length:0,users:n('users')},
+  smart:{newEntries,duplicateEntries:dupEntries,newCustomers,duplicateCustomers:dupCustomers,
+   invalidEntries:p.invalidEntries,invalidCustomers:p.invalidCustomers,
+   duplicateStock:d.stock.filter(x=>stockNames.has(normCustName(x.name)+'|'+normCustName(x.unit||'টা'))).length,
+   duplicatePrices:d.prices.filter(x=>priceNames.has(normCustName(x.service))).length},
+  shopName:(d.settings&&d.settings.shopName)||''};}
+async function applyBackup(raw,replace){
+ const p=prepareBackup(raw),d=p.d;
+ if(!p.entries.length&&!p.customers.length&&!d.stock.length&&!d.prices.length)
+  throw new Error('Backup এ যোগ করার মতো ঠিক data নাই');
+ const stats={};const stat=k=>stats[k]=stats[k]||{added:0,skipped:0};
+ ['entries','customers','closings','stock','recurring','adjustments','prices','history','installments','suppliers'].forEach(stat);
+ stats.entries.skipped+=p.invalidEntries;stats.customers.skipped+=p.invalidCustomers;
+ // Read current state BEFORE any mutation; all validation already done above.
+ let [curEntries,curCustomers,curClosings,curStock,curRecurring,curAdjustments,curPrices,curHistory,curFeatures]=
+  await Promise.all([allEntries(),customers.list(),closings.list(),stock.list(),recurring.list(),
+   adjustments.list(),prices.list(),history.list(),getSetting('featuresV73',null)]);
  if(replace){await entries.clear();await customers.clear();await closings.clear();
-  await stock.clear();await recurring.clear();await adjustments.clear();await prices.clear();await history.clear();}
- let added=0;const custIdMap=new Map();
- for(const c of(d.customers||[])){const r=sanitizeBackupCustomer(c);if(!r)continue;
-  const createdAt=c.createdAt&&!isNaN(Date.parse(c.createdAt))?new Date(c.createdAt):undefined;
+  await stock.clear();await recurring.clear();await adjustments.clear();await prices.clear();await history.clear();
+  curEntries=[];curCustomers=[];curClosings=[];curStock=[];curRecurring=[];curAdjustments=[];curPrices=[];curHistory=[];}
+ // Customers first: same backupId / withdrawal user / name+mobile / name+address = same khata.
+ const custIdMap=new Map(),custByIdentity=new Map();
+ const custIdentity=c=>c.isWithdrawalKhata?'w:'+String(c.withdrawalUsername||'').toLowerCase()
+  :(custKey(c)||('n:'+normCustName(c.name)+'|'+normCustName(c.address)));
+ curCustomers.forEach(c=>{custByIdentity.set(custIdentity(c),c);
+  if(c.id)custByIdentity.set('id:'+c.id,c);if(c.backupId)custByIdentity.set('id:'+c.backupId,c);});
+ const importedCustById=new Map(d.customers.map(c=>[String(c.id||c.backupId||''),c]));
+ for(const rawC of d.customers){
+  const r=sanitizeBackupCustomer(rawC);if(!r)continue;
+  const oldId=String(rawC.id||rawC.backupId||r.backupId||'');
+  let existing=(r.backupId&&custByIdentity.get('id:'+r.backupId))||custByIdentity.get(custIdentity(r));
+  if(existing){
+   if(oldId)custIdMap.set(oldId,existing.id);
+   stats.customers.skipped++;
+   if(!replace){ // fill blanks only, never overwrite current khata / opening balance
+    const patch={};
+    for(const f of['phone','whatsapp','messenger','address','note','photo','promiseDate'])
+     if(!existing[f]&&r[f])patch[f]=r[f];
+    if(!existing.creditLimit&&r.creditLimit)patch.creditLimit=r.creditLimit;
+    const payFp=x=>genericFp({amount:x.amount,date:x.date,note:x.note,method:x.paymentMethod,entryId:x.entryId});
+    const oldPays=existing.payments||[],seenP=new Set(oldPays.map(payFp));
+    const addPays=(r.payments||[]).filter(x=>!seenP.has(payFp(x)));
+    if(addPays.length)patch.payments=[...oldPays,...addPays];
+    const woFp=x=>genericFp({amount:x.amount,date:x.date,note:x.note});
+    const oldWo=existing.writeOffs||[],seenW=new Set(oldWo.map(woFp));
+    const addWo=(r.writeOffs||[]).filter(x=>!seenW.has(woFp(x)));
+    if(addWo.length)patch.writeOffs=[...oldWo,...addWo];
+    const hasExistingEntry=curEntries.some(e=>e.customerId===existing.id);
+    if(!hasExistingEntry&&!money(existing.openingDue)&&r.openingDue!==undefined&&money(r.openingDue))
+     patch.openingDue=r.openingDue;
+    if(Object.keys(patch).length){existing=await customers.update(existing.id,patch);
+     custByIdentity.set(custIdentity(existing),existing);}}
+   continue;}
+  if(r.openingDue===undefined)r.openingDue=0; // entry due is derived, never negative legacy opening
+  const createdAt=rawC.createdAt&&!isNaN(Date.parse(rawC.createdAt))?new Date(rawC.createdAt):undefined;
   const nc=await customers.add(createdAt?{...r,createdAt}:r);
-  if(c.id)custIdMap.set(String(c.id),nc.id);}
- for(const r of cleanEntries){
+  if(oldId)custIdMap.set(oldId,nc.id);
+  custByIdentity.set(custIdentity(nc),nc);if(nc.backupId)custByIdentity.set('id:'+nc.backupId,nc);
+  curCustomers.push(nc);stats.customers.added++;}
+ // Entries: identity first, then multiset content match against pre-restore rows.
+ const entryIds=new Set(curEntries.flatMap(e=>[e.id,e.backupId].filter(Boolean).map(String)));
+ const entryCounts=new Map();
+ curEntries.forEach(e=>{const clean=sanitizeBackupEntry({...e,backupId:''});if(!clean)return;
+  const f=entryContentFp(clean);entryCounts.set(f,(entryCounts.get(f)||0)+1);});
+ const seenImportedIds=new Set();
+ for(const r0 of p.entries){
+  const r={...r0};
   if(r.customerId&&custIdMap.has(String(r.customerId)))r.customerId=custIdMap.get(String(r.customerId));
   else if(r.customerId&&replace)r.customerId='';
-  await entries.add(r);added++;}
- for(const c of(d.closings||[]).slice(0,5000)){if(!c||!validDate(c.date))continue;
-  await closings.add({date:c.date,openingCash:cleanNum(c.openingCash),incomeCash:cleanNum(c.incomeCash),
-   expenseCash:cleanNum(c.expenseCash),expectedCash:cleanNum(c.expectedCash),
-   closingCash:cleanNum(c.closingCash),difference:cleanNum(c.difference),note:cleanStr(c.note),
-   operator:cleanStr(c.operator,60)});}
- for(const st of(d.stock||[]).slice(0,1000)){if(!st||!cleanStr(st.name,80))continue;
-  await stock.add({name:cleanStr(st.name,80),unit:cleanStr(st.unit,20)||'টা',
+  else if(r.customerId&&!curCustomers.some(c=>c.id===r.customerId)){
+   const src=importedCustById.get(String(r.customerId));
+   const match=src&&custByIdentity.get(custIdentity(sanitizeBackupCustomer(src)||src));
+   r.customerId=match?match.id:'';}
+  if(!r.customerId&&r.customerName){const match=custByIdentity.get(custKey({name:r.customerName,phone:r.customerPhone})||'')
+   ||curCustomers.find(c=>!c.isWithdrawalKhata&&normCustName(c.name)===normCustName(r.customerName)&&(!r.customerPhone||!normBdPhone(c.phone)||normBdPhone(c.phone)===normBdPhone(r.customerPhone)));
+   if(match)r.customerId=match.id;}
+  if(r.backupId&&(entryIds.has(String(r.backupId))||seenImportedIds.has(String(r.backupId)))){
+   stats.entries.skipped++;continue;}
+  if(r.backupId)seenImportedIds.add(String(r.backupId));
+  if(!replace){const f=entryContentFp(r0),n=entryCounts.get(f)||0;
+   if(n>0){entryCounts.set(f,n-1);stats.entries.skipped++;continue;}}
+  await entries.add(r);stats.entries.added++;}
+ const addUnique=async(key,coll,items,existing,make,fp)=>{
+  const ids=new Set(existing.flatMap(x=>[x.id,x.backupId].filter(Boolean).map(String)));
+  const counts=new Map();existing.forEach(x=>{const f=fp(x);counts.set(f,(counts.get(f)||0)+1);});
+  const seen=new Set();
+  for(const rawItem of items){const obj=make(rawItem);if(!obj){stats[key].skipped++;continue;}
+   const bid=String(rawItem.backupId||rawItem.id||obj.backupId||'');
+   if(bid&&(ids.has(bid)||seen.has(bid))){stats[key].skipped++;continue;}
+   if(bid)seen.add(bid);
+   if(!replace){const f=fp(obj),n=counts.get(f)||0;
+    if(n>0){counts.set(f,n-1);stats[key].skipped++;continue;}}
+   await coll.add(bid?{...obj,backupId:bid}:obj);stats[key].added++;}};
+ await addUnique('closings',closings,(d.closings||[]).slice(0,5000),curClosings,c=>
+  c&&validDate(c.date)?{date:c.date,openingCash:cleanNum(c.openingCash),incomeCash:cleanNum(c.incomeCash),
+   expenseCash:cleanNum(c.expenseCash),expectedCash:cleanNum(c.expectedCash),closingCash:cleanNum(c.closingCash),
+   difference:cleanNum(c.difference),note:cleanStr(c.note),operator:cleanStr(c.operator,60)}:null,
+  x=>genericFp(x));
+ // Stock: same name+unit already present = current quantity wins, no double stock.
+ const stockKeys=new Set(curStock.map(x=>normCustName(x.name)+'|'+normCustName(x.unit)));
+ for(const st of(d.stock||[]).slice(0,1000)){
+  if(!st||!cleanStr(st.name,80)){stats.stock.skipped++;continue;}
+  const obj={name:cleanStr(st.name,80),unit:cleanStr(st.unit,20)||'টা',
    quantity:Math.max(0,cleanNum(st.quantity,1000000)),lowLimit:Math.max(0,cleanNum(st.lowLimit,1000000)),
    purchasePrice:Math.max(0,cleanNum(st.purchasePrice)),sellingPrice:Math.max(0,cleanNum(st.sellingPrice)),
-   supplier:cleanStr(st.supplier,80),note:cleanStr(st.note),
+   supplier:cleanStr(st.supplier,80),note:cleanStr(st.note),backupId:cleanStr(st.backupId||st.id,80),
    movements:(Array.isArray(st.movements)?st.movements:[]).slice(-200)
     .filter(m=>m&&typeof m==='object').map(m=>({date:validDate(m.date)?m.date:todayStr(),
      delta:cleanNum(m.delta,1000000),quantity:Math.max(0,cleanNum(m.quantity,1000000)),
-     note:cleanStr(m.note),operator:cleanStr(m.operator,60)}))});}
- for(const r of(d.recurring||[]).slice(0,500)){if(!r||!cleanStr(r.category,80)||!(Number(r.amount)>0))continue;
-  await recurring.add({category:cleanStr(r.category,80),description:cleanStr(r.description),
-   amount:cleanNum(r.amount),paymentMethod:METHODS.includes(r.paymentMethod)?r.paymentMethod:'নগদ',
+     note:cleanStr(m.note),operator:cleanStr(m.operator,60)}))};
+  const k=normCustName(obj.name)+'|'+normCustName(obj.unit);
+  if(stockKeys.has(k)){stats.stock.skipped++;continue;}
+  stockKeys.add(k);await stock.add(obj);stats.stock.added++;}
+ await addUnique('recurring',recurring,(d.recurring||[]).slice(0,500),curRecurring,r=>
+  r&&cleanStr(r.category,80)&&Number(r.amount)>0?{category:cleanStr(r.category,80),
+   description:cleanStr(r.description),amount:cleanNum(r.amount),
+   paymentMethod:METHODS.includes(r.paymentMethod)?r.paymentMethod:'নগদ',
    dayOfMonth:Math.min(28,Math.max(1,Number(r.dayOfMonth)||1)),enabled:r.enabled!==false,
-   lastGenerated:/^\d{4}-\d{2}$/.test(r.lastGenerated||'')?r.lastGenerated:''});}
- for(const a of(d.adjustments||[]).slice(0,5000)){if(!a||!validDate(a.date))continue;
-  await adjustments.add({date:a.date,amount:cleanNum(a.amount),note:cleanStr(a.note),
-   operator:cleanStr(a.operator,60)});}
- const haveSvc=new Set((await prices.list()).map(x=>x.service));
- for(const pr of(d.prices||[]).slice(0,500)){if(!pr||!cleanStr(pr.service,80))continue;
-  const svc=cleanStr(pr.service,80);if(haveSvc.has(svc))continue;
-  await prices.add({service:svc,unit:cleanStr(pr.unit,20)||'টা',
+   lastGenerated:/^\d{4}-\d{2}$/.test(r.lastGenerated||'')?r.lastGenerated:''}:null,x=>genericFp(x));
+ await addUnique('adjustments',adjustments,(d.adjustments||[]).slice(0,5000),curAdjustments,a=>
+  a&&validDate(a.date)?{date:a.date,amount:cleanNum(a.amount),note:cleanStr(a.note),
+   operator:cleanStr(a.operator,60)}:null,x=>genericFp(x));
+ const haveSvc=new Set(curPrices.map(x=>normCustName(x.service)));
+ for(const pr of(d.prices||[]).slice(0,500)){
+  if(!pr||!cleanStr(pr.service,80)){stats.prices.skipped++;continue;}
+  const svc=cleanStr(pr.service,80);
+  if(haveSvc.has(normCustName(svc))){stats.prices.skipped++;continue;}
+  await prices.add({service:svc,unit:cleanStr(pr.unit,20)||'টা',backupId:cleanStr(pr.backupId||pr.id,80),
    rate:Math.max(0,cleanNum(pr.rate)),cost:Math.max(0,cleanNum(pr.cost)),
-   category:cleanStr(pr.category,40),enabled:pr.enabled!==false});haveSvc.add(svc);}
- if(d.settings&&typeof d.settings==='object')
+   category:cleanStr(pr.category,40),enabled:pr.enabled!==false});
+  haveSvc.add(normCustName(svc));stats.prices.added++;}
+ if(replace&&d.settings&&typeof d.settings==='object')
   for(const k of PROFILE_KEYS)if(d.settings[k]!==undefined){
    if(k==='logo'&&d.settings[k]&&!/^data:image\/(png|jpeg|webp|gif);base64,/.test(String(d.settings[k])))continue;
    await setSetting(k,k==='monthlyGoal'?Math.max(0,cleanNum(d.settings[k]))
     :cleanStr(d.settings[k],k==='logo'?200000:200));}
- for(const h of(d.history||[]).slice(0,20000)){if(!h||!cleanStr(h.action,80))continue;
-  await history.add({action:cleanStr(h.action,80),entity:cleanStr(h.entity,40),
+ await addUnique('history',history,(d.history||[]).slice(0,20000),curHistory,h=>
+  h&&cleanStr(h.action,80)?{action:cleanStr(h.action,80),entity:cleanStr(h.entity,40),
    entityId:cleanStr(h.entityId,80),detail:cleanStr(h.detail,500),operator:cleanStr(h.operator,60),
-   before:null,after:null,at:h.at&&!isNaN(Date.parse(h.at))?new Date(h.at):new Date()});}
+   before:null,after:null,at:h.at&&!isNaN(Date.parse(h.at))?new Date(h.at):new Date()}:null,
+  x=>genericFp({...x,at:x.at?new Date(x.at).toISOString():''}));
  if(d.features&&typeof d.features==='object'){
-  const perms={};const srcP=(d.features.permissions&&typeof d.features.permissions==='object')?d.features.permissions:{};
+  const srcP=(d.features.permissions&&typeof d.features.permissions==='object')?d.features.permissions:{};
+  const cleanPerms={};
   for(const[un,v]of Object.entries(srcP).slice(0,50)){if(!v||typeof v!=='object')continue;
-   perms[cleanStr(un,40).toLowerCase()]={canEntry:v.canEntry!==false,canBaki:v.canBaki!==false,
+   cleanPerms[cleanStr(un,40).toLowerCase()]={canEntry:v.canEntry!==false,canBaki:v.canBaki!==false,
     canDelete:v.canDelete!==false,canSeeProfit:v.canSeeProfit!==false,
     approvalAbove:Math.max(0,cleanNum(v.approvalAbove||0))};}
   const inst=(Array.isArray(d.features.installments)?d.features.installments:[]).slice(0,2000)
@@ -1202,22 +1409,33 @@ async function applyBackup(d,replace){
     name:cleanStr(x.name,80),amount:cleanNum(x.amount),dueDate:validDate(x.dueDate)?x.dueDate:'',
     recurring:cleanBool(x.recurring),paid:cleanBool(x.paid),paidAt:cleanStr(x.paidAt,40),
     receipt:cleanStr(x.receipt,40),createdAt:cleanStr(x.createdAt,40)}));
-  await setSetting('featuresV73',{permissions:perms,installments:inst,suppliers:supp});}
- if(d.controls&&typeof d.controls==='object'){
+  if(replace){await setSetting('featuresV73',{permissions:cleanPerms,installments:inst,suppliers:supp});
+   stats.installments.added=inst.length;stats.suppliers.added=supp.length;}
+  else{const cur=curFeatures||{permissions:{},installments:[],suppliers:[]};
+   const union=(oldList,newList,key)=>{const seen=new Set((oldList||[]).map(x=>x.id||genericFp(x)));
+    const out=[...(oldList||[])];let added=0,skipped=0;
+    for(const x of newList){const k=x.id||genericFp(x);
+     if(seen.has(k)||(oldList||[]).some(y=>genericFp({...y,id:''})===genericFp({...x,id:''}))){skipped++;continue;}
+     seen.add(k);out.push(x);added++;}
+    stats[key].added+=added;stats[key].skipped+=skipped;return out;};
+   await setSetting('featuresV73',{permissions:cur.permissions||{},
+    installments:union(cur.installments,inst,'installments'),
+    suppliers:union(cur.suppliers,supp,'suppliers')});}}
+ if(replace&&d.controls&&typeof d.controls==='object'){
   const c=d.controls;await setSetting('adminControls',{lockEdit:cleanBool(c.lockEdit),
    lockDelete:cleanBool(c.lockDelete),requireDeleteNote:cleanBool(c.requireDeleteNote),
    maxDiscountPct:Math.min(100,Math.max(0,Number(c.maxDiscountPct)||20)),
    shopOpenHour:Math.min(23,Math.max(0,Number(c.shopOpenHour)||8)),
    shopCloseHour:Math.min(24,Math.max(1,Number(c.shopCloseHour)||22)),
    operators:(Array.isArray(c.operators)?c.operators:[]).slice(0,10).map(x=>cleanStr(x,60)).filter(Boolean)});}
- if(d.backupSettings&&typeof d.backupSettings==='object')
+ if(replace&&d.backupSettings&&typeof d.backupSettings==='object')
   await setSetting('backupSettings',{autoSnapshot:d.backupSettings.autoSnapshot!==false,
    autoDrive:d.backupSettings.autoDrive!==false,
    keep:Math.min(60,Math.max(5,Number(d.backupSettings.keep)||30)),
    beforeRestore:d.backupSettings.beforeRestore!==false});
  await syncedCustomers(); // baki re-derived from restored entries
- return added;
-}
+ const skippedTotal=Object.values(stats).reduce((t,x)=>t+x.skipped,0);
+ return{added:stats.entries.added,skipped:skippedTotal,stats,mode:replace?'full':'smart'};}
 const snapshotMeta=s=>({id:s.id,createdAt:s.createdAt,reason:s.reason||'',operator:s.operator||'',
  counts:s.counts||{},sizeBytes:s.sizeBytes||0});
 async function listSnapshots(){
@@ -1484,8 +1702,51 @@ app.put('/api/admin/backup/settings',requireAdmin,async(req,res)=>{
  await setSetting('backupSettings',next);
  await logHistory('Backup setting','backup','',JSON.stringify(next),{operator:operatorOf(req)});
  res.json({ok:true,settings:next,status:await backupStatus()});});
-app.post('/api/admin/backup/validate',requireAdmin,(req,res)=>{
- try{res.json(backupPreview(req.body||{}));}catch(e){res.status(400).json({error:e.message});}});
+
+// Standard portable bundle: ZIP (stored, no dependency) with manifest,
+// full JSON, and plain CSV tables any third-party tool can read/import.
+const CRC_TABLE=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;
+ for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+const crc32=buf=>{let c=0xFFFFFFFF;for(const b of buf)c=CRC_TABLE[(c^b)&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0;};
+function makeZip(files){
+ const locals=[],centrals=[];let offset=0;
+ for(const f of files){const name=Buffer.from(f.name),data=Buffer.isBuffer(f.data)?f.data:Buffer.from(String(f.data));
+  const crc=crc32(data),local=Buffer.alloc(30);
+  local.writeUInt32LE(0x04034b50,0);local.writeUInt16LE(20,4);local.writeUInt16LE(0x800,6);
+  local.writeUInt16LE(0,8);local.writeUInt32LE(crc,14);local.writeUInt32LE(data.length,18);
+  local.writeUInt32LE(data.length,22);local.writeUInt16LE(name.length,26);
+  locals.push(local,name,data);
+  const cen=Buffer.alloc(46);cen.writeUInt32LE(0x02014b50,0);cen.writeUInt16LE(20,4);
+  cen.writeUInt16LE(20,6);cen.writeUInt16LE(0x800,8);cen.writeUInt32LE(crc,16);
+  cen.writeUInt32LE(data.length,20);cen.writeUInt32LE(data.length,24);
+  cen.writeUInt16LE(name.length,28);cen.writeUInt32LE(offset,42);
+  centrals.push(cen,name);offset+=30+name.length+data.length;}
+ const cenSize=centrals.reduce((t,b)=>t+b.length,0),end=Buffer.alloc(22);
+ end.writeUInt32LE(0x06054b50,0);end.writeUInt16LE(files.length,8);end.writeUInt16LE(files.length,10);
+ end.writeUInt32LE(cenSize,12);end.writeUInt32LE(offset,16);
+ return Buffer.concat([...locals,...centrals,end]);}
+const csvCell=v=>{let t=String(v??'');if(/^[=+\-@\t\r]/.test(t))t="'"+t;
+ return '"'+t.replace(/"/g,'""')+'"';};
+const toCsv=(headers,rows)=>'\uFEFF'+[headers,...rows].map(r=>r.map(csvCell).join(',')).join('\n');
+async function buildBackupZip(){
+ const d=await buildBackup();
+ const manifest={format:'dokan-hishab-backup-bundle',schemaVersion:9,exportedAt:d.exportedAt,
+  shopName:d.settings.shopName,checksum:d.checksum,counts:d.counts,
+  files:['backup.json','entries.csv','customers.csv','stock.csv','prices.csv','README.txt']};
+ return{data:d,zip:makeZip([
+  {name:'manifest.json',data:JSON.stringify(manifest,null,2)},
+  {name:'backup.json',data:JSON.stringify(d,null,2)},
+  {name:'entries.csv',data:toCsv(['id','date','type','category','amount','paidAmount','dueAmount','customerName','customerPhone','paymentMethod','quantity','rate','note','operator','txnId'],
+   d.entries.map(e=>[e.backupId,e.date,e.type,e.category,e.amount,e.paidAmount,e.dueAmount,e.customerName,e.customerPhone,e.paymentMethod,e.quantity,e.rate,e.note,e.operator,e.txnId]))},
+  {name:'customers.csv',data:toCsv(['id','name','phone','whatsapp','messenger','address','openingDue','dueAmount','creditLimit','promiseDate','note'],
+   d.customers.map(c=>[c.backupId,c.name,c.phone,c.whatsapp,c.messenger,c.address,c.openingDue,c.dueAmount,c.creditLimit,c.promiseDate,c.note]))},
+  {name:'stock.csv',data:toCsv(['id','name','unit','quantity','lowLimit','purchasePrice','sellingPrice','supplier','note'],
+   d.stock.map(x=>[x.backupId,x.name,x.unit,x.quantity,x.lowLimit,x.purchasePrice,x.sellingPrice,x.supplier,x.note]))},
+  {name:'prices.csv',data:toCsv(['id','service','unit','rate','cost','category','enabled'],
+   d.prices.map(x=>[x.backupId,x.service,x.unit,x.rate,x.cost,x.category,x.enabled]))},
+  {name:'README.txt',data:'DIGITAL POINT Dokan Hishab standard backup bundle\n\nbackup.json = full restore file (schemaVersion 9, SHA-256 checksum inside).\nentries.csv / customers.csv / stock.csv / prices.csv = plain tables for Excel or third-party import.\nRestore: Admin > Backup > file choose > Smart Restore (duplicates are skipped automatically).\nPasswords and Drive tokens are never included.\n'}])};}
+app.post('/api/admin/backup/validate',requireAdmin,async(req,res)=>{
+ try{res.json(await backupPreview(req.body||{}));}catch(e){res.status(400).json({error:e.message});}});
 app.post('/api/admin/backup/full-now',requireAdmin,async(req,res)=>{
  const snap=await createSnapshot('manual',operatorOf(req));
  let drive=null,driveError='';
@@ -1505,13 +1766,22 @@ app.get('/api/backup.json',requireAdmin,async(req,res)=>{
   `attachment; filename="dokan-hishab-backup-${todayStr()}.json"`);
  res.json(data);
 });
+app.get('/api/backup.zip',requireAdmin,async(req,res)=>{
+ const{data,zip}=await buildBackupZip();
+ await setSetting('lastBackupAt',data.exportedAt);
+ await logHistory('Backup ZIP download','backup','',`${data.entries.length} entries`,{operator:operatorOf(req)});
+ res.setHeader('Content-Type','application/zip');
+ res.setHeader('Content-Disposition',`attachment; filename="dokan-hishab-backup-${todayStr()}.zip"`);
+ res.send(zip);});
 app.post('/api/import',requireAdmin,async(req,res)=>{
  const replace=req.query.replace==='1';
  try{
-  if(replace&&(await getBackupCfg()).beforeRestore)await createSnapshot('pre-restore',operatorOf(req));
-  const added=await applyBackup(req.body||{},replace);
-  await logHistory('Import','backup','',`${added} entries${replace?' (replace)':''}`,{operator:operatorOf(req)});
-  res.json({ok:true,added});
+  if((await getBackupCfg()).beforeRestore)await createSnapshot('pre-restore',operatorOf(req));
+  const result=await applyBackup(req.body||{},replace);
+  await logHistory('Import','backup','',
+   `${result.added} entries added, ${result.skipped} duplicate/invalid skipped (${result.mode})`,
+   {operator:operatorOf(req)});
+  res.json({ok:true,...result});
  }catch(e){res.status(400).json({error:e.message});}
 });
 // ---- Snapshot admin routes ----
@@ -1538,10 +1808,11 @@ app.post('/api/admin/snapshots/:id/restore',requireAdmin,async(req,res)=>{
  if(!snap)return res.status(404).json({error:'Snapshot পাওয়া যায় নাই'});
  try{
   if((await getBackupCfg()).beforeRestore)await createSnapshot('pre-restore',operatorOf(req));
-  const added=await applyBackup(snap.data,true);
+  const result=await applyBackup(snap.data,true);
   await logHistory('Snapshot restore','backup',snap.id,
-   `${String(snap.createdAt).slice(0,10)} এর snapshot থেকে ${added} entries`,{operator:operatorOf(req)});
-  res.json({ok:true,added});
+   `${String(snap.createdAt).slice(0,10)} এর snapshot থেকে ${result.added} entries, ${result.skipped} skipped`,
+   {operator:operatorOf(req)});
+  res.json({ok:true,...result});
  }catch(e){res.status(400).json({error:e.message});}
 });
 app.delete('/api/admin/snapshots/:id',requireAdmin,async(req,res)=>{
@@ -1804,13 +2075,13 @@ app.post('/api/admin/drive/backups/:id/restore',requireAdmin,async(req,res)=>{
    {headers:{Authorization:'Bearer '+token}});
   if(!r.ok)throw new Error('Drive থেকে backup নামানো যায় নাই ('+r.status+')');
   const data=await r.json().catch(()=>null);
-  if(!data||!Array.isArray(data.entries))throw new Error('Drive backup file ঠিক নাই');
+  if(!data||typeof data!=='object')throw new Error('Drive backup file ঠিক নাই');
   const replace=req.body&&req.body.replace===false?false:true;
-  if(replace&&(await getBackupCfg()).beforeRestore)await createSnapshot('pre-restore',operatorOf(req));
-  const added=await applyBackup(data,replace);
+  if((await getBackupCfg()).beforeRestore)await createSnapshot('pre-restore',operatorOf(req));
+  const result=await applyBackup(data,replace);
   await logHistory('Drive restore','backup',req.params.id,
-   `${added} entries${replace?' (replace)':''}`,{operator:operatorOf(req)});
-  res.json({ok:true,added});
+   `${result.added} entries added, ${result.skipped} skipped (${result.mode})`,{operator:operatorOf(req)});
+  res.json({ok:true,...result});
  }catch(e){res.status(400).json({error:e.message});}});
 app.delete('/api/admin/drive/backups/:id',requireAdmin,async(req,res)=>{
  try{await driveApi('/files/'+encodeURIComponent(req.params.id),{method:'DELETE'});

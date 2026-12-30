@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>দোকান হিসাব — Premium Shop Accounting</title>
-<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v120">
+<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v121">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1017,7 +1017,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.txncard:focus-v
 .txncard.payablepay::before{background:#DB2777}.txncard.payablepay .txn-amt b{color:#DB2777}.txncard.payablepay .typepill{background:rgba(219,39,119,.12);color:#DB2777}
 body.dark .txncard.income .txn-amt b{color:#34D399}body.dark .txncard.payment .txn-amt b{color:#60A5FA}
 body.dark .txncard.payable .txn-amt b{color:#FB923C}body.dark .txncard.payablepay .txn-amt b{color:#F472B6}
-</style><link rel="stylesheet" href="/tw.css?v=13"><link rel="stylesheet" href="/pro.css?v=10"><link rel="stylesheet" href="/redesign.css?v=7"><link rel="stylesheet" href="/screenshot.css?v=35"><link rel="stylesheet" href="/print.css?v=2"></head><body>
+</style><link rel="stylesheet" href="/tw.css?v=13"><link rel="stylesheet" href="/pro.css?v=10"><link rel="stylesheet" href="/redesign.css?v=7"><link rel="stylesheet" href="/screenshot.css?v=36"><link rel="stylesheet" href="/print.css?v=2"></head><body>
 <div id="offlineBar">ইন্টারনেট নাই, হিসাব সেভ হবে না। সংযোগ ফিরলে আবার চেষ্টা করো।</div>
 <div id="loginScreen"><div class="loginbox">
  <div class="logo">দ</div><h1 id="loginShop">দোকান হিসাব</h1><p class="login-sub">আপনার দোকানের পুরো হিসাব</p>
@@ -3081,10 +3081,11 @@ async function loadAdmin(date){
  </section>
  <section data-atab="backup"><h2>Backup ও Restore</h2>
   <div class="backup-hero">
-   <div><b>সব data একসাথে backup</b><p>হিসাব, গ্রাহক, বাকি/দেনা, স্টক, সার্ভিস, কিস্তি, মহাজন, permission, controls, settings, audit history, সব। Password আর Drive token কখনো backup file এ যাবে না।</p></div>
+   <div><b>সব data একসাথে backup</b><p>হিসাব, গ্রাহক, বাকি/দেনা, স্টক, সার্ভিস, কিস্তি, মহাজন, permission, controls, settings, audit history, সব। Standard ZIP এর ভিতরে JSON + CSV table থাকে, অন্য app/Excel থেকেও পড়া যাবে। Password আর Drive token কখনো backup file এ যাবে না।</p></div>
    <div class="backup-actions">
     <button class="btn backup-main" onclick="backupFullNow()">☁️ এখনই Full Backup</button>
-    <button class="btn gray" onclick="adminDownload('/api/backup.json','dokan-hishab-full-backup.json')">⬇️ File Download</button>
+    <button class="btn gray" onclick="adminDownload('/api/backup.zip','dokan-hishab-backup.zip')">⬇️ Standard ZIP</button>
+    <button class="btn gray" onclick="adminDownload('/api/backup.json','dokan-hishab-full-backup.json')">⬇️ JSON</button>
     <button class="btn gray" onclick="createSnapshot()">💾 Snapshot নাও</button>
    </div>
    <div class="backup-status">
@@ -3168,14 +3169,16 @@ async function loadAdmin(date){
     <button class="btn small greenb" onclick="restoreSnapshot('${sn.id}')">↩️ Restore</button>
     <button class="btn small red" onclick="deleteSnapshot('${sn.id}')" aria-label="মুছো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></span></div>`).join('')
    :'<div class="empty">নাই</div>'}</div>
-  <div class="backup-restore"><h3>File থেকে Restore</h3>
-   <label class="filepick"><span>Backup file বেছে নাও</span><input type="file" id="adminImportFile" accept=".json,application/json" onchange="adminImportPreview(this)"></label>
-   <div id="adminImportPreview" class="backup-preview">File বাছলেই ভিতরে কী কী data আছে দেখাবে, restore এর আগে check করতে পারবা।</div>
-   <div class="backup-mode">
-    <label><input type="radio" name="adminImportMode" value="replace" checked> <b>Full Restore</b><small>এখনকার data বদলে backup এর data বসবে। আগে safety snapshot হবে।</small></label>
-    <label><input type="radio" name="adminImportMode" value="merge"> <b>Merge</b><small>এখনকার data থাকবে, backup এর data যোগ হবে। Duplicate হতে পারে।</small></label>
+  <div class="backup-restore"><h3>সহজ Restore</h3>
+   <p class="backup-help">আমাদের ZIP/JSON, অন্য app এর JSON, অথবা Excel থেকে বানানো CSV, যেকোনো একটা file বেছে নাও।</p>
+   <label class="filepick"><span>Backup file বেছে নাও</span><input type="file" id="adminImportFile" accept=".zip,.json,.csv,application/zip,application/json,text/csv" onchange="adminImportPreview(this)"></label>
+   <div id="adminImportPreview" class="backup-preview">File বাছলেই নতুন data আর duplicate কয়টা, আগেই দেখাবে।</div>
+   <div class="backup-mode" role="radiogroup" aria-label="Restore ধরন">
+    <label><input type="radio" name="adminImportMode" value="merge" checked><span><b>✅ Smart Restore</b><small>শুধু নতুন data যোগ হবে, duplicate নিজে নিজে বাদ। হিসাব গরমিল হবে না।</small></span></label>
+    <label><input type="radio" name="adminImportMode" value="replace"><span><b>Full Restore</b><small>এখনকার সব বদলে backup এর data বসবে।</small></span></label>
    </div>
    <button class="btn backup-main" onclick="adminImport()">↩️ Restore করো</button>
+   <small class="backup-help">দুই ক্ষেত্রেই restore এর আগে এখনকার safety snapshot নেওয়া হবে।</small>
   </div>
   <h3>বাকি মাফ</h3>
   ${custs.length?`<form class="grid" id="writeOffForm">
@@ -3301,17 +3304,69 @@ async function backupFullNow(){
 async function backupSetting(key,value){
  try{await adminApi('/api/admin/backup/settings',{method:'PUT',body:JSON.stringify({[key]:key==='keep'?Number(value):value})});
   toast('Backup setting সেভ হয়েছে')}catch(e){uiAlert(e.message);loadAdmin()}}
+function parseCsvText(text){
+ const rows=[];let row=[],cell='',quoted=false;
+ text=String(text||'').replace(/^\uFEFF/,'');
+ for(let i=0;i<text.length;i++){const ch=text[i],next=text[i+1];
+  if(quoted){if(ch==='"'&&next==='"'){cell+='"';i++;}else if(ch==='"')quoted=false;else cell+=ch;}
+  else if(ch==='"')quoted=true;
+  else if(ch===','){row.push(cell);cell='';}
+  else if(ch==='\n'){row.push(cell.replace(/\r$/,''));rows.push(row);row=[];cell='';}
+  else cell+=ch;}
+ if(cell||row.length){row.push(cell.replace(/\r$/,''));rows.push(row);}
+ const clean=rows.filter(r=>r.some(x=>String(x).trim()));
+ if(clean.length<2)throw new Error('CSV তে data নাই');
+ const headers=clean[0].map(x=>String(x).trim());
+ return clean.slice(1).map(r=>Object.fromEntries(headers.map((h,i)=>[h,r[i]??''])));}
+function csvToBackup(text,name){
+ const rows=parseCsvText(text),heads=Object.keys(rows[0]||{}).join(' ').toLowerCase();
+ if(/customer|client|গ্রাহক/.test(heads)&&!/amount|total|টাকা|হিসাবের মোট/.test(heads))
+  return{source:'third-party-csv:'+name,customers:rows,entries:[]};
+ if(/product|stock|inventory|আইটেম/.test(heads)&&!/amount|total|টাকা/.test(heads))
+  return{source:'third-party-csv:'+name,stock:rows,entries:[]};
+ return{source:'third-party-csv:'+name,entries:rows};}
+async function unzipBackup(file){
+ const buf=new Uint8Array(await file.arrayBuffer()),view=new DataView(buf.buffer);
+ const files={};let off=0;
+ while(off+30<=buf.length&&view.getUint32(off,true)===0x04034b50){
+  const method=view.getUint16(off+8,true),size=view.getUint32(off+18,true),
+   nameLen=view.getUint16(off+26,true),extraLen=view.getUint16(off+28,true);
+  const name=new TextDecoder().decode(buf.slice(off+30,off+30+nameLen));
+  const start=off+30+nameLen+extraLen,raw=buf.slice(start,start+size);
+  let data=raw;
+  if(method===8){if(typeof DecompressionStream==='undefined')throw new Error('এই browser ZIP খুলতে পারলো না, JSON file দাও');
+   const stream=new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+   data=new Uint8Array(await new Response(stream).arrayBuffer());}
+  else if(method!==0)throw new Error('ZIP ধরন support করে না');
+  files[name.split('/').pop().toLowerCase()]=new TextDecoder().decode(data);
+  off=start+size;}
+ if(files['backup.json'])return JSON.parse(files['backup.json']);
+ const out={source:'third-party-zip:'+file.name,entries:[],customers:[],stock:[],prices:[]};
+ if(files['entries.csv'])out.entries=parseCsvText(files['entries.csv']);
+ if(files['customers.csv'])out.customers=parseCsvText(files['customers.csv']);
+ if(files['stock.csv'])out.stock=parseCsvText(files['stock.csv']);
+ if(files['prices.csv'])out.prices=parseCsvText(files['prices.csv']);
+ if(!out.entries.length&&!out.customers.length&&!out.stock.length)
+  throw new Error('ZIP এর ভিতরে backup.json বা CSV table নাই');
+ return out;}
+async function readBackupFile(f){
+ const name=f.name.toLowerCase();
+ if(name.endsWith('.zip'))return unzipBackup(f);
+ if(name.endsWith('.csv'))return csvToBackup(await f.text(),f.name);
+ return JSON.parse(await f.text());}
 async function adminImportPreview(input){
  const f=input.files[0],box=$('adminImportPreview');
  input.previousElementSibling.textContent=f?f.name:'Backup file বেছে নাও';
  if(!f)return;box.textContent='File check হচ্ছে...';
- try{const data=JSON.parse(await f.text());window._importData=data;
+ try{const data=await readBackupFile(f);window._importData=data;
   const r=await adminApi('/api/admin/backup/validate',{method:'POST',body:JSON.stringify(data)});
-  const c=r.counts;
-  box.innerHTML=`<b>✅ ঠিক backup file</b> ${r.shopName?'• '+esc(r.shopName):''}<br>`+
-   `${r.exportedAt?new Date(r.exportedAt).toLocaleString('bn-BD')+' • ':''}Version ${num(r.version)}<br>`+
+  const c=r.counts,sm=r.smart||{};
+  box.innerHTML=`<b>✅ ঠিক backup file</b> ${r.shopName?'• '+esc(r.shopName):''}${r.checksumValid?' • checksum ঠিক':''}<br>`+
+   `${r.exportedAt?new Date(r.exportedAt).toLocaleString('bn-BD')+' • ':''}${esc(r.source||r.format||'')}<br>`+
    `হিসাব ${num(c.entries)} • গ্রাহক ${num(c.customers)} • স্টক ${num(c.stock)} • সার্ভিস ${num(c.prices)}<br>`+
-   `কিস্তি ${num(c.installments)} • মহাজন ${num(c.suppliers)} • Audit ${num(c.history)} • User ${num(c.users)}`;
+   `<b class="green">নতুন হিসাব ${num(sm.newEntries||0)}</b> • <b>duplicate হিসাব ${num(sm.duplicateEntries||0)} বাদ যাবে</b><br>`+
+   `নতুন গ্রাহক ${num(sm.newCustomers||0)} • duplicate গ্রাহক ${num(sm.duplicateCustomers||0)} বাদ যাবে`+
+   `${sm.invalidEntries?`<br><span class="red">ভুল হিসাব ${num(sm.invalidEntries)}টা বাদ যাবে</span>`:''}`;
  }catch(e){window._importData=null;box.innerHTML='<b>❌ এই file ঠিক না</b><br>'+esc(e.message)}}
 async function createSnapshot(){
  try{await adminApi('/api/admin/snapshots',{method:'POST',body:'{}'});
@@ -3319,7 +3374,7 @@ async function createSnapshot(){
 async function restoreSnapshot(id){
  if(!await uiConfirm('এই snapshot এর হিসাব ফিরিয়ে আনবা? এখনকার হিসাব বদলে যাবে। (আগে এখনকার একটা safety snapshot নেওয়া হবে)',{title:'Restore করবা?',ok:'হ্যাঁ, restore করো'}))return;
  try{const r=await adminApi('/api/admin/snapshots/'+id+'/restore',{method:'POST',body:'{}'});
-  toast('Restore হয়েছে: '+num(r.added)+' এন্ট্রি');loadAdmin()}catch(e){uiAlert(e.message)}}
+  toast('Restore হয়েছে: '+num(r.added)+' নতুন এন্ট্রি, '+num(r.skipped||0)+' duplicate বাদ');loadAdmin()}catch(e){uiAlert(e.message)}}
 async function deleteSnapshot(id){
  if(!await uiDeleteConfirm('এই snapshot মুছে ফেলবা?'))return;
  try{await adminApi('/api/admin/snapshots/'+id,{method:'DELETE'});
@@ -3355,7 +3410,7 @@ async function driveRestore(id){
  if(!await uiConfirm('Drive এর এই backup থেকে হিসাব ফিরিয়ে আনবা? এখনকার হিসাব বদলে যাবে। (আগে এখনকার safety snapshot নেওয়া হবে)',{title:'Restore করবা?',ok:'হ্যাঁ, restore করো'}))return;
  try{const r=await adminApi('/api/admin/drive/backups/'+id+'/restore',
   {method:'POST',body:JSON.stringify({replace:true})});
-  toast('Drive থেকে Restore হয়েছে: '+num(r.added)+' এন্ট্রি');loadAdmin()}catch(e){uiAlert(e.message)}}
+  toast('Drive থেকে Restore হয়েছে: '+num(r.added)+' নতুন এন্ট্রি, '+num(r.skipped||0)+' duplicate বাদ');loadAdmin()}catch(e){uiAlert(e.message)}}
 async function driveDeleteBackup(id){
  if(!await uiDeleteConfirm('Drive থেকে এই backup মুছে ফেলবা?'))return;
  try{await adminApi('/api/admin/drive/backups/'+id,{method:'DELETE'});
@@ -3429,13 +3484,14 @@ async function vSettings(){
 async function adminImport(){
  const f=$('adminImportFile')&&$('adminImportFile').files[0];if(!f)return uiAlert('আগে backup file বেছে নাও');
  let data=window._importData;
- if(!data){try{data=JSON.parse(await f.text())}catch{return uiAlert('ভুল JSON file')}}
- const mode=document.querySelector('input[name="adminImportMode"]:checked')?.value||'replace';
+ if(!data){try{data=await readBackupFile(f)}catch(e){return uiAlert(e.message)}}
+ const mode=document.querySelector('input[name="adminImportMode"]:checked')?.value||'merge';
  const replace=mode==='replace';
  if(replace){if(!await uiDeleteConfirm('Full Restore করবা? এখনকার data বদলে backup এর সব data বসবে। আগে safety snapshot নেওয়া হবে।'))return}
- else if(!await uiConfirm('Merge Restore করবা? এখনকার data থাকবে, backup এর data যোগ হবে, duplicate হতে পারে।',{title:'Merge Restore',ok:'হ্যাঁ, merge করো'}))return;
+ else if(!await uiConfirm('Smart Restore করবা? শুধু নতুন data যোগ হবে, duplicate নিজে নিজে বাদ যাবে। আগে safety snapshot নেওয়া হবে।',{title:'Smart Restore',ok:'হ্যাঁ, restore করো'}))return;
  try{const r=await api('/api/import'+(replace?'?replace=1':''),{method:'POST',body:JSON.stringify(data)});
- toast('Restore হয়েছে: '+num(r.added)+' এন্ট্রি');window._importData=null;await boot(false);render()}catch(e){uiAlert(e.message)}
+ toast('Restore হয়েছে: '+num(r.added)+' নতুন হিসাব, '+num(r.skipped||0)+' duplicate/ভুল বাদ');
+ window._importData=null;await boot(false);render()}catch(e){uiAlert(e.message)}
 }
 async function boot(first=true){
  if(first){buildNav();go(savedTab());window._navReady=true;_navReplace(_navDesc())} // skeleton/cache সাথে সাথে, API পেছনে
