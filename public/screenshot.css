@@ -746,3 +746,18 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
  background:linear-gradient(120deg,#4a3bd6,#0b7a6e);animation:msg-pop .5s cubic-bezier(.2,1.6,.4,1) both}
 .saved-page .msg-send{width:100%;text-align:left}
 @media(prefers-reduced-motion:reduce){.msg-btn,.msg-btn::after,.stmt-share-btn{animation:none}}
+
+/* v92: report date range tighter, aligned, less space */
+.report-datebox{gap:7px}
+.report-date-card{padding:9px 10px;border-radius:15px}
+.report-date-card:first-child{background:linear-gradient(160deg,rgba(74,59,214,.08),var(--bg) 62%)}
+.report-date-card:last-child{background:linear-gradient(160deg,rgba(11,122,110,.09),var(--bg) 62%)}
+body.dark .report-date-card:first-child{background:linear-gradient(160deg,rgba(109,74,255,.20),#1b1832 65%)}
+body.dark .report-date-card:last-child{background:linear-gradient(160deg,rgba(11,122,110,.24),#1b1832 65%)}
+.report-date-card h3{margin:0 0 5px;font-size:14px}
+.report-date-card label{margin:0 0 2px;font-size:12px}
+.report-date-card input[type="date"]{height:36px;min-height:36px;padding:4px 6px;border-radius:10px;font-size:13px}
+.report-date-card .report-range2{gap:5px;margin-bottom:6px}
+.report-date-card>input[type="date"]{margin-bottom:6px}
+.report-date-card .btn{min-height:36px;border-radius:10px;font-size:14px}
+.report-actions{margin-top:8px}
