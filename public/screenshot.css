@@ -878,3 +878,10 @@ body.dark .connect-status.on{color:#63f2c6;background:#123528;border-color:#1f6b
 .share-ready .btn{width:100%}
 .share-direct-wa{background:linear-gradient(135deg,#128c4b,#25d366)!important;color:#fff!important}
 .share-direct-msgr{background:linear-gradient(135deg,#7b2ff7,#f107a3 60%,#ff8a00)!important;color:#fff!important}
+
+/* v105 home summary: cash wide, pawna + dena equal below */
+.dash-top-v105{grid-template-columns:1fr 1fr;grid-auto-rows:auto;align-items:stretch}
+.dash-top-v105 .dash-cash-wide{grid-column:1/-1;min-height:118px;display:flex;flex-direction:column;justify-content:center}
+.dash-top-v105 .dash-cash-wide .val{font-size:clamp(38px,10vw,48px)}
+.dash-top-v105 .due,.dash-top-v105 .payable{min-height:118px;height:100%}
+@media(max-width:640px){.dash-top-v105 .dash-cash-wide{min-height:108px}.dash-top-v105 .due,.dash-top-v105 .payable{min-height:108px}}

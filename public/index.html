@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>দোকান হিসাব — Premium Shop Accounting</title>
-<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v104">
+<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v105">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1008,7 +1008,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.txncard:focus-v
  section{padding:18px 15px}
 }
 @media(max-width:400px){main{padding-left:11px;padding-right:11px}.card{padding:15px 13px}section{padding:16px 13px}}
-</style><link rel="stylesheet" href="/tw.css?v=13"><link rel="stylesheet" href="/pro.css?v=9"><link rel="stylesheet" href="/redesign.css?v=7"><link rel="stylesheet" href="/screenshot.css?v=23"><link rel="stylesheet" href="/print.css?v=2"></head><body>
+</style><link rel="stylesheet" href="/tw.css?v=13"><link rel="stylesheet" href="/pro.css?v=9"><link rel="stylesheet" href="/redesign.css?v=7"><link rel="stylesheet" href="/screenshot.css?v=24"><link rel="stylesheet" href="/print.css?v=2"></head><body>
 <div id="offlineBar">ইন্টারনেট নাই, হিসাব সেভ হবে না। সংযোগ ফিরলে আবার চেষ্টা করো।</div>
 <div id="loginScreen"><div class="loginbox">
  <div class="logo">দ</div><h1 id="loginShop">দোকান হিসাব</h1><p class="login-sub">আপনার দোকানের পুরো হিসাব</p>
@@ -1730,7 +1730,7 @@ function daySlideHtml(day,totalDue){
  const collected=Number(day.collected)||0;
  const expensePaid=day.expensePaid!==undefined&&day.expensePaid!==null
   ?Number(day.expensePaid)||0:Number(day.expense)||0;
- const withdrawn=Number(day.personWithdrawn)||0,repaid=Number(day.personRepaid)||0,payAdded=Number(day.payableAdded)||0,payPaid=Number(day.payablePaid)||0;
+ const withdrawn=Number(day.personWithdrawn)||0,repaid=Number(day.personRepaid)||0,payPaid=Number(day.payablePaid)||0;
  const cashLeft=day.cashLeft!==undefined&&day.cashLeft!==null
   ?Number(day.cashLeft)||0
   :Math.round((collected-expensePaid-withdrawn+repaid-payPaid)*100)/100;
@@ -1744,7 +1744,6 @@ function daySlideHtml(day,totalDue){
    <div class="dash-item expense"><div class="lbl">মোট খরচ</div><div class="val red">${bn(day.expense)}</div></div>
    <div class="dash-item owner"><div class="lbl">ব্যবসা থেকে নেওয়া</div><div class="val">${bn(withdrawn)}</div></div>
    <div class="dash-item ownerin"><div class="lbl">ফেরত জমা</div><div class="val green">${bn(repaid)}</div></div>
-   ${payAdded>0?`<div class="dash-item payable"><div class="lbl">দেনা যোগ (ওরা পাবে)</div><div class="val red">${bn(payAdded)}</div><div class="cash-eq">ক্যাশ বদলায় নাই</div></div>`:''}
    ${payPaid>0?`<div class="dash-item payablepaid"><div class="lbl">দেনা পরিশোধ</div><div class="val red">${bn(payPaid)}</div></div>`:''}
    <div class="dash-item cashleft"><div class="lbl">${cashLabel}</div><div class="val ${cashLeft<0?'red':'green'}">${bn(cashLeft)}</div><div class="cash-eq">হাতে পেয়েছি <b>${bn(collected)}</b> − ${expenseLabel} <b>${bn(expensePaid)}</b> − নেওয়া <b>${bn(withdrawn)}</b> + ফেরত <b>${bn(repaid)}</b>${payPaid>0?' − দেনা পরিশোধ <b>'+bn(payPaid)+'</b>':''}</div></div>
   </div>
@@ -1805,10 +1804,10 @@ async function vDash(){
   totalSales:x.totalSales,cashReceived:x.cashReceived,bakiGeche:x.bakiGeche,totalExpense};
  $('view').innerHTML=`
  <div class="dash-hero"><div class="lbl">সব মিলিয়ে মোট টাকা</div><div class="val">${bn(grandTotal)}</div><div class="sub">ক্যাশ ${bn(x.cashInHand)} + পাওনা ${bn(x.totalDue||0)}${x.totalPayable>0?' − দেনা '+bn(x.totalPayable):''}</div></div>
- <div class="dash-top${(x.totalDue>0||x.totalPayable>0)?'':' single'}">
-  <div class="dash-mini cash"><div class="lbl">ক্যাশে এখন আছে</div><div class="val${x.cashInHand<0?' red':''}">${bn(x.cashInHand)}</div></div>
-  ${x.totalDue>0?`<div class="dash-mini due"><div class="lbl">মোট পাওনা</div><div class="val">${bn(x.totalDue)}</div><div class="sub">${num(x.dueCount)} জনের কাছে${x.withdrawalOutstanding>0?' • নেওয়া '+bn(x.withdrawalOutstanding):''}</div></div>`:''}
-  ${x.totalPayable>0?`<div class="dash-mini payable"><div class="lbl">মোট দেনা</div><div class="val red">${bn(x.totalPayable)}</div><div class="sub">${num(x.payableCount||0)} জনকে দিতে হবে</div></div>`:''}
+ <div class="dash-top dash-top-v105">
+  <div class="dash-mini cash dash-cash-wide"><div class="lbl">ক্যাশে এখন আছে</div><div class="val${x.cashInHand<0?' red':''}">${bn(x.cashInHand)}</div></div>
+  <div class="dash-mini due"><div class="lbl">মোট পাওনা</div><div class="val">${bn(x.totalDue||0)}</div><div class="sub">${num(x.dueCount||0)} জনের কাছে${x.withdrawalOutstanding>0?' • নেওয়া '+bn(x.withdrawalOutstanding):''}</div></div>
+  <div class="dash-mini payable"><div class="lbl">মোট দেনা</div><div class="val red">${bn(x.totalPayable||0)}</div><div class="sub">${num(x.payableCount||0)} জনকে দিতে হবে</div></div>
  </div>
  <section class="dash-total">
   <div class="dash-total-head"><h2>দিনের হিসাব</h2><button type="button" class="dash-all-btn" onclick="openAllHisab()">সব হিসাব <span aria-hidden="true">›</span></button></div>
