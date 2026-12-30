@@ -914,3 +914,29 @@ body.dark .sum-pill.payable b{color:#ff7b7b}
  .cust-balance{gap:5px}.cust-balance b{font-size:18px;min-width:44px}
  .cust-balance span{font-size:11px}
 }
+
+/* v107: one net amount + filter dropdown grows downward from the filter button.
+   Net receivable/zero green, net payable red. Max 3 filter options visible, rest scroll. */
+.cust-card-net{flex:none;min-width:64px;text-align:right;font-size:21px;font-weight:900;
+ font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.15}
+.cust-card-net.receivable,.search-cust-net.receivable{color:#0b8a5f}
+.cust-card-net.payable,.search-cust-net.payable{color:#dc2626}
+body.dark .cust-card-net.receivable,body.dark .search-cust-net.receivable{color:#34d399}
+body.dark .cust-card-net.payable,body.dark .search-cust-net.payable{color:#ff7b7b}
+.search-cust-net{font-size:17px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cust-searchwrap{position:relative;z-index:66}
+.cust-filter-backdrop{background:transparent}
+.cust-filterpanel{position:absolute;left:auto;right:0;top:calc(100% + 8px);bottom:auto;
+ width:min(330px,100%);max-width:100%;margin:0;padding:6px;border:1px solid var(--border);
+ border-radius:18px;box-shadow:0 22px 48px -18px rgba(10,8,40,.38);
+ transform-origin:top right;transform:translateY(-8px) scale(.96);
+ opacity:0;visibility:hidden;pointer-events:none;
+ transition:transform .24s cubic-bezier(.32,.72,.24,1),opacity .2s ease,visibility .24s}
+.cust-filterpanel.open{transform:translateY(0) scale(1);opacity:1;visibility:visible;pointer-events:auto}
+.cust-filterhead{padding:8px 10px 7px}
+.cust-filter-options{display:block;max-height:138px;overflow-y:auto;overscroll-behavior:contain;
+ scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.cust-filterpanel .filter-row{min-height:46px;height:46px;padding:8px 10px;border-radius:12px}
+.cust-filterpanel .filter-row:hover{background:var(--primary-soft)}
+@media(max-width:420px){.cust-card-net{font-size:20px;min-width:56px}}
+@media(prefers-reduced-motion:reduce){.cust-filterpanel{transition:none}}

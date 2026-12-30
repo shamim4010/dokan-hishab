@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>দোকান হিসাব — Premium Shop Accounting</title>
-<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v106">
+<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v107">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1008,7 +1008,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.txncard:focus-v
  section{padding:18px 15px}
 }
 @media(max-width:400px){main{padding-left:11px;padding-right:11px}.card{padding:15px 13px}section{padding:16px 13px}}
-</style><link rel="stylesheet" href="/tw.css?v=13"><link rel="stylesheet" href="/pro.css?v=9"><link rel="stylesheet" href="/redesign.css?v=7"><link rel="stylesheet" href="/screenshot.css?v=25"><link rel="stylesheet" href="/print.css?v=2"></head><body>
+</style><link rel="stylesheet" href="/tw.css?v=13"><link rel="stylesheet" href="/pro.css?v=9"><link rel="stylesheet" href="/redesign.css?v=7"><link rel="stylesheet" href="/screenshot.css?v=26"><link rel="stylesheet" href="/print.css?v=2"></head><body>
 <div id="offlineBar">ইন্টারনেট নাই, হিসাব সেভ হবে না। সংযোগ ফিরলে আবার চেষ্টা করো।</div>
 <div id="loginScreen"><div class="loginbox">
  <div class="logo">দ</div><h1 id="loginShop">দোকান হিসাব</h1><p class="login-sub">আপনার দোকানের পুরো হিসাব</p>
@@ -1296,7 +1296,7 @@ function openSearch(){
    $('searchBox').innerHTML=
     (d.customers.length?'<h3>গ্রাহক</h3>'+d.customers.map(c=>
      `<div class="snaprow"><span><button class="link" onclick="closeModal();openCustomerPage('${c.id}')"><b>${esc(c.name)} ›</b></button> ${c.phone?'• '+esc(maskPhone(c.phone)):''}</span>
-      <span class="search-cust-balances"><b class="green">বাকি ${bn(Math.max(c.dueAmount||0,0))}</b><b class="red">দেনা ${bn(Math.max(c.payableDue||0,0))}</b></span></div>`).join(''):'')
+      <span class="search-cust-net ${(c.dueAmount||0)-(c.payableDue||0)<0?'payable':'receivable'}">${bn(Math.abs((c.dueAmount||0)-(c.payableDue||0)))}</span></div>`).join(''):'')
     +(d.services.length?'<h3>সার্ভিস</h3>'+d.services.map(x=>
      `<div class="snaprow"><span>${esc(x.service)}</span><b>${bn(x.rate)}/${esc(x.unit||'টা')}</b></div>`).join(''):'')
     +(d.entries.length?'<h3>হিসাব</h3>'+entryTable(d.entries,false):'')
@@ -2185,11 +2185,11 @@ async function vCustomers(dueOnly=false){
  </div>`:'';
  $('view').innerHTML=addSection+tabs+`
  <section id="bakiAllSection" class="${team?'hidden':''}">
- <div class="cust-searchrow"><input id="cq" type="search" placeholder="কাস্টমার খুঁজুন" oninput="debounceLoadCustomers(${dueOnly})">
- <button type="button" id="areaFilterBtn" class="cust-filterbtn" onclick="toggleAreaFilter()" aria-expanded="false">⚙ ফিল্টার</button></div>
+ <div class="cust-searchwrap"><div class="cust-searchrow"><input id="cq" type="search" placeholder="কাস্টমার খুঁজুন" autocomplete="off" oninput="instantCustomerSearch()">
+ <button type="button" id="areaFilterBtn" class="cust-filterbtn" onclick="toggleAreaFilter()" aria-expanded="false" aria-haspopup="listbox">⚙ ফিল্টার</button></div>
  <div id="areaFilterBackdrop" class="cust-filter-backdrop" onclick="toggleAreaFilter(false)"></div>
- <div id="areaFilterPanel" class="cust-filterpanel" role="dialog" aria-label="এলাকা ফিল্টার"><div class="cust-filter-handle"></div><div class="cust-filterhead">এলাকা অনুযায়ী</div>
- <div id="areaChips" class="methodchips"></div></div>
+ <div id="areaFilterPanel" class="cust-filterpanel" role="listbox" aria-label="এলাকা ফিল্টার"><div class="cust-filterhead">এলাকা অনুযায়ী</div>
+ <div id="areaChips" class="cust-filter-options"></div></div></div>
  <div id="custBox" style="margin-top:10px"></div></section>
  ${dueOnly?`<section id="bakiTeamSection" class="${team?'':'hidden'}"><div id="teamBox"><div class="empty">লোড হচ্ছে...</div></div></section>`:''}`;
  if(team)loadTeamAccounts();else loadCustomers(dueOnly);
@@ -2221,44 +2221,61 @@ function toggleAreaFilter(force){const p=$('areaFilterPanel'),b=$('areaFilterBtn
  if(b)b.setAttribute('aria-expanded',open);}
 function setCustArea(a){window._custArea=a||'';toggleAreaFilter(false);
  const b=$('areaFilterBtn');if(b){b.textContent=a?'⚙ '+a:'⚙ ফিল্টার';b.classList.toggle('sel',!!a);}
- loadCustomers(!!window._custDueOnly);}
+ if(window._custAll)renderCustomers();else loadCustomers(!!window._custDueOnly);}
 function renderAreaChips(areas){
  const box=$('areaChips');if(!box)return;
- if(!areas.length){box.innerHTML='';return;}
  const sel=window._custArea||'';
  const row=(val,label,meta,on)=>`<button type="button" class="filter-row ${on?'sel':''}" role="radio" aria-checked="${on}" data-area="${esc(val)}" onclick="setCustArea(this.dataset.area)"><span class="filter-radio" aria-hidden="true"></span><span class="filter-label">${esc(label)}</span>${meta?`<span class="filter-meta">${meta}</span>`:''}<span class="filter-check" aria-hidden="true">✓</span></button>`;
  box.innerHTML=row('','সব এলাকা','',!sel)
   +areas.map(a=>row(a.area,a.area,`${num(a.count)} জন${a.dueAmount>0?' • বাকি '+bn(a.dueAmount):''}`,sel.toLowerCase()===a.area.toLowerCase())).join('');
 }
-function debounceLoadCustomers(dueOnly){clearTimeout(window._cqTimer);
- window._cqTimer=setTimeout(()=>loadCustomers(dueOnly),120);}
+function instantCustomerSearch(){
+ // লেখার সাথে সাথেই, কোনো debounce/API অপেক্ষা না: cache করা list থেকে filter।
+ if(window._custAll)renderCustomers();
+ else loadCustomers(!!window._custDueOnly);
+}
+function debounceLoadCustomers(){instantCustomerSearch();}
+function customerMatches(c,qRaw){
+ const raw=String(qRaw||'').trim().toLowerCase();if(!raw)return true;
+ const q=raw.replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d));
+ let digits=q.replace(/\D/g,'');if(digits.startsWith('880'))digits='0'+digits.slice(3);
+ const phone=String(c.phone||'').replace(/\D/g,'');
+ return String(c.name||'').toLowerCase().includes(q)
+  ||String(c.address||'').toLowerCase().includes(q)
+  ||!!(digits&&phone.includes(digits));
+}
 async function loadCustomers(dueOnly){
  if(!$('cq')||!$('custBox'))return;
- const seq=(window._custSeq=(window._custSeq||0)+1),q=$('cq').value;
- const area=window._custArea||'';
- // বাকির পেজেও সব মেম্বার আনি: যেকোনো ব্যালেন্স আছে এমনরা উপরে, দুইটাই শূন্য নিচে।
- // প্রতিটা কার্ডে আমরা পাবো (সবুজ) আর ও পাবে (লাল), দুই অঙ্কই সবসময় দেখায়।
+ window._custDueOnly=dueOnly;
+ const seq=(window._custSeq=(window._custSeq||0)+1);
  const [listRaw,areas]=await Promise.all([
-  api('/api/customers?q='+encodeURIComponent(q)+(area?'&area='+encodeURIComponent(area):'')),
+  api('/api/customers'),
   api('/api/customers/areas').catch(()=>[])]);
- let list=listRaw.filter(c=>!c.isWithdrawalKhata).sort((a,b)=>Math.max(b.dueAmount||0,b.payableDue||0)-Math.max(a.dueAmount||0,a.payableDue||0)||((b.dueAmount||0)+(b.payableDue||0))-((a.dueAmount||0)+(a.payableDue||0))||String(a.name||'').localeCompare(String(b.name||'')));
- if(seq!==window._custSeq||!$('custBox'))return; // newer keystroke already loading
- renderAreaChips(areas);
+ if(seq!==window._custSeq||!$('custBox'))return;
+ window._custAll=listRaw.filter(c=>!c.isWithdrawalKhata);
+ window._custAreas=areas;
+ renderCustomers();
+}
+function renderCustomers(){
+ if(!$('cq')||!$('custBox')||!window._custAll)return;
+ const dueOnly=!!window._custDueOnly,q=$('cq').value,area=window._custArea||'';
+ renderAreaChips(window._custAreas||[]);
+ let list=window._custAll.filter(c=>customerMatches(c,q)
+   &&(!area||String(c.address||'').split(',')[0].trim().toLowerCase()===area.toLowerCase()))
+  .sort((a,b)=>Math.abs((b.dueAmount||0)-(b.payableDue||0))-Math.abs((a.dueAmount||0)-(a.payableDue||0))
+   ||String(a.name||'').localeCompare(String(b.name||'')));
  window._custList=list;
  const dueList=list.filter(c=>(c.dueAmount||0)>0||(c.payableDue||0)>0);
  const zeroList=list.filter(c=>(c.dueAmount||0)<=0&&(c.payableDue||0)<=0);
  const totalDue=list.reduce((s,c)=>s+Math.max(c.dueAmount||0,0),0);
  const totalPayable=list.reduce((s,c)=>s+Math.max(c.payableDue||0,0),0);
- const aging={};dueList.forEach(c=>Object.entries(c.aging||{}).forEach(([k,v])=>aging[k]=(aging[k]||0)+v));
- const card=c=>`<article class="duecard compact" role="button" tabindex="0" aria-label="${esc(c.name)} খাতা খোলো, আমরা পাবো ${bn(Math.max(c.dueAmount||0,0))}, ও পাবে ${bn(Math.max(c.payableDue||0,0))}"
+ // একটাই amount: net = আমরা পাবো − ও পাবে। Positive/শূন্য সবুজ, negative লাল।
+ const card=c=>{const net=(c.dueAmount||0)-(c.payableDue||0);return `<article class="duecard compact" role="button" tabindex="0" aria-label="${esc(c.name)} খাতা খোলো, ${net<0?'ও পাবে':'আমরা পাবো'} ${bn(Math.abs(net))}"
   onclick="openCustomerPage('${c.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openCustomerPage('${c.id}')}">
   <span class="cust-avatar" aria-hidden="true">${c.photo?`<img src="${esc(c.photo)}" alt="">`:`<span>${esc(String(c.name||'•').trim().slice(0,1))}</span>`}</span>
   <div class="cust-card-main"><div class="cust-card-name">${esc(c.name)}</div>${c.phone?`<div class="cust-card-phone">📞 ${esc(maskPhone(c.phone))}</div>`:''}</div>
-  <div class="cust-card-balances">
-   <div class="cust-balance receivable"><span>বাকি</span><b>${bn(Math.max(c.dueAmount||0,0))}</b></div>
-   <div class="cust-balance payable"><span>দেনা</span><b>${bn(Math.max(c.payableDue||0,0))}</b></div>
-  </div>
-  <span class="txn-chev" aria-hidden="true">›</span></article>`;
+  <div class="cust-card-net ${net<0?'payable':'receivable'}">${bn(Math.abs(net))}</div>
+  <span class="txn-chev" aria-hidden="true">›</span></article>`;};
  const grid=arr=>`<div class="duegrid">${arr.map(card).join('')}</div>`;
  let body='';
  if(!list.length){
