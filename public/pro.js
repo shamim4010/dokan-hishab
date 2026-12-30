@@ -380,14 +380,14 @@ function mount(){
 }
 new MutationObserver(mount).observe(view,{childList:true});
 /* theme */
-const dark=matchMedia('(prefers-color-scheme: dark)'),get=()=>{try{return localStorage.getItem('proTheme')==='system'?'system':localStorage.getItem('dark')==='1'?'dark':'light'}catch{return'light'}};
+const dark=matchMedia('(prefers-color-scheme: dark)'),get=()=>{try{return localStorage.getItem('proTheme')==='system'?'system':localStorage.getItem('dark')==='1'?'dark':localStorage.getItem('dark')==='0'?'light':'system'}catch{return'light'}};
 function apply(mode){
   const on=mode==='system'?dark.matches:mode==='dark';
   try{localStorage.setItem('proTheme',mode==='system'?'system':'');localStorage.setItem('dark',on?'1':'0')}catch{}
   document.body.classList.toggle('dark',on);
   if(document.getElementById('appLayout').style.display!=='none')render();
 }
-if(get()==='system')document.body.classList.toggle('dark',dark.matches);
+document.body.classList.toggle('dark',get()==='dark'||(get()==='system'&&dark.matches));
 dark.addEventListener('change',()=>{if(get()==='system')apply('system')});
 const oldToggle=window.toggleDark;
 window.toggleDark=()=>{try{localStorage.setItem('proTheme','')}catch{}oldToggle()};

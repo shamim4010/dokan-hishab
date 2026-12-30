@@ -574,6 +574,8 @@ async function resolveEntryCustomer(v){
  return{customer:c};}
 async function adjustCustomerDue(entry){await syncCustomerByRef(entry);} // derived sync, edit/delete/payment-safe
 app.post('/api/entries',async(req,res)=>{
+ const perm=await permFor(req);
+ if(!perm.addEntry)return res.status(403).json({error:'🔒 হিসাব যোগের অনুমতি নাই, মালিকের কাছে চাও'});
  const v=validateEntry(req.body);if(v.error)return res.status(400).json({error:v.error});
  const dc=await discountCheck(req,res,v.value);if(!dc)return;
  const rc=await resolveEntryCustomer(v.value);if(rc.error)return res.status(400).json({error:rc.error});
@@ -582,6 +584,8 @@ app.post('/api/entries',async(req,res)=>{
   if(money(view.dueAmount+v.value.dueAmount)>rc.customer.creditLimit)
    return res.status(409).json({error:`বাকির লিমিট ৳${rc.customer.creditLimit} পার হবে, মালিকের অনুমতি লাগবে`});
  }
+ if(v.value.dueAmount>0&&!perm.giveDue)return res.status(403).json({error:'🔒 বাকি দেওয়ার অনুমতি নাই, মালিকের কাছে চাও'});
+ if(perm.approvalAbove>0&&money(v.value.grossAmount??v.value.amount)>perm.approvalAbove)return res.status(403).json({error:`🔒 ৳${perm.approvalAbove}+ হিসাব মালিকের অনুমোদন লাগবে`});
  v.value.operator=operatorOf(req);
  await syncCustomerByRef(v.value); // lock legacy openingDue before this entry lands
  const savedAt=new Date();const e=await entries.add({...v.value,...dc,txnId:txnId(),editedCount:0,savedAt,createdAt:savedAt});
@@ -641,6 +645,7 @@ app.put('/api/entries/:id',async(req,res)=>{
  res.json(u);
 });
 app.delete('/api/entries/:id',async(req,res)=>{ // soft delete
+ if(!(await permFor(req)).deleteEntry)return res.status(403).json({error:'🔒 হিসাব মোছার অনুমতি নাই, মালিকের কাছে চাও'});
  if(!await guardLock(req,res,'delete'))return;
  const old=await entries.get(req.params.id);
  if(!old||old.deletedAt)return res.json({ok:false});
@@ -1796,6 +1801,135 @@ app.post('/api/customers/:id/add-due',async(req,res)=>{
  await logHistory('বাকি যোগ','customer',c.id,`${c.name} মোট ৳${amount} জমা ৳${paid} বাকি ৳${money(amount-paid)}`,{operator:operatorOf(req)});
  res.json(u);
 });
+
+
+// ---- v73 features: staff permissions, analytics, aday planner, kisti, mohajon, receipt ----
+// Stored in one Setting doc so existing data/models stay untouched.
+const DEFAULT_PERM={addEntry:true,giveDue:true,deleteEntry:false,viewProfit:false,approvalAbove:5000};
+async function getFeatures(){const f=await getSetting('featuresV73',null);
+ return{permissions:(f&&f.permissions)||{},installments:(f&&f.installments)||[],suppliers:(f&&f.suppliers)||[]};}
+async function setFeatures(f){await setSetting('featuresV73',f);return f;}
+async function permFor(req){if(isAdminReq(req))return{addEntry:true,giveDue:true,deleteEntry:true,viewProfit:true,approvalAbove:0};
+ const f=await getFeatures();return{...DEFAULT_PERM,...(f.permissions[String(req.user.username||'').toLowerCase()]||{})};}
+app.get('/api/features/permissions',requireAdmin,async(req,res)=>{
+ const f=await getFeatures(),list=await users.list(),today=todayStr();
+ const entriesToday=(await liveEntries()).filter(e=>e.date===today);
+ const staff=list.filter(u=>u.role!=='admin').map(u=>{const mine=entriesToday.filter(e=>e.operator===(u.name||u.username));
+  return{username:u.username,name:u.name||u.username,disabled:!!u.disabled,
+   todayCount:mine.length,todayCollected:money(mine.reduce((s,e)=>s+(e.type==='income'?paidOf(e):0),0)),
+   lastAt:mine.map(e=>e.savedAt||e.createdAt).sort().pop()||null,
+   permissions:{...DEFAULT_PERM,...(f.permissions[String(u.username).toLowerCase()]||{})}};});
+ res.json({staff,todayCollected:money(staff.reduce((s,x)=>s+x.todayCollected,0)),active:staff.filter(x=>!x.disabled).length});});
+app.put('/api/features/permissions/:username',requireAdmin,async(req,res)=>{
+ const un=str(req.params.username,40).toLowerCase(),f=await getFeatures();
+ const cur={...DEFAULT_PERM,...(f.permissions[un]||{})};
+ for(const k of['addEntry','giveDue','deleteEntry','viewProfit'])if(req.body[k]!==undefined)cur[k]=!!req.body[k];
+ if(req.body.approvalAbove!==undefined)cur.approvalAbove=Math.max(0,money(req.body.approvalAbove));
+ f.permissions[un]=cur;await setFeatures(f);
+ await logHistory('স্টাফ অনুমতি','user',un,JSON.stringify(cur),{operator:operatorOf(req)});
+ res.json({ok:true,username:un,permissions:cur});});
+app.get('/api/features/analytics',async(req,res)=>{
+ const list=await liveEntries(),today=todayStr(),month=today.slice(0,7);
+ const m=list.filter(e=>e.date.startsWith(month)&&isRevenue(e));
+ const days=new Set(m.map(e=>e.date)).size||1,dayOfMonth=Number(today.slice(8,10));
+ const daysInMonth=new Date(Number(today.slice(0,4)),Number(today.slice(5,7)),0).getDate();
+ const sales=money(m.reduce((s,e)=>s+money(e.amount),0));
+ const forecast=money(sales/days*daysInMonth);
+ const hours=Array.from({length:7},(_,i)=>({hour:9+i*2,label:['৯টা','১১টা','১টা','৩টা','৫টা','৭টা','৯টা রাত'][i],sales:0,count:0}));
+ for(const e of m){const t=new Date(e.savedAt||e.createdAt||e.date);const h=t.toLocaleString('en-GB',{timeZone:'Asia/Dhaka',hour:'numeric',hour12:false});
+  const idx=Math.min(6,Math.max(0,Math.floor((Number(h)-9)/2)));hours[idx].sales=money(hours[idx].sales+money(e.amount));hours[idx].count++;}
+ const svc=await serviceStats(m),perm=await permFor(req);
+ const services=svc.filter(s=>s.sales>0).map(s=>({service:s.service,sales:s.sales,qty:s.qty,
+  marginPct:perm.viewProfit&&s.rate>0?Math.max(0,Math.round((s.rate-(s.cost||0))/s.rate*100)):null}));
+ const stockList=await stock.list();
+ const lowStock=stockList.filter(s=>(s.quantity||0)<=(s.lowLimit||0)).map(s=>({name:s.name,quantity:s.quantity||0,unit:s.unit||''}));
+ res.json({monthSales:sales,forecast,dailyAvg:money(sales/days),hours,services,lowStock,viewProfit:perm.viewProfit});});
+app.get('/api/features/aday',async(req,res)=>{
+ const custs=(await syncedCustomers()).filter(c=>!c.isWithdrawalKhata&&c.dueAmount>0);
+ const today=todayStr(),weekEnd=shiftDateStr(today,6);
+ const rows=custs.map(c=>{const pays=(c.payments||[]).filter(p=>p.date);
+  const kept=c.promiseDate&&c.promiseDate>=today?null:null;
+  return{id:c.id,name:c.name,phone:maskPhone(c.phone),dueAmount:money(c.dueAmount),
+   promiseDate:c.promiseDate||'',ageDays:c.ageDays??null,
+   bucket:!c.promiseDate?'none':c.promiseDate<today?'missed':c.promiseDate===today?'today':'upcoming'};})
+  .sort((a,b)=>(a.promiseDate||'9999').localeCompare(b.promiseDate||'9999')||b.dueAmount-a.dueAmount);
+ const week=rows.filter(r=>r.promiseDate&&r.promiseDate>=today&&r.promiseDate<=weekEnd);
+ const collectedWeek=money((await liveEntries()).filter(e=>e.isCustomerPayment&&!e.isOwnerRepayment&&e.date>=shiftDateStr(today,-6)&&e.date<=today).reduce((s,e)=>s+paidOf(e),0));
+ res.json({rows,weekTotal:money(week.reduce((s,r)=>s+r.dueAmount,0)),weekCount:week.length,collectedWeek,
+  today:rows.filter(r=>r.bucket==='today'),missed:rows.filter(r=>r.bucket==='missed'),upcoming:rows.filter(r=>r.bucket==='upcoming'||r.bucket==='none')});});
+app.get('/api/features/installments',async(req,res)=>{const f=await getFeatures();
+ res.json(f.installments.filter(x=>!req.query.customerId||x.customerId===req.query.customerId));});
+app.post('/api/features/installments',async(req,res)=>{
+ const c=await findCustomerMerged(str(req.body.customerId,60));if(!c)return res.status(404).json({error:'গ্রাহক পাওয়া যায় নাই'});
+ const count=Math.min(24,Math.max(2,Math.round(Number(req.body.count)||4)));
+ const view=await customerView(c),total=money(req.body.total||view.dueAmount);
+ if(!(total>0))return res.status(400).json({error:'কিস্তির মোট টাকা ঠিক নাই'});
+ const first=validDate(req.body.firstDate)?req.body.firstDate:shiftDateStr(todayStr(),30);
+ const each=Math.floor(total/count*100)/100,items=[];
+ for(let i=0;i<count;i++){const[y,m,d]=first.split('-').map(Number);
+  const dt=new Date(Date.UTC(y,m-1+i,Math.min(d,28))).toISOString().slice(0,10);
+  items.push({date:dt,amount:i===count-1?money(total-each*(count-1)):each,paid:false,paidAt:'',receipt:''});}
+ const plan={id:uid(),customerId:c.id,customerName:c.name,total,items,createdAt:new Date(),createdBy:operatorOf(req)};
+ const f=await getFeatures();f.installments=f.installments.filter(x=>x.customerId!==c.id);f.installments.push(plan);await setFeatures(f);
+ await customers.update(c.id,{promiseDate:items[0].date});
+ await logHistory('কিস্তি প্ল্যান','customer',c.id,`${c.name} ৳${total} ${count} কিস্তি`,{operator:operatorOf(req)});
+ res.status(201).json(plan);});
+app.post('/api/features/installments/:id/pay',async(req,res)=>{
+ const f=await getFeatures(),plan=f.installments.find(x=>x.id===req.params.id);
+ if(!plan)return res.status(404).json({error:'কিস্তি প্ল্যান পাওয়া যায় নাই'});
+ const item=plan.items.find(i=>!i.paid);if(!item)return res.status(400).json({error:'সব কিস্তি পরিশোধ হয়ে গেছে'});
+ const c=await findCustomerMerged(plan.customerId);if(!c)return res.status(404).json({error:'গ্রাহক পাওয়া যায় নাই'});
+ const view=await customerView(c),amount=Math.min(money(item.amount),money(view.dueAmount));
+ if(!(amount>0))return res.status(400).json({error:'বাকি নাই, কিস্তি জমা হবে না'});
+ const method=METHODS.includes(req.body.paymentMethod)?req.body.paymentMethod:'নগদ';
+ const payEntry=await entries.add({type:'income',isCustomerPayment:true,category:'বাকি জমা',amount,paidAmount:amount,
+  dueAmount:0,paymentStatus:'paid',note:'কিস্তি জমা',customerName:c.name,customerId:c.id,customerPhone:c.phone||'',
+  paymentMethod:method,date:todayStr(),txnId:txnId(),operator:operatorOf(req),savedAt:new Date(),createdAt:new Date()});
+ item.paid=true;item.paidAt=todayStr();item.receipt=payEntry.txnId;item.paidAmount=amount;
+ const next=plan.items.find(i=>!i.paid);await customers.update(c.id,{promiseDate:next?next.date:''});
+ await setFeatures(f);
+ await logHistory('কিস্তি জমা','customer',c.id,`${c.name} ৳${amount} ${payEntry.txnId}`,{operator:operatorOf(req)});
+ res.json({ok:true,plan,receipt:payEntry.txnId,amount});});
+app.get('/api/features/suppliers',async(req,res)=>{const f=await getFeatures();
+ const custs=await syncedCustomers(),pawna=money(custs.filter(c=>!c.isWithdrawalKhata).reduce((s,c)=>s+Math.max(0,c.dueAmount||0),0));
+ const open=f.suppliers.filter(s=>!s.paid);
+ res.json({suppliers:f.suppliers.slice().sort((a,b)=>(a.dueDate||'9999').localeCompare(b.dueDate||'9999')),
+  totalPayable:money(open.reduce((s,x)=>s+money(x.amount),0)),pawna,net:money(pawna-open.reduce((s,x)=>s+money(x.amount),0))});});
+app.post('/api/features/suppliers',async(req,res)=>{
+ const name=str(req.body.name,80),amount=money(req.body.amount);
+ if(!name||!(amount>0))return res.status(400).json({error:'মহাজনের নাম আর টাকার পরিমাণ দাও'});
+ const s={id:uid(),name,amount,dueDate:validDate(req.body.dueDate)?req.body.dueDate:'',
+  note:str(req.body.note,200),recurringDay:Math.min(31,Math.max(0,Math.round(Number(req.body.recurringDay)||0))),
+  paid:false,paidAt:'',createdAt:new Date(),createdBy:operatorOf(req)};
+ const f=await getFeatures();f.suppliers.push(s);await setFeatures(f);
+ await logHistory('মহাজন দেনা যোগ','supplier',s.id,`${name} ৳${amount}`,{operator:operatorOf(req)});
+ res.status(201).json(s);});
+app.post('/api/features/suppliers/:id/pay',async(req,res)=>{
+ const f=await getFeatures(),s=f.suppliers.find(x=>x.id===req.params.id);
+ if(!s)return res.status(404).json({error:'মহাজন পাওয়া যায় নাই'});if(s.paid)return res.status(400).json({error:'আগেই পরিশোধ হয়েছে'});
+ const method=METHODS.includes(req.body.paymentMethod)?req.body.paymentMethod:'নগদ';
+ const e=await entries.add({type:'expense',category:'মহাজন পরিশোধ',amount:money(s.amount),paidAmount:money(s.amount),
+  dueAmount:0,paymentStatus:'paid',note:s.name+(s.note?' · '+s.note:''),paymentMethod:method,date:todayStr(),
+  txnId:txnId(),operator:operatorOf(req),savedAt:new Date(),createdAt:new Date()});
+ s.paid=true;s.paidAt=todayStr();s.receipt=e.txnId;
+ if(s.recurringDay){const[y,m]=todayStr().split('-').map(Number);
+  const next=new Date(Date.UTC(y,m,Math.min(s.recurringDay,28))).toISOString().slice(0,10);
+  f.suppliers.push({...s,id:uid(),paid:false,paidAt:'',receipt:'',dueDate:next,createdAt:new Date()});}
+ await setFeatures(f);
+ await logHistory('মহাজন পরিশোধ','supplier',s.id,`${s.name} ৳${s.amount} ${e.txnId}`,{operator:operatorOf(req)});
+ res.json({ok:true,supplier:s,receipt:e.txnId});});
+app.delete('/api/features/suppliers/:id',requireAdmin,async(req,res)=>{
+ const f=await getFeatures();f.suppliers=f.suppliers.filter(x=>x.id!==req.params.id);await setFeatures(f);res.json({ok:true});});
+app.get('/api/features/receipt/:id',async(req,res)=>{
+ const e=await entries.get(req.params.id);if(!e||e.deletedAt)return res.status(404).json({error:'রসিদ পাওয়া যায় নাই'});
+ let dueAfter=null;
+ if(e.customerId){const c=await findCustomerMerged(e.customerId);if(c)dueAfter=money((await customerView(c)).dueAmount);}
+ res.json({receiptNo:e.txnId||e.id,date:e.date,category:e.category,quantity:e.quantity||1,rate:e.rate||null,
+  gross:money(e.grossAmount??e.amount),discount:money(e.discountAmount||e.waivedAmount||0),
+  total:money(e.amount),paid:money(e.paidAmount??e.amount),due:money(e.dueAmount||0),dueAfter,
+  method:e.paymentMethod||'নগদ',customerName:e.customerName||'',note:e.note||'',operator:e.operator||'',
+  shopName:await getSetting('shopName','দোকান হিসাব'),
+  qrText:`${await getSetting('shopName','দোকান হিসাব')} | রসিদ ${e.txnId||e.id} | ${e.date} | মোট ৳${money(e.amount)} | জমা ৳${money(e.paidAmount??e.amount)} | বাকি ৳${money(e.dueAmount||0)}`});});
 
 
 // ================= ADMIN PANEL =================

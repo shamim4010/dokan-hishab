@@ -1,48 +1,103 @@
-/* Two themes: light (indigo) and dark premium (glass + mint). */
-body{--bg:#f3f4f7;--surface:#fff;--text:#0f1220;--muted:#686e80;--border:#e6e8f0;--brand:#5b4bff;--brand2:#171a2e;--primary:#5b4bff;--primary-soft:#ecebff;--on-brand:#fff;--success:#067a55;--danger:#d63a35;--warning:#a86a08;--cta:#5b4bff;--card:#fff;--hero:radial-gradient(120% 90% at 100% 0,#4a3bd6 0,#171a2e 55%,#0c0e18 100%);background:var(--bg)}
-body.dark{--bg:#080a12;--surface:#141727;--text:#eef0fa;--muted:#9aa0bd;--border:#2a2e45;--brand:#7cf6c4;--brand2:#6a4cff;--primary:#7cf6c4;--primary-soft:#1e2238;--on-brand:#06121a;--success:#5eeeb0;--danger:#ff7b8a;--warning:#ffb547;--cta:linear-gradient(135deg,#7cf6c4,#4fd8ff);--card:linear-gradient(150deg,#1b1e31,#10131f);--hero:linear-gradient(135deg,#6a4cff,#2b1d78 55%,#0e4f60);background:radial-gradient(700px 450px at 110% -5%,#3b2a9e80,transparent 70%),radial-gradient(600px 500px at -20% 80%,#0b6f6a66,transparent 70%),var(--bg);background-attachment:fixed}
-html body section,html body .card,html body .dash-mini,html body .txncard,html body .day-slide .card{background:var(--card);border:1px solid var(--border);border-radius:20px;box-shadow:0 12px 28px -20px #1a1d3a88}
-html body .dash-hero{background:var(--hero);color:#fff;border:1px solid #ffffff22;border-radius:26px;padding:24px;box-shadow:0 20px 40px -18px #4a3bd6aa}
+/* Dokan Hishab screenshot UI v73 — dark (default) + light theme.
+   Purple gradient hero, mint-teal CTA, floating pill bottom nav with centre +. */
+body{--bg:#eef0fb;--surface:#ffffff;--surface2:#f4f2ff;--text:#17142e;--muted:#6f6b8c;--border:#e2def4;--brand:#5b4bff;--brand2:#171a2e;--primary:#5b4bff;--primary-soft:#ece9ff;--on-brand:#06231c;--success:#07956e;--danger:#e5484d;--warning:#d97706;--cta:linear-gradient(100deg,#6ff5c8,#3fd2f2);--card:linear-gradient(155deg,#ffffff,#f7f5ff);--hero:linear-gradient(120deg,#6d4aff 0%,#3b25b8 52%,#0d5a6e 115%);--glow:radial-gradient(640px 420px at 112% -6%,#c9bcff99,transparent 70%),radial-gradient(560px 480px at -24% 88%,#9ff0d866,transparent 70%);--shadow:0 18px 38px -22px #3b25b855;background:var(--glow),var(--bg);background-attachment:fixed;color:var(--text)}
+body.dark{--bg:#070812;--surface:#16142a;--surface2:#1e1b36;--text:#f5f4ff;--muted:#a7a4c4;--border:#ffffff1a;--brand:#63f2c6;--brand2:#6d4aff;--primary:#63f2c6;--primary-soft:#232040;--on-brand:#06231c;--success:#63f2c6;--danger:#ff7b8a;--warning:#ffb547;--cta:linear-gradient(100deg,#6ff5c8,#3fd2f2);--card:linear-gradient(155deg,#1c1933,#100e20);--hero:linear-gradient(120deg,#6d4aff 0%,#32209e 52%,#0b5568 115%);--glow:radial-gradient(680px 440px at 112% -6%,#4a2fd6aa,transparent 70%),radial-gradient(580px 500px at -24% 88%,#0b7a6e77,transparent 70%);--shadow:0 22px 44px -24px #000c;background:var(--glow),var(--bg);background-attachment:fixed}
+html body{font-family:"Hind Siliguri",system-ui,sans-serif}
+html body main{padding-bottom:118px}
+/* Top bar: greeting style, transparent, square icon buttons */
+html body .topbar{position:sticky;top:0;z-index:30;background:transparent;border:0;box-shadow:none;padding:18px 4px 12px;margin:0;backdrop-filter:none}
+html body .topbar h1{font-size:clamp(26px,7vw,34px);font-weight:700;color:var(--text);letter-spacing:0}
+html body .topbar .pill{background:var(--surface);color:var(--muted);border:1px solid var(--border);border-radius:999px}
+html body .iconbtn{width:52px;height:52px;border-radius:18px;background:var(--surface);border:1px solid var(--border);color:var(--text);display:inline-grid;place-items:center;font-size:20px;box-shadow:var(--shadow)}
+html body .topbar .userbox b{color:var(--text)}
+@media(max-width:820px){html body .topbar .pill,html body .topbar .userbox,html body .topbar .row>.btn{display:none!important}html body .topbar .row{gap:10px}}
+/* Cards & sections */
+html body section,html body .card,html body .dash-mini,html body .txncard,html body .khatacard,html body .duecard,html body .day-slide .card{background:var(--card);border:1px solid var(--border);border-radius:28px;box-shadow:var(--shadow);color:var(--text)}
+html body section{padding:22px}
+html body .card{padding:20px}
+html body h2,html body h3{color:var(--text)}
+html body .lbl,html body .muted,html body small{color:var(--muted)}
+html body .val{font-size:30px;font-weight:700;color:var(--text)}
+/* Hero: purple gradient money card */
+html body .dash-hero{background:var(--hero);color:#fff;border:1px solid #ffffff2e;border-radius:32px;padding:26px;box-shadow:0 26px 48px -20px #4a3bd6cc}
 html body .dash-hero *{color:#fff}
-html body .dash-hero b,html body .dash-hero strong,html body .dash-hero .big{font-size:clamp(34px,10vw,46px)}
-html body .btn:not(.gray):not(.red):not(.greenb):not(.ghost),html body .pro-fab{background:var(--cta);color:var(--on-brand);border:0;box-shadow:0 8px 22px -10px var(--brand)}
-html body .btn,html body input,html body select,html body textarea,html body .iconbtn{border-radius:14px}
-html body .day-controls .active,html body .day-badge{background:var(--cta);color:var(--on-brand)}
-html body .iconbtn{background:var(--card);border:1px solid var(--border);color:var(--text)}
-.tblwrap thead th{background:var(--primary-soft)!important;color:var(--text)}
-html body aside{background:var(--surface);border-right:1px solid var(--border)}
-html body #sideNav button{border-radius:14px}
-html body #sideNav button.active{background:var(--cta);color:var(--on-brand)}
+html body .dash-hero b,html body .dash-hero strong,html body .dash-hero .big{font-size:clamp(36px,11vw,50px);font-weight:700;line-height:1.15}
+html body .dash-hero .pill,html body .dash-hero button{background:#ffffff1f;border:1px solid #ffffff38;color:#fff;border-radius:999px}
+/* Buttons, chips, inputs */
+html body .btn{background:var(--cta);color:var(--on-brand);border:0;border-radius:20px;min-height:54px;padding:12px 22px;font-weight:700;font-size:17px;box-shadow:0 14px 30px -14px #2fd8c8}
+html body .btn.gray{background:var(--surface2);color:var(--text);border:1px solid var(--border);box-shadow:none}
+html body .btn.red{background:#e5484d;color:#fff;box-shadow:none}
+html body .btn.greenb{background:var(--cta);color:var(--on-brand)}
+html body .btn.ghost{background:transparent;color:var(--brand);border:1px solid var(--border);box-shadow:none}
+html body .btn.small{min-height:42px;border-radius:14px;font-size:14px;padding:8px 14px}
+html body input,html body select,html body textarea,html body .csel-btn{background:var(--surface2);border:1px solid var(--border);border-radius:18px;color:var(--text);min-height:54px;padding:12px 16px;font-size:16px}
+html body input::placeholder,html body textarea::placeholder{color:var(--muted);opacity:.75}
+html body .chip,html body .segmented button{background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:999px;padding:10px 20px;font-weight:600}
+html body .chip.active,html body .segmented button.active,html body .day-controls .active{background:var(--cta)!important;color:var(--on-brand)!important;border-color:transparent!important}
+html body .badge{border-radius:999px;padding:3px 12px;font-weight:600}
+/* Quick action tiles */
+.pro-quick{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}
+.pro-quick button{background:var(--card);border:1px solid var(--border);border-radius:24px;min-height:92px;padding:14px 2px;font:inherit;font-size:14px;font-weight:600;color:var(--text);cursor:pointer;box-shadow:var(--shadow)}
+.pro-quick b{display:block;font-size:26px;color:var(--success);margin-bottom:6px}
+body.dark .pro-quick b{color:#63f2c6}
+/* Lists: grahok / sob hisab rows */
+html body .txncard,html body .khatacard{padding:18px;margin:12px 0}
+html body .avatar,html body .foot-avatar{background:linear-gradient(140deg,#3b3568,#232040);color:#fff;border-radius:20px}
+body:not(.dark) .avatar{background:linear-gradient(140deg,#6d4aff,#3b25b8)}
+html body .tblwrap{border-radius:20px;overflow:auto}
+html body .tblwrap thead th{background:var(--primary-soft)!important;color:var(--text)}
+html body .tblwrap td,html body .tblwrap th{border-color:var(--border);color:var(--text)}
+html body progress,html body .bar{accent-color:#63f2c6}
+/* Bottom nav: floating pill, labels, centre + */
+html body .bottomnav{left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));height:80px;display:flex;align-items:center;justify-content:space-around;background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(18px);border:1px solid var(--border);border-radius:32px;padding:8px 10px;box-shadow:0 24px 48px -20px #000a;z-index:40}
+html body .bottomnav button{flex:1;background:transparent;border:0;color:var(--muted);font:inherit;font-size:16px;font-weight:600;padding:8px 0;border-radius:20px}
+html body .bottomnav button .ic{display:none}
+html body .bottomnav button.active{color:var(--success);background:transparent}
+body.dark .bottomnav button.active{color:#63f2c6}
+html body .bottomnav button[data-tab="add"]{flex:0 0 72px}
+html body .bottomnav button[data-tab="add"] .ic{display:grid;place-items:center;width:64px;height:64px;margin:0 auto;background:var(--cta);color:var(--on-brand);border-radius:22px;box-shadow:0 16px 34px -10px #2fd8c8}
+html body .bottomnav button[data-tab="add"] .ic svg{width:30px;height:30px}
+html body .bottomnav button[data-tab="add"]{font-size:0}
+@media(min-width:821px){html body .bottomnav{display:none}html body main{padding-bottom:32px}}
+/* Sidebar desktop */
+html body aside{background:linear-gradient(180deg,#17142e,#241a52);color:#fff;border-right:1px solid #ffffff1a}
+body:not(.dark) aside{background:linear-gradient(180deg,#ffffff,#f1efff);color:var(--text)}
+html body #sideNav button{border-radius:16px;color:inherit}
+html body #sideNav button.active{background:var(--cta);color:var(--on-brand);font-weight:700}
 html body #sideNav button.active *{color:var(--on-brand)}
-html body .bottomnav{background:var(--surface);border:1px solid var(--border);border-radius:26px;box-shadow:0 10px 30px -12px #0006}
-html body .bottomnav button.active{color:var(--brand)}
-html body .bottomnav button:nth-child(3) .ic,html body .bottomnav button:nth-child(3)>svg{background:var(--cta);color:var(--on-brand);border-radius:16px}
-html body #loginScreen{background:var(--hero)}
-html body .loginbox{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:26px}
-html body .loginbox .logo{background:var(--cta);color:var(--on-brand)}
-.pro-quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
-.pro-quick button{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:10px 2px;font:inherit;font-size:12px;color:var(--text);cursor:pointer}
-.pro-quick b{display:block;font-size:22px;color:var(--brand)}
-
-/* v71 visible redesign: unmistakably new shell, loaded last */
-html body{background:linear-gradient(180deg,#e9e7ff 0,#f3f4f7 280px,#f3f4f7 100%)}
-html body.dark{background:radial-gradient(700px 450px at 110% -5%,#3b2a9e80,transparent 70%),radial-gradient(600px 500px at -20% 80%,#0b6f6a66,transparent 70%),#080a12}
-html body .topbar{position:sticky;top:10px;z-index:30;background:linear-gradient(135deg,#171a2e,#4a3bd6);color:#fff;border-radius:22px;padding:16px 18px;box-shadow:0 18px 36px -18px #4a3bd6;margin-bottom:16px}
-html body .topbar h1,html body .topbar .userbox,html body .topbar .userbox b{color:#fff}
-html body .topbar .pill{background:#ffffff22;color:#fff;border-color:#ffffff33}
-html body .topbar .iconbtn{background:#ffffff1c;border-color:#ffffff2e;color:#fff}
-html body aside{background:linear-gradient(180deg,#171a2e,#211b4d);color:#fff}
-html body aside .brand,html body aside .sub,html body aside .sidebar-foot{color:#fff}
-html body #sideNav button{color:#d9d6ff}
-html body #sideNav button.active{background:linear-gradient(135deg,#7cf6c4,#4fd8ff);color:#06121a}
-html body section,html body .card,html body .txncard,html body .khatacard,html body .duecard{border-top:3px solid #5b4bff}
-html body.dark section,html body.dark .card,html body.dark .txncard,html body.dark .khatacard,html body.dark .duecard{border-top-color:#7cf6c4}
-html body .dash-hero{background:radial-gradient(120% 120% at 100% 0,#7cf6c4 0,#4a3bd6 42%,#171a2e 100%);border-radius:28px}
-html body .pro-quick button{border-top:3px solid #5b4bff;box-shadow:0 12px 24px -18px #4a3bd6}
-html body .bottomnav{background:#171a2eee;backdrop-filter:blur(14px);border-color:#ffffff22}
-html body .bottomnav button{color:#c9c6e8}
-html body .bottomnav button.active{color:#7cf6c4}
-html body input,html body select,html body textarea,html body .csel-btn{background:var(--surface);border:1.5px solid #c9c4ff}
-html body .chip.active,html body .segmented button.active{background:#5b4bff!important;color:#fff!important}
-html body.dark .chip.active,html body.dark .segmented button.active{background:#7cf6c4!important;color:#06121a!important}
-@media(max-width:820px){html body .topbar{top:8px;border-radius:20px;padding:14px}html body .topbar .btn{box-shadow:0 8px 20px -10px #000}}
+/* Login */
+html body #loginScreen{background:var(--glow),var(--bg)}
+html body .loginbox{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:32px;padding:30px 26px;box-shadow:var(--shadow);max-width:440px}
+html body .loginbox .logo{width:92px;height:92px;margin:6px auto 14px;display:grid;place-items:center;background:linear-gradient(140deg,#6d4aff,#4a3bd6);color:#fff;font-size:44px;font-weight:700;border-radius:28px;box-shadow:0 20px 40px -16px #4a3bd6}
+html body .loginbox h1{text-align:center;font-size:32px;color:var(--text)}
+html body .login-sub{text-align:center;color:var(--muted);margin:-6px 0 20px}
+html body .loginbox .btn{width:100%;min-height:62px;border-radius:22px;font-size:19px}
+/* Modal / more menu */
+html body .modal .box{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:30px;box-shadow:var(--shadow)}
+html body .moremenu button{background:var(--surface2);border:1px solid var(--border);border-radius:20px;color:var(--text);padding:16px;font-weight:600}
+html body #toast{background:#17142e;color:#fff;border-radius:999px;border:1px solid #ffffff2a}
+html body .empty{color:var(--muted)}
+html body canvas{max-width:100%}
+@media print{html body{background:#fff}html body .bottomnav,html body .topbar{display:none!important}}
+/* Light theme exactly as screenshots: flat #f2f3f9, white cards, indigo primary, dark navy hero */
+body:not(.dark){--bg:#f2f3f9;--surface:#fff;--surface2:#f2f3f9;--border:#ececf4;--cta:#5a4bff;--on-brand:#fff;--card:#fff;--hero:radial-gradient(120% 130% at 100% 0,#4a3bd6 0,#171a2e 46%,#0b0d18 100%);--glow:none;--shadow:0 14px 34px -24px #171a2e33;background:#f2f3f9}
+body:not(.dark) .btn{color:#fff;box-shadow:0 14px 28px -16px #5a4bff}
+body:not(.dark) .btn.gray{color:var(--text);box-shadow:none}
+body:not(.dark) .chip.active,body:not(.dark) .segmented button.active,body:not(.dark) .day-controls .active{background:#5a4bff!important;color:#fff!important}
+body:not(.dark) .bottomnav{background:#fffffff2}
+body:not(.dark) .bottomnav button.active{color:#5a4bff}
+body:not(.dark) .bottomnav button[data-tab="add"] .ic{background:#5a4bff;color:#fff;box-shadow:0 16px 30px -12px #5a4bff}
+body:not(.dark) .pro-quick b{color:#5a4bff}
+body:not(.dark) .avatar,body:not(.dark) .foot-avatar{background:#e9e6ff;color:#5a4bff}
+body:not(.dark) #sideNav button.active{background:#5a4bff;color:#fff}
+body:not(.dark) #loginScreen{background:#f2f3f9}
+body:not(.dark) input,body:not(.dark) select,body:not(.dark) textarea{background:#fff}
+/* Staff toggles, analytics bars, receipt, planner rows (both themes) */
+html body .switch,html body input[type="checkbox"]{accent-color:#5a4bff;width:22px;height:22px}
+body.dark .switch,body.dark input[type="checkbox"]{accent-color:#63f2c6}
+html body .progress,html body .pbar{background:var(--surface2);border-radius:999px;overflow:hidden;height:12px}
+html body .progress>i,html body .pbar>i{display:block;height:100%;background:#5a4bff;border-radius:999px}
+body.dark .progress>i,body.dark .pbar>i{background:linear-gradient(90deg,#6d4aff,#63f2c6)}
+html body .receipt,html body #printArea .box{background:var(--surface);color:var(--text);border-radius:32px;padding:28px;box-shadow:var(--shadow)}
+html body .admintabs button{border-radius:999px;padding:10px 18px;background:var(--surface);border:1px solid var(--border);color:var(--text);font-weight:600}
+html body .admintabs button.active{background:var(--cta);color:var(--on-brand)}
