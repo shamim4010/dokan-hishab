@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>দোকান হিসাব — Premium Shop Accounting</title>
-<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v119">
+<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v120">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1017,7 +1017,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.txncard:focus-v
 .txncard.payablepay::before{background:#DB2777}.txncard.payablepay .txn-amt b{color:#DB2777}.txncard.payablepay .typepill{background:rgba(219,39,119,.12);color:#DB2777}
 body.dark .txncard.income .txn-amt b{color:#34D399}body.dark .txncard.payment .txn-amt b{color:#60A5FA}
 body.dark .txncard.payable .txn-amt b{color:#FB923C}body.dark .txncard.payablepay .txn-amt b{color:#F472B6}
-</style><link rel="stylesheet" href="/tw.css?v=13"><link rel="stylesheet" href="/pro.css?v=10"><link rel="stylesheet" href="/redesign.css?v=7"><link rel="stylesheet" href="/screenshot.css?v=34"><link rel="stylesheet" href="/print.css?v=2"></head><body>
+</style><link rel="stylesheet" href="/tw.css?v=13"><link rel="stylesheet" href="/pro.css?v=10"><link rel="stylesheet" href="/redesign.css?v=7"><link rel="stylesheet" href="/screenshot.css?v=35"><link rel="stylesheet" href="/print.css?v=2"></head><body>
 <div id="offlineBar">ইন্টারনেট নাই, হিসাব সেভ হবে না। সংযোগ ফিরলে আবার চেষ্টা করো।</div>
 <div id="loginScreen"><div class="loginbox">
  <div class="logo">দ</div><h1 id="loginShop">দোকান হিসাব</h1><p class="login-sub">আপনার দোকানের পুরো হিসাব</p>
@@ -3079,14 +3079,31 @@ async function loadAdmin(date){
    <div style="align-self:end"><button class="btn">সেভ করো</button></div>
   </form>
  </section>
- <section data-atab="backup"><h2>Backup</h2>
+ <section data-atab="backup"><h2>Backup ও Restore</h2>
+  <div class="backup-hero">
+   <div><b>সব data একসাথে backup</b><p>হিসাব, গ্রাহক, বাকি/দেনা, স্টক, সার্ভিস, কিস্তি, মহাজন, permission, controls, settings, audit history, সব। Password আর Drive token কখনো backup file এ যাবে না।</p></div>
+   <div class="backup-actions">
+    <button class="btn backup-main" onclick="backupFullNow()">☁️ এখনই Full Backup</button>
+    <button class="btn gray" onclick="adminDownload('/api/backup.json','dokan-hishab-full-backup.json')">⬇️ File Download</button>
+    <button class="btn gray" onclick="createSnapshot()">💾 Snapshot নাও</button>
+   </div>
+   <div class="backup-status">
+    <span>Snapshot<br><b>${snapData.snapshots.length?new Date(snapData.snapshots[0].createdAt).toLocaleString('bn-BD'):'নাই'}</b></span>
+    <span>Google Drive<br><b>${drive&&drive.connected?(drive.lastBackupAt?new Date(drive.lastBackupAt).toLocaleString('bn-BD'):'Connect আছে'):'Connect নাই'}</b></span>
+    <span>File backup<br><b>${d.lastBackupAt?new Date(d.lastBackupAt).toLocaleString('bn-BD'):'কখনো না'}</b></span>
+   </div>
+   <div class="backup-settings">
+    <label class="switch-line"><input type="checkbox" ${(!snapData.status.settings||snapData.status.settings.autoSnapshot)?'checked':''} onchange="backupSetting('autoSnapshot',this.checked)"> প্রতিদিন auto snapshot<span class="switch-state" aria-hidden="true"></span></label>
+    <label class="switch-line"><input type="checkbox" ${(!snapData.status.settings||snapData.status.settings.autoDrive)?'checked':''} onchange="backupSetting('autoDrive',this.checked)"> প্রতিদিন Drive auto backup<span class="switch-state" aria-hidden="true"></span></label>
+    <label class="switch-line"><input type="checkbox" ${(!snapData.status.settings||snapData.status.settings.beforeRestore)?'checked':''} onchange="backupSetting('beforeRestore',this.checked)"> Restore এর আগে safety backup<span class="switch-state" aria-hidden="true"></span></label>
+    <label>কয়টা backup রাখবে <select onchange="backupSetting('keep',this.value)">${[10,20,30,45,60].map(n=>`<option value="${n}" ${snapData.status.settings&&snapData.status.settings.keep===n?'selected':''}>শেষ ${num(n)}টা</option>`).join('')}</select></label>
+   </div>
+  </div>
   ${snapData.status&&snapData.status.reminder?`<div class="alert" style="margin:0 0 12px"><b>৭ দিনের বেশি বাইরে backup নেওয়া হয় নাই।</b>
    JSON backup download করো।</div>`:''}
   <p style="color:var(--muted)">শেষ backup: ${d.lastBackupAt?new Date(d.lastBackupAt).toLocaleString('bn-BD'):'কখনো না'} • Snapshot ${num(snapData.snapshots.length)}টা</p>
   <div class="alert" style="margin:0 0 12px">Snapshot একই database এ থাকে। সপ্তাহে ১বার JSON backup বাইরে রাখো।</div>
   <div class="row">
-   <div><button class="btn" onclick="adminDownload('/api/backup.json','dokan-hishab-backup.json')">JSON Backup</button></div>
-   <div><button class="btn gray" onclick="createSnapshot()">Snapshot</button></div>
    <div><button class="btn" onclick="adminDownload('/api/admin/audit.xlsx','audit-log.xlsx')">Audit Excel</button></div>
    <div><button class="btn gray" onclick="adminDownload('/api/admin/audit.csv','audit-log.csv')">Audit CSV</button></div>
   </div>
@@ -3145,17 +3162,21 @@ async function loadAdmin(date){
   <div>${snapData.snapshots.length?snapData.snapshots.map(sn=>`<div class="snaprow">
    <span><b>${new Date(sn.createdAt).toLocaleString('bn-BD')}</b><br>
    <small style="color:var(--muted)">${sn.reason==='auto-daily'?'Auto':sn.reason==='pre-restore'?'Restore এর আগে':sn.reason==='manual'?'নিজে':esc(sn.reason)}
-   • ${num(sn.counts.entries||0)}টা • ${num(sn.counts.customers||0)} গ্রাহক${sn.operator?' • '+esc(sn.operator):''}</small></span>
+   • ${num(sn.counts.entries||0)} হিসাব • ${num(sn.counts.customers||0)} গ্রাহক${sn.counts.history?' • '+num(sn.counts.history)+' audit':''}${sn.sizeBytes?' • '+num(Math.max(1,Math.round(sn.sizeBytes/1024)))+' KB':''}${sn.operator?' • '+esc(sn.operator):''}</small></span>
    <span style="white-space:nowrap">
     <button class="btn small gray" onclick="adminDownload('/api/admin/snapshots/${sn.id}.json','dokan-hishab-backup.json')">File</button>
     <button class="btn small greenb" onclick="restoreSnapshot('${sn.id}')">↩️ Restore</button>
     <button class="btn small red" onclick="deleteSnapshot('${sn.id}')" aria-label="মুছো"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></span></div>`).join('')
    :'<div class="empty">নাই</div>'}</div>
-  <div style="margin-top:14px"><label>JSON Restore</label>
-   <label class="filepick"><span>ফাইল বেছে নাও</span><input type="file" id="adminImportFile" accept=".json" onchange="this.previousElementSibling.textContent=this.files[0]?this.files[0].name:'ফাইল বেছে নাও'"></label></div>
-  <label class="switch-line" style="margin-top:8px"><input type="checkbox" id="adminImportReplace">
-   আগের data মুছে restore<span class="switch-state" aria-hidden="true"></span></label>
-  <div style="margin-top:8px"><button class="btn" onclick="adminImport()">Restore করো</button></div>
+  <div class="backup-restore"><h3>File থেকে Restore</h3>
+   <label class="filepick"><span>Backup file বেছে নাও</span><input type="file" id="adminImportFile" accept=".json,application/json" onchange="adminImportPreview(this)"></label>
+   <div id="adminImportPreview" class="backup-preview">File বাছলেই ভিতরে কী কী data আছে দেখাবে, restore এর আগে check করতে পারবা।</div>
+   <div class="backup-mode">
+    <label><input type="radio" name="adminImportMode" value="replace" checked> <b>Full Restore</b><small>এখনকার data বদলে backup এর data বসবে। আগে safety snapshot হবে।</small></label>
+    <label><input type="radio" name="adminImportMode" value="merge"> <b>Merge</b><small>এখনকার data থাকবে, backup এর data যোগ হবে। Duplicate হতে পারে।</small></label>
+   </div>
+   <button class="btn backup-main" onclick="adminImport()">↩️ Restore করো</button>
+  </div>
   <h3>বাকি মাফ</h3>
   ${custs.length?`<form class="grid" id="writeOffForm">
    <div><label>গ্রাহক</label><select id="woCust">
@@ -3272,6 +3293,26 @@ async function adminPermanent(id){
  if(!await uiDeleteConfirm('স্থায়ীভাবে মুছে ফেলবা?\n'+(e.category||'')+' '+bn(e.amount||0)+(e.note?' — '+e.note:'')+'\nএটা আর কখনো ফেরত আনা যাবে না।'))return;
  try{await adminApi(`/api/admin/entries/${id}/permanent`,{method:'DELETE'});
   toast('স্থায়ীভাবে মোছা হয়েছে');loadAdmin()}catch(e){uiAlert(e.message)}}
+async function backupFullNow(){
+ try{toast('Full backup হচ্ছে...');
+  const r=await adminApi('/api/admin/backup/full-now',{method:'POST',body:'{}'});
+  toast(r.drive?'Full backup হয়েছে, Snapshot + Drive দুইটাই':r.driveError?'Snapshot হয়েছে, Drive হয় নাই: '+r.driveError:'Snapshot backup হয়েছে, Drive connect নাই');
+  loadAdmin()}catch(e){uiAlert(e.message)}}
+async function backupSetting(key,value){
+ try{await adminApi('/api/admin/backup/settings',{method:'PUT',body:JSON.stringify({[key]:key==='keep'?Number(value):value})});
+  toast('Backup setting সেভ হয়েছে')}catch(e){uiAlert(e.message);loadAdmin()}}
+async function adminImportPreview(input){
+ const f=input.files[0],box=$('adminImportPreview');
+ input.previousElementSibling.textContent=f?f.name:'Backup file বেছে নাও';
+ if(!f)return;box.textContent='File check হচ্ছে...';
+ try{const data=JSON.parse(await f.text());window._importData=data;
+  const r=await adminApi('/api/admin/backup/validate',{method:'POST',body:JSON.stringify(data)});
+  const c=r.counts;
+  box.innerHTML=`<b>✅ ঠিক backup file</b> ${r.shopName?'• '+esc(r.shopName):''}<br>`+
+   `${r.exportedAt?new Date(r.exportedAt).toLocaleString('bn-BD')+' • ':''}Version ${num(r.version)}<br>`+
+   `হিসাব ${num(c.entries)} • গ্রাহক ${num(c.customers)} • স্টক ${num(c.stock)} • সার্ভিস ${num(c.prices)}<br>`+
+   `কিস্তি ${num(c.installments)} • মহাজন ${num(c.suppliers)} • Audit ${num(c.history)} • User ${num(c.users)}`;
+ }catch(e){window._importData=null;box.innerHTML='<b>❌ এই file ঠিক না</b><br>'+esc(e.message)}}
 async function createSnapshot(){
  try{await adminApi('/api/admin/snapshots',{method:'POST',body:'{}'});
   toast('Snapshot তৈরি হয়েছে');loadAdmin()}catch(e){uiAlert(e.message)}}
@@ -3386,12 +3427,15 @@ async function vSettings(){
   toast('সেটিংস সেভ হয়েছে');await boot(false);render()};
 }
 async function adminImport(){
- const f=$('adminImportFile')&&$('adminImportFile').files[0];if(!f)return uiAlert('আগে JSON backup file বেছে নাও');
- let data;try{data=JSON.parse(await f.text())}catch{return uiAlert('ভুল JSON file')}
- const replace=$('adminImportReplace')&&$('adminImportReplace').checked;
- if(replace&&!await uiDeleteConfirm('আগের সব data মুছে restore করবা?'))return;
+ const f=$('adminImportFile')&&$('adminImportFile').files[0];if(!f)return uiAlert('আগে backup file বেছে নাও');
+ let data=window._importData;
+ if(!data){try{data=JSON.parse(await f.text())}catch{return uiAlert('ভুল JSON file')}}
+ const mode=document.querySelector('input[name="adminImportMode"]:checked')?.value||'replace';
+ const replace=mode==='replace';
+ if(replace){if(!await uiDeleteConfirm('Full Restore করবা? এখনকার data বদলে backup এর সব data বসবে। আগে safety snapshot নেওয়া হবে।'))return}
+ else if(!await uiConfirm('Merge Restore করবা? এখনকার data থাকবে, backup এর data যোগ হবে, duplicate হতে পারে।',{title:'Merge Restore',ok:'হ্যাঁ, merge করো'}))return;
  try{const r=await api('/api/import'+(replace?'?replace=1':''),{method:'POST',body:JSON.stringify(data)});
- toast('Restore হয়েছে: '+num(r.added)+' এন্ট্রি');await boot(false);render()}catch(e){uiAlert(e.message)}
+ toast('Restore হয়েছে: '+num(r.added)+' এন্ট্রি');window._importData=null;await boot(false);render()}catch(e){uiAlert(e.message)}
 }
 async function boot(first=true){
  if(first){buildNav();go(savedTab());window._navReady=true;_navReplace(_navDesc())} // skeleton/cache সাথে সাথে, API পেছনে

@@ -1050,3 +1050,19 @@ body.dark .custmenu .mi-danger{background:rgba(220,38,38,.22)}
 .custhead-name .cust-avatar{cursor:default}
 .custmenu .connect-menu-btn{white-space:nowrap;font-size:13.5px;letter-spacing:-.2px}
 /* v117: three-dot menu buttons slightly bigger */
+
+/* v120 advanced easy backup */
+.backup-hero{border:1px solid var(--border);border-radius:20px;padding:16px;margin:12px 0;background:linear-gradient(135deg,rgba(79,70,229,.10),rgba(13,148,136,.10))}
+.backup-hero p{color:var(--muted);margin:5px 0 12px;line-height:1.55}
+.backup-actions{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:9px}
+.backup-main{min-height:52px;font-size:16px;font-weight:800}
+.backup-status{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:12px 0}
+.backup-status span{background:var(--card,#fff);border:1px solid var(--border);border-radius:14px;padding:10px;color:var(--muted);font-size:12px}
+.backup-status b{color:var(--text);font-size:13px}
+.backup-settings{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;align-items:center}
+.backup-restore{border:1px solid var(--border);border-radius:18px;padding:16px;margin:16px 0}
+.backup-preview{background:var(--bg);border:1px dashed var(--border);border-radius:14px;padding:12px;margin:12px 0;line-height:1.65;color:var(--muted)}
+.backup-mode{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.backup-mode label{border:1px solid var(--border);border-radius:14px;padding:12px;cursor:pointer}
+.backup-mode small{display:block;color:var(--muted);margin-top:4px;line-height:1.45}
+@media(max-width:640px){.backup-actions,.backup-status,.backup-settings,.backup-mode{grid-template-columns:1fr}.backup-status span{padding:9px}}

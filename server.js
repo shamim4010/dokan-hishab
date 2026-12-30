@@ -1030,15 +1030,38 @@ app.get('/api/services/stats',async(req,res)=>{
 // ---- Backup safety: full export + auto snapshots (last 30, separate collection) ----
 // NOTE: snapshots live in the SAME database, so they protect against accidental
 // delete/edit, not against losing Atlas itself. External JSON download copy is essential.
+const DEFAULT_BACKUP_CFG={autoSnapshot:true,autoDrive:true,keep:30,beforeRestore:true};
+async function getBackupCfg(){const c=await getSetting('backupSettings',null)||{};
+ return{autoSnapshot:c.autoSnapshot!==false,autoDrive:c.autoDrive!==false,
+  keep:Math.min(60,Math.max(5,Number(c.keep)||30)),beforeRestore:c.beforeRestore!==false};}
 async function buildBackup(){
- return{exportedAt:new Date().toISOString(),app:'dokan-hishab',version:7, // users/passwords never in backup
-  entries:await allEntries(),customers:await syncedCustomers(),prices:await prices.list(),
-  closings:await closings.list(),stock:await stock.list(),recurring:await recurring.list(),
-  adjustments:await adjustments.list(),
-  settings:{monthlyGoal:await getSetting('monthlyGoal',30000),shopName:await getSetting('shopName','দোকান হিসাব'),
+ const [ents,custs,prs,cls,stk,rec,adj,hist,feat,ctrl,usrs,cfg]=await Promise.all([
+  allEntries(),syncedCustomers(),prices.list(),closings.list(),stock.list(),recurring.list(),
+  adjustments.list(),history.list(),getSetting('featuresV73',null),getControls(),users.list(),getBackupCfg()]);
+ return{exportedAt:new Date().toISOString(),app:'dokan-hishab',version:8,
+  // Full shop data. Password hashes, Drive tokens and secrets are NEVER in a backup.
+  entries:ents,customers:custs,prices:prs,closings:cls,stock:stk,recurring:rec,adjustments:adj,
+  history:hist,features:feat||{permissions:{},installments:[],suppliers:[]},controls:ctrl,
+  users:usrs.map(u=>({username:u.username,name:u.name,role:u.role,disabled:!!u.disabled})),
+  backupSettings:cfg,
+  counts:{entries:ents.length,customers:custs.length,prices:prs.length,closings:cls.length,
+   stock:stk.length,recurring:rec.length,adjustments:adj.length,history:hist.length,
+   installments:((feat||{}).installments||[]).length,suppliers:((feat||{}).suppliers||[]).length},
+  settings:{monthlyGoal:await getSetting('monthlyGoal',30000),shopName:await getSetting('shopName','DIGITAL POINT'),
    ownerName:await getSetting('ownerName',''),phone:await getSetting('phone',''),address:await getSetting('address',''),
    currency:await getSetting('currency','৳'),dateFormat:await getSetting('dateFormat','YYYY-MM-DD'),
    logo:await getSetting('logo','')}};
+}
+function backupPreview(d){
+ if(!d||!Array.isArray(d.entries))throw new Error('ভুল backup file');
+ const n=k=>Array.isArray(d[k])?d[k].length:0;
+ return{ok:true,app:d.app||'',version:d.version||0,exportedAt:d.exportedAt||'',
+  counts:{entries:n('entries'),customers:n('customers'),prices:n('prices'),closings:n('closings'),
+   stock:n('stock'),recurring:n('recurring'),adjustments:n('adjustments'),history:n('history'),
+   installments:Array.isArray(d.features&&d.features.installments)?d.features.installments.length:0,
+   suppliers:Array.isArray(d.features&&d.features.suppliers)?d.features.suppliers.length:0,
+   users:n('users')},
+  shopName:(d.settings&&d.settings.shopName)||''};
 }
 // Backup restore: whitelist + validate every field. A crafted backup file
 // must not inject flags (isOwnerWithdrawal), operators, __proto__, huge
@@ -1082,7 +1105,8 @@ function sanitizeBackupEntry(e){
  if(out.isPayable)out.paidAmount=0;
  const saved=e.savedAt||e.createdAt;
  if(saved&&!isNaN(Date.parse(saved))){out.savedAt=new Date(saved);out.createdAt=new Date(saved);}
- if(e.deletedAt&&!isNaN(Date.parse(e.deletedAt)))out.deletedAt=new Date(e.deletedAt);
+ if(e.deletedAt&&!isNaN(Date.parse(e.deletedAt))){out.deletedAt=new Date(e.deletedAt);
+  out.deletedBy=cleanStr(e.deletedBy,60);out.deleteNote=cleanStr(e.deleteNote);}
  return out;}
 function sanitizeBackupCustomer(c){
  if(!c||typeof c!=='object'||!cleanStr(c.name,80))return null;
@@ -1101,6 +1125,7 @@ function sanitizeBackupCustomer(c){
   note:cleanStr(c.note),payments,writeOffs,
   photo:/^data:image\/(png|jpeg|webp);base64,/.test(String(c.photo||''))&&String(c.photo).length<=200000?String(c.photo):'',
   lastDueDate:validDate(c.lastDueDate)?c.lastDueDate:'',
+  creditLimit:Math.max(0,cleanNum(c.creditLimit||0)),promiseDate:validDate(c.promiseDate)?c.promiseDate:'',
   isWithdrawalKhata:cleanBool(c.isWithdrawalKhata),
   withdrawalUsername:cleanStr(c.withdrawalUsername,40).toLowerCase()};}
 async function applyBackup(d,replace){
@@ -1110,7 +1135,7 @@ async function applyBackup(d,replace){
  const cleanEntries=d.entries.map(sanitizeBackupEntry);
  if(cleanEntries.some(e=>!e))throw new Error('backup এ ভুল entry আছে');
  if(replace){await entries.clear();await customers.clear();await closings.clear();
-  await stock.clear();await recurring.clear();await adjustments.clear();await prices.clear();}
+  await stock.clear();await recurring.clear();await adjustments.clear();await prices.clear();await history.clear();}
  let added=0;const custIdMap=new Map();
  for(const c of(d.customers||[])){const r=sanitizeBackupCustomer(c);if(!r)continue;
   const createdAt=c.createdAt&&!isNaN(Date.parse(c.createdAt))?new Date(c.createdAt):undefined;
@@ -1129,7 +1154,11 @@ async function applyBackup(d,replace){
   await stock.add({name:cleanStr(st.name,80),unit:cleanStr(st.unit,20)||'টা',
    quantity:Math.max(0,cleanNum(st.quantity,1000000)),lowLimit:Math.max(0,cleanNum(st.lowLimit,1000000)),
    purchasePrice:Math.max(0,cleanNum(st.purchasePrice)),sellingPrice:Math.max(0,cleanNum(st.sellingPrice)),
-   supplier:cleanStr(st.supplier,80),note:cleanStr(st.note),movements:[]});}
+   supplier:cleanStr(st.supplier,80),note:cleanStr(st.note),
+   movements:(Array.isArray(st.movements)?st.movements:[]).slice(-200)
+    .filter(m=>m&&typeof m==='object').map(m=>({date:validDate(m.date)?m.date:todayStr(),
+     delta:cleanNum(m.delta,1000000),quantity:Math.max(0,cleanNum(m.quantity,1000000)),
+     note:cleanStr(m.note),operator:cleanStr(m.operator,60)}))});}
  for(const r of(d.recurring||[]).slice(0,500)){if(!r||!cleanStr(r.category,80)||!(Number(r.amount)>0))continue;
   await recurring.add({category:cleanStr(r.category,80),description:cleanStr(r.description),
    amount:cleanNum(r.amount),paymentMethod:METHODS.includes(r.paymentMethod)?r.paymentMethod:'নগদ',
@@ -1149,6 +1178,43 @@ async function applyBackup(d,replace){
    if(k==='logo'&&d.settings[k]&&!/^data:image\/(png|jpeg|webp|gif);base64,/.test(String(d.settings[k])))continue;
    await setSetting(k,k==='monthlyGoal'?Math.max(0,cleanNum(d.settings[k]))
     :cleanStr(d.settings[k],k==='logo'?200000:200));}
+ for(const h of(d.history||[]).slice(0,20000)){if(!h||!cleanStr(h.action,80))continue;
+  await history.add({action:cleanStr(h.action,80),entity:cleanStr(h.entity,40),
+   entityId:cleanStr(h.entityId,80),detail:cleanStr(h.detail,500),operator:cleanStr(h.operator,60),
+   before:null,after:null,at:h.at&&!isNaN(Date.parse(h.at))?new Date(h.at):new Date()});}
+ if(d.features&&typeof d.features==='object'){
+  const perms={};const srcP=(d.features.permissions&&typeof d.features.permissions==='object')?d.features.permissions:{};
+  for(const[un,v]of Object.entries(srcP).slice(0,50)){if(!v||typeof v!=='object')continue;
+   perms[cleanStr(un,40).toLowerCase()]={canEntry:v.canEntry!==false,canBaki:v.canBaki!==false,
+    canDelete:v.canDelete!==false,canSeeProfit:v.canSeeProfit!==false,
+    approvalAbove:Math.max(0,cleanNum(v.approvalAbove||0))};}
+  const inst=(Array.isArray(d.features.installments)?d.features.installments:[]).slice(0,2000)
+   .filter(x=>x&&typeof x==='object').map(x=>({id:cleanStr(x.id,80)||uid(),
+    customerId:custIdMap.get(String(x.customerId||''))||(replace?'':cleanStr(x.customerId,80)),
+    customerName:cleanStr(x.customerName,80),total:Math.max(0,cleanNum(x.total||0)),
+    months:Math.min(60,Math.max(1,Number(x.months)||1)),createdAt:cleanStr(x.createdAt,40),
+    items:(Array.isArray(x.items)?x.items:[]).slice(0,60).map(it=>({date:validDate(it&&it.date)?it.date:todayStr(),
+     amount:Math.max(0,cleanNum(it&&it.amount||0)),paid:cleanBool(it&&it.paid),
+     paidAt:cleanStr(it&&it.paidAt,40),receipt:cleanStr(it&&it.receipt,40)}))}))
+   .filter(x=>x.customerId&&x.total>0);
+  const supp=(Array.isArray(d.features.suppliers)?d.features.suppliers:[]).slice(0,2000)
+   .filter(x=>x&&cleanStr(x.name,80)&&Number(x.amount)>0).map(x=>({id:cleanStr(x.id,80)||uid(),
+    name:cleanStr(x.name,80),amount:cleanNum(x.amount),dueDate:validDate(x.dueDate)?x.dueDate:'',
+    recurring:cleanBool(x.recurring),paid:cleanBool(x.paid),paidAt:cleanStr(x.paidAt,40),
+    receipt:cleanStr(x.receipt,40),createdAt:cleanStr(x.createdAt,40)}));
+  await setSetting('featuresV73',{permissions:perms,installments:inst,suppliers:supp});}
+ if(d.controls&&typeof d.controls==='object'){
+  const c=d.controls;await setSetting('adminControls',{lockEdit:cleanBool(c.lockEdit),
+   lockDelete:cleanBool(c.lockDelete),requireDeleteNote:cleanBool(c.requireDeleteNote),
+   maxDiscountPct:Math.min(100,Math.max(0,Number(c.maxDiscountPct)||20)),
+   shopOpenHour:Math.min(23,Math.max(0,Number(c.shopOpenHour)||8)),
+   shopCloseHour:Math.min(24,Math.max(1,Number(c.shopCloseHour)||22)),
+   operators:(Array.isArray(c.operators)?c.operators:[]).slice(0,10).map(x=>cleanStr(x,60)).filter(Boolean)});}
+ if(d.backupSettings&&typeof d.backupSettings==='object')
+  await setSetting('backupSettings',{autoSnapshot:d.backupSettings.autoSnapshot!==false,
+   autoDrive:d.backupSettings.autoDrive!==false,
+   keep:Math.min(60,Math.max(5,Number(d.backupSettings.keep)||30)),
+   beforeRestore:d.backupSettings.beforeRestore!==false});
  await syncedCustomers(); // baki re-derived from restored entries
  return added;
 }
@@ -1160,12 +1226,11 @@ async function listSnapshots(){
 }
 async function createSnapshot(reason,operator){
  const data=await buildBackup();
- const counts={entries:data.entries.length,customers:data.customers.length,
-  closings:data.closings.length,stock:data.stock.length};
+ const counts=data.counts||{entries:data.entries.length,customers:data.customers.length};
  const snap=await snapshots.add({reason:reason||'manual',operator:operator||'',
   counts,sizeBytes:Buffer.byteLength(JSON.stringify(data)),data});
  const all=await listSnapshots(); // keep last 30 only
- for(const old of all.slice(30))await snapshots.remove(old.id);
+ const cfg=await getBackupCfg();for(const old of all.slice(cfg.keep))await snapshots.remove(old.id);
  await setSetting('lastSnapshotAt',new Date().toISOString());
  return snap;
 }
@@ -1175,7 +1240,7 @@ async function backupStatus(){
  const lastSnapshotAt=snaps.length?String(snaps[0].createdAt):'';
  const ageDays=lastBackupAt?Math.floor((Date.now()-Date.parse(lastBackupAt))/864e5):null;
  const drv=await getDriveCfg().catch(()=>({}));
- return{lastBackupAt,lastSnapshotAt,snapshotCount:snaps.length,
+ return{lastBackupAt,lastSnapshotAt,snapshotCount:snaps.length,settings:await getBackupCfg(),
   externalBackupAgeDays:ageDays,reminder:ageDays===null||ageDays>=7,
   driveConfigured:driveConfigured(),driveConnected:!!drv.refreshTokenEnc,
   driveLastBackupAt:drv.lastBackupAt||'',driveFolderName:drv.folderName||DRIVE_FOLDER_NAME};
@@ -1188,6 +1253,7 @@ async function autoDailySnapshot(force=false){
  if(!force&&Date.now()-lastAutoCheck<60*60*1000)return;
  lastAutoCheck=Date.now();
  try{
+  const cfg=await getBackupCfg();if(!cfg.autoSnapshot){autoDailyDriveBackup();return;}
   const snaps=await listSnapshots();
   const todayDhaka=dhakaDateStr();
   const hasToday=snaps.some(s=>s.reason==='auto-daily'&&
@@ -1409,6 +1475,28 @@ app.get('/api/admin/audit.xlsx',requireAdmin,async(req,res)=>{
   widths:[22,18,24,16,72],kinds:['latin','text','text','center','text'],
   rows:list.map(h=>[new Date(h.at).toLocaleString('en-GB',{timeZone:'Asia/Dhaka'}),h.operator||'',h.action||'',h.entity||'',h.detail||''])}]});
  return sendXlsx(res,'audit-log.xlsx',workbook);});
+app.put('/api/admin/backup/settings',requireAdmin,async(req,res)=>{
+ const cur=await getBackupCfg(),next={...cur};
+ if(req.body.autoSnapshot!==undefined)next.autoSnapshot=!!req.body.autoSnapshot;
+ if(req.body.autoDrive!==undefined)next.autoDrive=!!req.body.autoDrive;
+ if(req.body.beforeRestore!==undefined)next.beforeRestore=!!req.body.beforeRestore;
+ if(req.body.keep!==undefined)next.keep=Math.min(60,Math.max(5,Number(req.body.keep)||30));
+ await setSetting('backupSettings',next);
+ await logHistory('Backup setting','backup','',JSON.stringify(next),{operator:operatorOf(req)});
+ res.json({ok:true,settings:next,status:await backupStatus()});});
+app.post('/api/admin/backup/validate',requireAdmin,(req,res)=>{
+ try{res.json(backupPreview(req.body||{}));}catch(e){res.status(400).json({error:e.message});}});
+app.post('/api/admin/backup/full-now',requireAdmin,async(req,res)=>{
+ const snap=await createSnapshot('manual',operatorOf(req));
+ let drive=null,driveError='';
+ const cfg=await getDriveCfg().catch(()=>({}));
+ if(driveConfigured()&&cfg.refreshTokenEnc){
+  try{drive=await driveUploadBackup(operatorOf(req),'manual-full');}
+  catch(e){driveError=e.message;await saveDriveCfg({lastError:e.message}).catch(()=>{});}}
+ await logHistory('Full backup','backup',snap.id,
+  `${snap.counts.entries||0} entries${drive?' + Drive':''}`,{operator:operatorOf(req)});
+ res.status(201).json({ok:true,snapshot:snapshotMeta(snap),drive,driveError,
+  driveConnected:!!cfg.refreshTokenEnc});});
 app.get('/api/backup.json',requireAdmin,async(req,res)=>{
  const data=await buildBackup();
  await setSetting('lastBackupAt',data.exportedAt);
@@ -1420,7 +1508,7 @@ app.get('/api/backup.json',requireAdmin,async(req,res)=>{
 app.post('/api/import',requireAdmin,async(req,res)=>{
  const replace=req.query.replace==='1';
  try{
-  if(replace)await createSnapshot('pre-restore',operatorOf(req)); // safety net first
+  if(replace&&(await getBackupCfg()).beforeRestore)await createSnapshot('pre-restore',operatorOf(req));
   const added=await applyBackup(req.body||{},replace);
   await logHistory('Import','backup','',`${added} entries${replace?' (replace)':''}`,{operator:operatorOf(req)});
   res.json({ok:true,added});
@@ -1449,7 +1537,7 @@ app.post('/api/admin/snapshots/:id/restore',requireAdmin,async(req,res)=>{
  const snap=await snapshots.get(req.params.id);
  if(!snap)return res.status(404).json({error:'Snapshot পাওয়া যায় নাই'});
  try{
-  await createSnapshot('pre-restore',operatorOf(req));
+  if((await getBackupCfg()).beforeRestore)await createSnapshot('pre-restore',operatorOf(req));
   const added=await applyBackup(snap.data,true);
   await logHistory('Snapshot restore','backup',snap.id,
    `${String(snap.createdAt).slice(0,10)} এর snapshot থেকে ${added} entries`,{operator:operatorOf(req)});
@@ -1551,6 +1639,12 @@ async function driveUploadBackupInner(operator,reason){
  if(!r.ok)throw new Error('Drive upload হয় নাই: '+((j.error&&j.error.message)||r.status));
  const now=new Date().toISOString();
  await saveDriveCfg({lastBackupAt:now,lastBackupFile:j.name||name,lastBackupId:j.id||'',lastError:''});
+ try{const keep=(await getBackupCfg()).keep;
+  const q=encodeURIComponent(`'${folder.id}' in parents and trashed=false`);
+  const list=await driveApi(`/files?q=${q}&fields=files(id,name,createdTime)&orderBy=createdTime desc&pageSize=100`);
+  for(const old of(list.files||[]).slice(keep))
+   await driveApi('/files/'+encodeURIComponent(old.id),{method:'DELETE'}).catch(()=>{});
+ }catch{}
  await setSetting('lastBackupAt',now); // external copy exists now
  await logHistory('Drive backup','backup',j.id||'',
   `${j.name||name} (${data.entries.length} entries, ${reason||'manual'})`,{operator:operator||''});
@@ -1560,7 +1654,7 @@ let lastDriveAutoTry=0;
 async function autoDailyDriveBackup(){
  try{
   const cfg=await getDriveCfg();
-  if(!driveConfigured()||!cfg.refreshTokenEnc||cfg.autoDaily===false)return;
+  if(!driveConfigured()||!cfg.refreshTokenEnc||cfg.autoDaily===false||!(await getBackupCfg()).autoDrive)return;
   const today=dhakaDateStr();
   const lastDay=cfg.lastBackupAt?new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka'})
    .format(new Date(cfg.lastBackupAt)):'';
@@ -1712,7 +1806,7 @@ app.post('/api/admin/drive/backups/:id/restore',requireAdmin,async(req,res)=>{
   const data=await r.json().catch(()=>null);
   if(!data||!Array.isArray(data.entries))throw new Error('Drive backup file ঠিক নাই');
   const replace=req.body&&req.body.replace===false?false:true;
-  if(replace)await createSnapshot('pre-restore',operatorOf(req));
+  if(replace&&(await getBackupCfg()).beforeRestore)await createSnapshot('pre-restore',operatorOf(req));
   const added=await applyBackup(data,replace);
   await logHistory('Drive restore','backup',req.params.id,
    `${added} entries${replace?' (replace)':''}`,{operator:operatorOf(req)});
