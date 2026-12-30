@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>দোকান হিসাব — Premium Shop Accounting</title>
-<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v81">
+<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v82">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1378,7 +1378,7 @@ function editEntry(e){if(!canEditEntry(e))return uiAlert('🔒 ১ মিনি�
  $('fDate').value=e.date;$('fNote').value=e.note||'';
  const known=window._entryCusts.find(c=>c.id===e.customerId||(e.customerName&&c.name===e.customerName));
  if(known){$('fCustSel').value=known.id}
- else if(e.customerName){$('fCustSel').value='__new__';$('fCust').value=e.customerName;$('fCustPhone').value=e.customerPhone||''}
+ else if(e.customerName){$('fCustSel').value='__new__';$('fCust').value=e.customerName;$('fCustPhone').value=(e.customerPhone&&!e.customerPhone.includes('*'))?e.customerPhone:''}
  else $('fCustSel').value='';
  if(e.customerName){$('fCustSel').dataset.preserve='1';
   if($('fBaki')&&!e.fullyReceived){$('fBaki').checked=true;$('fBaki').dataset.manual='1'}}
@@ -1799,7 +1799,7 @@ function syncBakiBox(){
  box.classList.toggle('hidden',!show);
  return show;
 }
-const normBdPhoneClient=v=>{let x=String(v||'').replace(/[\s()\-]/g,'');if(!x)return'';if(x.startsWith('+880'))x='0'+x.slice(4);else if(x.startsWith('880'))x='0'+x.slice(3);return /^01[3-9]\d{8}$/.test(x)?x:null};
+const normBdPhoneClient=v=>{let x=String(v||'').replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[\s()\-]/g,'');if(!x||x.includes('*'))return'';if(x.startsWith('+880'))x='0'+x.slice(4);else if(x.startsWith('880'))x='0'+x.slice(3);return /^01[3-9]\d{8}$/.test(x)?x:null}; // mobile optional: empty ok, Bangla digits ok, masked ignored
 function syncSvcChips(){const v=$('fCat')?$('fCat').value:'';
  document.querySelectorAll('#svcChips .chip').forEach(ch=>ch.classList.toggle('sel',ch.dataset.cat===v))}
 function pickSvc(cat){$('fCat').value=cat;applyRate();toggleTotalFields();syncSvcChips()}
@@ -1878,7 +1878,7 @@ async function vAdd(){
    </select><div class="custinfo" id="custInfo"></div>
    <div class="newcust hidden" id="newCustBox">
     <input id="fCust" placeholder="নাম *">
-    <input id="fCustPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="মোবাইল">
+    <input id="fCustPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="মোবাইল (না থাকলে ফাঁকা, পরে যোগ করা যাবে)">
    </div></div>
   <div class="due-preview hidden" id="duePreview"></div>
   <div class="full-field"><label id="noteLabel">বিবরণ</label>
@@ -1909,7 +1909,7 @@ async function vAdd(){
   const selCust=(isTotal||isExpense||(!bakiVisible&&!preserveCust))?'':$('fCustSel').value;
   const known=(window._entryCusts||[]).find(c=>c.id===selCust);
   const newName=selCust==='__new__'?$('fCust').value.trim():'';
-  const phone=selCust==='__new__'?normBdPhoneClient($('fCustPhone').value):(known?(known.phone||''):'');
+  const phone=selCust==='__new__'?normBdPhoneClient($('fCustPhone').value):''; // known khata: number server থেকে আসবে, masked পাঠানো যাবে না
   if(selCust==='__new__'&&!newName)return uiAlert('নতুন গ্রাহকের নাম দাও');
   if(phone===null)return uiAlert('মোবাইল নম্বর ঠিক নাই, 01 দিয়ে ১১ ডিজিটের নম্বর দাও');
   const dueNow=Number($('fAmt').value||0)-Number($('fPaid').value||0);
@@ -2000,7 +2000,7 @@ function openNewMember(){
  openModal(`<h2>নতুন মেম্বার</h2>
  <form class="grid" id="custForm">
   <div><label>নাম *</label><input id="cName" required autocomplete="name"></div>
-  <div><label>মোবাইল</label><input id="cPhone" type="tel" inputmode="tel" autocomplete="tel"></div>
+  <div><label>মোবাইল (ঐচ্ছিক)</label><input id="cPhone" placeholder="না থাকলে ফাঁকা রাখো" type="tel" inputmode="tel" autocomplete="tel"></div>
   <div><label>ঠিকানা</label><input id="cAddr" autocomplete="street-address"></div>
   <div><label>শুরুর বাকি (৳)</label><input id="cDue" type="number" min="0" step="any" value="0"></div>
   <div class="full-field"><label>বিবরণ</label><textarea id="cNote" class="desc-big" rows="3"></textarea></div>
@@ -2203,7 +2203,7 @@ function editCustProfile(){
  openModal(`<h2>সেটিংস — ${esc(c.name)}</h2>
  <form class="grid" id="custEditForm">
   <div><label>নাম *</label><input id="ceName" required value="${esc(c.name)}"></div>
-  <div><label>মোবাইল</label><input id="cePhone" type="tel" inputmode="tel" value="${esc(c.phone||'')}"></div>
+  <div><label>মোবাইল (ঐচ্ছিক)</label><input id="cePhone" placeholder="নম্বর যোগ/বদল করো" type="tel" inputmode="tel" value="${esc(c.phone||'')}"></div>
   <div><label>ঠিকানা</label><input id="ceAddr" value="${esc(c.address||'')}"></div>
   <div class="full-field"><label>বিবরণ</label><textarea id="ceNote" class="desc-big" rows="3">${esc(c.note||'')}</textarea></div>
   <div style="align-self:end"><button class="btn">সেভ করো</button>

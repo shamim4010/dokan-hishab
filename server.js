@@ -89,7 +89,7 @@ const money=n=>{const x=Number(n);if(!Number.isFinite(x))return 0;return Math.ro
 const str=(v,max=200)=>String(v??'').trim().slice(0,max);
 const validDate=d=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(d||''))return false;const[y,m,dd]=d.split('-').map(Number);const t=new Date(Date.UTC(y,m-1,dd));return t.getUTCFullYear()===y&&t.getUTCMonth()===m-1&&t.getUTCDate()===dd;};
 const qstr=(v,max=200)=>typeof v==='string'?v.slice(0,max):'';
-const normBdPhone=v=>{let x=str(v,24).replace(/[\s()\-]/g,'');if(!x)return'';if(x.startsWith('+880'))x='0'+x.slice(4);else if(x.startsWith('880'))x='0'+x.slice(3);return /^01[3-9]\d{8}$/.test(x)?x:null;};
+const normBdPhone=v=>{let x=str(v,24).replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[\s()\-]/g,'');if(!x)return'';if(x.startsWith('+880'))x='0'+x.slice(4);else if(x.startsWith('880'))x='0'+x.slice(3);return /^01[3-9]\d{8}$/.test(x)?x:null;}; // mobile optional: empty='', given-but-wrong=null, Bangla digits ok
 let txnSeq=0;
 const txnId=()=>'DH-'+todayStr().replace(/-/g,'')+'-'+(++txnSeq).toString().padStart(4,'0')+'-'+crypto.randomBytes(2).toString('hex').toUpperCase();
 
@@ -560,7 +560,11 @@ function validateEntry(b){
  const grossAmount=amount, waivedAmount=fullyReceived?money(amount-paid):0;
  const effAmount=fullyReceived?paid:amount; // tick: sales/cash count only received, rest is discount, never baki
  const customerName=(isTotal||isExpense)?'':str(b.customerName,80), customerId=(isTotal||isExpense)?'':str(b.customerId,80);
- const customerPhone=(isTotal||isExpense)?'':normBdPhone(b.customerPhone);
+ // Mobile is OPTIONAL for baki: empty is fine (add later from khata edit).
+ // A masked number (019****466 from customer lists) or a known customerId
+ // must never block the entry — the real number is derived from the khata.
+ const rawPhone=str(b.customerPhone,24);
+ const customerPhone=(isTotal||isExpense||customerId||rawPhone.includes('*'))?'':normBdPhone(rawPhone);
  if(customerPhone===null)return{error:'মোবাইল নম্বর ঠিক নাই, 01 দিয়ে ১১ ডিজিটের নম্বর দাও'};
  if(!isTotal&&b.type==='income'&&!fullyReceived&&money(amount-paid)>0&&!customerName&&!customerId)
   return{error:'বাকি থাকলে গ্রাহক বেছে নাও, অথবা নতুন গ্রাহকের নাম দাও'};
