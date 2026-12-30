@@ -977,3 +977,15 @@ body.dark .cust-net-card b{color:#34d399}body.dark .cust-net-card.payable b{colo
 .cust-filterpanel .filter-radio{flex-basis:16px;width:16px;height:16px}
 .cust-filterpanel .filter-row.sel .filter-radio::after{width:8px;height:8px}
 .cust-filterpanel .filter-check{width:14px;font-size:13px}
+
+/* v112: recent card date/time below service/note, card slightly bigger */
+.recentgroup .txncard.compact{align-items:center;gap:14px;padding:15px 16px;min-height:82px;border-radius:24px}
+.recentgroup .txncard.compact .txn-main{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-width:0}
+.recentgroup .txncard.compact .txn-service{max-width:100%;font-size:18px;line-height:1.35}
+.recentgroup .txncard.compact .txn-note{max-width:100%;margin-top:0;font-size:14px;line-height:1.4}
+.recentgroup .txncard.compact .txn-when{margin-top:3px;font-size:12.5px;line-height:1.35;white-space:normal}
+.recentgroup .txncard.compact .txn-amt{align-self:center}
+@media(max-width:420px){
+ .recentgroup .txncard.compact{padding:14px 15px;min-height:80px}
+ .recentgroup .txncard.compact .txn-service{font-size:17.5px}
+}
