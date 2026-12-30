@@ -5,7 +5,7 @@
 'use strict';
 const generated=()=>new Date().toLocaleString('bn-BD',{timeZone:'Asia/Dhaka',dateStyle:'full',timeStyle:'short'});
 const shop=()=>{const s=(typeof settings!=='undefined'&&settings)||{};return{
-  name:s.shopName||'দোকান হিসাব',address:s.address||'',phone:s.phone||'',
+  name:s.shopName||document.getElementById('brandName')?.textContent?.trim()||'DIGITAL POINT',address:s.address||'',phone:s.phone||'',
   ownerName:s.ownerName||'',logo:s.logo||''};};
 const statusHtml=e=>{
   const label=entryTypeLabel(e)==='টাকা নেওয়া'?'পাওনা':entryTypeLabel(e)==='ফেরত জমা'?'ফেরত':
@@ -167,16 +167,19 @@ window.printStatement=async function(id){
    unguessable 7-day link and included inside the same message; if the
    upload fails the image is copied/downloaded and the chat still opens. */
 const statementMsg=(c,s,money)=>{
-  const due=Number(c.dueAmount||0),payable=Number(c.payableDue||0),lines=[`আসসালামু আলাইকুম ${c.name} 🌸`,
-   `✨ ${s.name} ✨`,'━━━━━━━━━━━━━━','🧾 আপনার বাকির স্টেটমেন্ট পাঠালাম।'];
+  const due=Number(c.dueAmount||0),payable=Number(c.payableDue||0),lines=[
+   `আসসালামু আলাইকুম ${c.name} 🌸`,'',`✨ ${s.name} ✨`,'━━━━━━━━━━━━━━','',
+   '🧾 আপনার বাকির স্টেটমেন্ট পাঠালাম।',''];
   if(due>0){lines.push(`💰 বর্তমান বাকি: ${money(due)}`);
     if(c.promiseDate)lines.push(`📅 দেওয়ার তারিখ: ${c.promiseDate}`);}
   else lines.push('✅ আপনার কোনো বাকি নেই।');
-  if(payable>0)lines.push(`🔴 আমাদের কাছে আপনার পাওনা (দেনা): ${money(payable)}`);
-  lines.push(`🛒 মোট কেনাকাটা: ${money(c.totalPurchases)} | জমা: ${money(c.totalPaid)}`);
-  lines.push('ছবিতে শেষ লেনদেনগুলো দেওয়া আছে। হিসাব ভুল মনে হলে জানাবেন।');
-  lines.push('━━━━━━━━━━━━━━',`ধন্যবাদ, আবার আসবেন ❤️ — ${s.name}${s.phone?' • '+s.phone:''}`);
+  if(payable>0)lines.push('',`🔴 আমাদের কাছে আপনার পাওনা: ${money(payable)}`);
+  lines.push('',`🛒 মোট কেনাকাটা: ${money(c.totalPurchases)}`,`💵 মোট জমা: ${money(c.totalPaid)}`,'',
+   'ছবিতে শেষ লেনদেনগুলো দেওয়া আছে।','হিসাব ভুল মনে হলে জানাবেন।','',
+   '━━━━━━━━━━━━━━',`ধন্যবাদ, আবার আসবেন ❤️`,`— ${s.name}${s.phone?' • '+s.phone:''}`);
   return lines.join('\n');};
+const waBold=t=>String(t||'').replace(/✨ ([^✨\n]+) ✨/,'✨ *$1* ✨')
+ .replace(/^(💰 বর্তমান বাকি:|🔴 আমাদের কাছে আপনার পাওনা:|🛒 মোট কেনাকাটা:|💵 মোট জমা:|📅 দেওয়ার তারিখ:)/gm,'*$1*');
 const _stmtPrep=new Map();
 window.prepStatement=function(id,sig){
   if(!id)return;const key=String(id),sg=String(sig||'');
@@ -186,7 +189,7 @@ window.prepStatement=function(id,sig){
     .then(r=>{if(_stmtPrep.get(key)===entry)entry.ready=r||null})
     .catch(()=>{if(_stmtPrep.get(key)===entry)_stmtPrep.delete(key)});};
 const _openStmtChat=(r,target)=>{
-  if(target==='wa'&&r.waPhone){location.href=`https://wa.me/${r.waPhone}?text=${encodeURIComponent(r.text)}`;return true}
+  if(target==='wa'&&r.waPhone){location.href=`https://wa.me/${r.waPhone}?text=${encodeURIComponent(waBold(r.text))}`;return true}
   if(target==='msgr'&&r.msgrUser){location.href='https://m.me/'+encodeURIComponent(r.msgrUser)+'?text='+encodeURIComponent(r.text);return true}
   return false};
 window.shareStatementImage=async function(id,target){
@@ -198,6 +201,7 @@ window.shareStatementImage=async function(id,target){
     if(hit&&hit.promise){try{await hit.promise}catch(e){}
       if(hit.ready&&_openStmtChat(hit.ready,target))return;}}
   const d=await api(`/api/customers/${id}/ledger`),c=d.customer,allRows=d.rows||[],rows=allRows.slice(-6);
+  try{const fresh=await api('/api/settings');if(fresh&&fresh.shopName&&typeof settings!=='undefined')settings={...settings,...fresh}}catch(e){}
   const s=shop(),money=v=>'৳'+Number(v||0).toLocaleString('bn-BD',{maximumFractionDigits:2});
   const bnDate=v=>{if(!v)return '';const dt=new Date(v+'T00:00:00');
     return isNaN(dt)?String(v):dt.toLocaleDateString('bn-BD',{day:'numeric',month:'short',year:'numeric'});};
@@ -299,6 +303,12 @@ window.shareStatementImage=async function(id,target){
   x.fillText('ধন্যবাদ! আবার আসবেন ❤️',W/2,H-24);
   let text=statementMsg(c,s,money);
   const blob=await new Promise(ok=>cv.toBlob(ok,'image/png'));
+  /* v118: WhatsApp drops og:image previews over ~300KB; upload a light
+     800px JPEG copy for the link preview, keep PNG for clipboard/download. */
+  const shareBlob=await new Promise(ok=>{try{const sc=document.createElement('canvas');
+    sc.width=800;sc.height=Math.round(H*800/W);const sx=sc.getContext('2d');
+    sx.fillStyle='#fff';sx.fillRect(0,0,sc.width,sc.height);sx.drawImage(cv,0,0,sc.width,sc.height);
+    sc.toBlob(b=>ok(b||blob),'image/jpeg',0.82)}catch(e){ok(blob)}});
   if(!blob)throw new Error('statement image failed');
   const intl=p=>{const d=String(p||'').replace(/[^\d]/g,'');
     return d.startsWith('880')?d:(d.startsWith('01')&&d.length===11?'88'+d:'');};
@@ -321,14 +331,14 @@ window.shareStatementImage=async function(id,target){
   let imageUrl='',imageCopied=false;
   try{
     const dataUrl=await new Promise((ok,no)=>{const r=new FileReader();
-      r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(blob);});
+      r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(shareBlob);});
     const up=await api(`/api/customers/${id}/statement-share`,
       {method:'POST',body:JSON.stringify({image:dataUrl})});
     if(up&&up.path)imageUrl=location.origin+up.path;
   }catch(e){imageUrl='';}
   if(imageUrl){
     text=text.replace('ছবিতে শেষ লেনদেনগুলো দেওয়া আছে। হিসাব ভুল মনে হলে জানাবেন।',
-      '🖼 স্টেটমেন্ট ছবি: '+imageUrl+'\nছবিতে শেষ লেনদেনগুলো দেওয়া আছে। হিসাব ভুল মনে হলে জানাবেন।');
+      '🖼 স্টেটমেন্ট ছবি:\n'+imageUrl+'\n\nছবিতে শেষ লেনদেনগুলো দেওয়া আছে। হিসাব ভুল মনে হলে জানাবেন।');
   }else if(target==='prep'){return null;
   }else{
     /* Upload failed: keep the actual image on the phone clipboard when
@@ -351,7 +361,7 @@ window.shareStatementImage=async function(id,target){
   if(target==='prep')return{text,waPhone,msgrUser,imageUrl};
   if(!imageCopied){try{await navigator.clipboard.writeText(text);}catch(e){}}
   if(target==='wa'){
-    location.href=`https://wa.me/${waPhone}?text=${encodeURIComponent(text)}`;
+    location.href=`https://wa.me/${waPhone}?text=${encodeURIComponent(waBold(text))}`;
     return;}
   if(target==='msgr'){
     location.href='https://m.me/'+encodeURIComponent(msgrUser)

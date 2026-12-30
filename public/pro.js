@@ -3,22 +3,23 @@
    travels as a private expiring link inside the same message. */
 (function(){
 const money=v=>'৳'+Number(v||0).toLocaleString('bn-BD',{maximumFractionDigits:2});
-const shopName=()=>document.getElementById('brandName')?.textContent||'দোকান হিসাব';
+const shopName=()=>{const n=document.getElementById('brandName')?.textContent?.trim();return n&&n!=='দোকান হিসাব'?n:'DIGITAL POINT'};
+const waBold=t=>String(t||'').replace(/✨ ([^✨\n]+) ✨/,'✨ *$1* ✨').replace(/^((?:💰|📌|💵|🛠|🧾|📅)[^:\n]*:)/gm,'*$1*');
 const intlPhone=p=>{let d=String(p||'').replace(/[^\d]/g,'');if(d.startsWith('880'))return d;if(d.startsWith('01')&&d.length===11)return '88'+d;return ''};
-window.receiptMsg=r=>{const lines=[`আসসালামু আলাইকুম${r.customerName?' '+r.customerName:''} 🌸`,
- `✨ ${r.shopName||shopName()} ✨`,'━━━━━━━━━━━━━━',
- `🧾 রসিদ নং: ${r.receiptNo||''}  •  📅 ${r.date||''}`,
- `🛠 কাজ: ${r.category||'সার্ভিস'}`,
- `💵 মোট: ${money(r.total)}  •  জমা: ${money(r.paid)} (${r.method||'নগদ'})`];
+window.receiptMsg=r=>{const lines=[`আসসালামু আলাইকুম${r.customerName?' '+r.customerName:''} 🌸`,'',
+ `✨ ${r.shopName||shopName()} ✨`,'━━━━━━━━━━━━━━','',
+ `🧾 রসিদ নং: ${r.receiptNo||''}`,`📅 তারিখ: ${r.date||''}`,'',
+ `🛠 কাজ: ${r.category||'সার্ভিস'}`,'',
+ `💵 মোট: ${money(r.total)}`,`💵 জমা: ${money(r.paid)} (${r.method||'নগদ'})`,''];
  if(Number(r.due)>0)lines.push(`📌 এই বাকি: ${money(r.due)}`);else lines.push('✅ পুরো টাকা পরিশোধ হয়েছে');
  if(r.dueAfter!=null)lines.push(`💰 মোট বাকি: ${money(r.dueAfter)}`);
- lines.push('━━━━━━━━━━━━━━','ধন্যবাদ, আবার আসবেন ❤️');return lines.join('\n')};
-window.khataMsg=(c,due)=>{const lines=[`আসসালামু আলাইকুম ${c.name} 🌸`,`✨ ${shopName()} ✨`,'━━━━━━━━━━━━━━'];
+ lines.push('','━━━━━━━━━━━━━━','ধন্যবাদ, আবার আসবেন ❤️');return lines.join('\n')};
+window.khataMsg=(c,due)=>{const lines=[`আসসালামু আলাইকুম ${c.name} 🌸`,'',`✨ ${shopName()} ✨`,'━━━━━━━━━━━━━━',''];
  if(Number(due)>0){lines.push(`💰 আপনার মোট বাকি: ${money(due)}`);
   if(c.promiseDate)lines.push(`📅 দেওয়ার তারিখ: ${c.promiseDate}`);
-  lines.push('সুবিধামতো পরিশোধ করলে উপকার হয়।');}
+  lines.push('','সুবিধামতো পরিশোধ করলে উপকার হয়।');}
  else lines.push('✅ আপনার কোনো বাকি নেই');
- lines.push('━━━━━━━━━━━━━━','ধন্যবাদ ❤️');
+ lines.push('','━━━━━━━━━━━━━━','ধন্যবাদ ❤️');
  return lines.join('\n')};
 /* v114: original brand icons (inline SVG, no emoji lookalikes) */
 window.msgIcon=function(kind){
@@ -43,7 +44,7 @@ document.addEventListener('click',async e=>{
    b.disabled=false;return}
  const text=decodeURIComponent(b.dataset.text||''),phone=intlPhone(b.dataset.phone);
  if(b.dataset.msg==='sms'){location.href=(phone?'sms:+'+phone:'sms:')+'?&body='+encodeURIComponent(text);return}
- if(b.dataset.msg==='wa'){if(!phone){toast('WhatsApp নম্বর Connect করো 💬');return}location.href=`https://wa.me/${phone}?text=${encodeURIComponent(text)}`;return}
+ if(b.dataset.msg==='wa'){if(!phone){toast('WhatsApp নম্বর Connect করো 💬');return}location.href=`https://wa.me/${phone}?text=${encodeURIComponent(waBold(text))}`;return}
  try{await navigator.clipboard.writeText(text);toast('মেসেজ কপি হয়েছে, Messenger এ paste করে পাঠাও 💬')}catch(err){toast('মেসেজ কপি করা গেল না')}
  const msgr=String(b.dataset.msgr||'').replace(/[^A-Za-z0-9._-]/g,'');
  if(!msgr){toast('Messenger username Connect করো 💬');return}

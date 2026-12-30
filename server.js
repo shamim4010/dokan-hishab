@@ -498,10 +498,11 @@ app.get('/statement/:token.png',async(req,res)=>{
  if(!share||!share.image||new Date(share.expiresAt).getTime()<=Date.now()){
   if(share)await statementShares.remove(share.id);
   return res.status(404).send('Statement link expired');}
- const buf=Buffer.from(String(share.image).replace(/^data:image\/png;base64,/,''),'base64');
- res.setHeader('Content-Type','image/png');
- res.setHeader('Content-Disposition','inline; filename="statement.png"');
- res.setHeader('Cache-Control','private, max-age=3600');
+ const isJpg=String(share.image).startsWith('data:image/jpeg');
+ const buf=Buffer.from(String(share.image).replace(/^data:image\/(png|jpeg);base64,/,''),'base64');
+ res.setHeader('Content-Type',isJpg?'image/jpeg':'image/png');
+ res.setHeader('Content-Disposition','inline; filename="statement.'+(isJpg?'jpg':'png')+'"');
+ res.setHeader('Cache-Control','public, max-age=3600');
  res.setHeader('X-Robots-Tag','noindex, nofollow');
  return res.end(buf);});
 
@@ -520,16 +521,21 @@ app.get('/statement/:token',async(req,res)=>{
  const base=req.protocol+'://'+req.get('host');
  const img=base+'/statement/'+token+'.png';
  res.setHeader('Content-Type','text/html; charset=utf-8');
- res.setHeader('Cache-Control','private, max-age=3600');
+ res.setHeader('Cache-Control','public, max-age=3600');
  res.setHeader('X-Robots-Tag','noindex, nofollow');
+ const shopNm=await getSetting('shopName','DIGITAL POINT');
  return res.send('<!doctype html><html lang="bn"><head><meta charset="utf-8">'
   +'<meta name="viewport" content="width=device-width,initial-scale=1">'
   +'<title>বাকির স্টেটমেন্ট</title>'
   +'<meta property="og:type" content="website">'
   +'<meta property="og:title" content="বাকির স্টেটমেন্ট">'
-  +'<meta property="og:description" content="দোকান হিসাব থেকে আপনার বাকির স্টেটমেন্ট">'
+  +'<meta property="og:description" content="'+shopNm+' থেকে আপনার বাকির স্টেটমেন্ট">'
+  +'<meta property="og:url" content="'+base+'/statement/'+token+'">'
   +'<meta property="og:image" content="'+img+'">'
-  +'<meta property="og:image:type" content="image/png">'
+  +'<meta property="og:image:secure_url" content="'+img+'">'
+  +'<meta property="og:image:type" content="'+(String(share.image).startsWith('data:image/jpeg')?'image/jpeg':'image/png')+'">'
+  +'<meta property="og:image:width" content="800">'
+  +'<meta property="og:image:alt" content="বাকির স্টেটমেন্ট">'
   +'<meta name="twitter:card" content="summary_large_image">'
   +'<meta name="twitter:image" content="'+img+'">'
   +'</head><body style="margin:0;background:#eef0f7;font-family:sans-serif">'
@@ -2071,10 +2077,11 @@ app.post('/api/customers/:id/statement-share',async(req,res)=>{
  if(recent.length>=60)return res.status(429).json({error:'একটু পরে আবার চেষ্টা করো'});
  recent.push(now);statementShareAttempts.set(key,recent);
  const image=String(req.body.image||'');
- const m=image.match(/^data:image\/png;base64,([A-Za-z0-9+/=\s]+)$/);
- if(!m||m[1].length>2200000)return res.status(400).json({error:'স্টেটমেন্ট ছবি ঠিক নাই'});
- const buf=Buffer.from(m[1],'base64');
- if(buf.length<1000||buf.length>1600000||buf.subarray(0,8).toString('hex')!=='89504e470d0a1a0a')
+ const m=image.match(/^data:image\/(png|jpeg);base64,([A-Za-z0-9+/=\s]+)$/);
+ if(!m||m[2].length>2200000)return res.status(400).json({error:'স্টেটমেন্ট ছবি ঠিক নাই'});
+ const buf=Buffer.from(m[2],'base64');
+ const isPng=buf.subarray(0,8).toString('hex')==='89504e470d0a1a0a',isJpg=buf[0]===0xff&&buf[1]===0xd8;
+ if(buf.length<1000||buf.length>1600000||(m[1]==='png'?!isPng:!isJpg))
   return res.status(400).json({error:'স্টেটমেন্ট ছবি ঠিক নাই'});
  if(usingMongo)await models.StatementShare.deleteMany({expiresAt:{$lte:new Date(now)}});
  else for(const x of await statementShares.list())
@@ -2082,7 +2089,7 @@ app.post('/api/customers/:id/statement-share',async(req,res)=>{
  const token=crypto.randomBytes(32).toString('base64url');
  const expiresAt=new Date(now+7*24*60*60*1000);
  await statementShares.add({tokenHash:statementTokenHash(token),customerId:c.id,
-  image:'data:image/png;base64,'+buf.toString('base64'),operator:operatorOf(req),expiresAt});
+  image:'data:image/'+m[1]+';base64,'+buf.toString('base64'),operator:operatorOf(req),expiresAt});
  return res.json({ok:true,path:'/statement/'+token,expiresAt:expiresAt.toISOString()});});
 app.post('/api/customers/:id/pay',async(req,res)=>{
  const c=await findCustomerMerged(req.params.id);if(!c)return res.status(404).json({error:'pawa jay ni'});
