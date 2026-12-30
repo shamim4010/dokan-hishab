@@ -1,5 +1,5 @@
-/* v96: khata WhatsApp/Messenger send statement image + message together;
-   SMS and receipt rows stay ready-text. Connect is edited separately. */
+/* v97: khata clean, no small texts, no statement-image button. WhatsApp/Messenger
+   click auto-attaches statement image + message. Connect lives in three-dot settings. */
 (function(){
 const money=v=>'৳'+Number(v||0).toLocaleString('bn-BD',{maximumFractionDigits:2});
 const shopName=()=>document.getElementById('brandName')?.textContent||'দোকান হিসাব';
@@ -16,11 +16,11 @@ window.khataMsg=(c,due)=>{const lines=[`আসসালামু আলাইক
   lines.push('সুবিধামতো পরিশোধ করলে উপকার হয়। ধন্যবাদ ❤️');}
  else lines.push(`${shopName()} এর খাতায় আপনার কোনো বাকি নেই ✅ ধন্যবাদ ❤️`);
  return lines.join('\n')};
-window.msgSendRow=(phone,text,label,opts={})=>`<div class="msg-send"><div class="msg-send-label">${label||'✉ মেসেজ পাঠাও'}</div><div class="msg-send-row">
+window.msgSendRow=(phone,text,label,opts={})=>`<div class="msg-send"><div class="msg-send-row">
  <button type="button" class="msg-btn sms" data-msg="sms" data-phone="${esc(phone||'')}" data-text="${encodeURIComponent(text)}"><span class="msg-ic">✉</span>SMS</button>
  <button type="button" class="msg-btn wa" data-msg="wa" ${opts.statementId?`data-stmt="wa" data-cust="${esc(opts.statementId)}"`:''} data-phone="${esc(opts.whatsapp||phone||'')}" data-text="${encodeURIComponent(text)}"><span class="msg-ic">☎</span>WhatsApp${opts.whatsapp?' ✓':''}</button>
  <button type="button" class="msg-btn msgr" data-msg="msgr" ${opts.statementId?`data-stmt="msgr" data-cust="${esc(opts.statementId)}"`:''} data-msgr="${esc(opts.messenger||'')}" data-text="${encodeURIComponent(text)}"><span class="msg-ic">💬</span>Messenger${opts.messenger?' ✓':''}</button>
- </div>${opts.statementId?'<div class="msg-send-hint">WhatsApp / Messenger এ স্টেটমেন্ট ছবি + সুন্দর মেসেজ একসাথে যাবে, ওই ব্যক্তির চ্যাট বেছে পাঠাও 🖼</div>':''}</div>`;
+ </div></div>`;
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-msg]');if(!b)return;
  if(b.dataset.stmt&&typeof shareStatementImage==='function'){
@@ -431,18 +431,18 @@ function edit(c){
     try{await api(`/api/customers/${c.id}/credit`,{method:'PUT',body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});closeModal();toast('সেভ হয়েছে');openCustomerPage(c.id)}catch(err){toast(err.message)}};
 }
 function mount(){
-  const head=view.querySelector('.custhead');if(!head||!data||view.querySelector('#proKhata'))return;
-  const c=data.customer;if(c.isWithdrawalKhata)return;
+  const head=view.querySelector('.custhead');if(!head)return;
+  const c=window._custPage||data?.customer;if(!c||c.isWithdrawalKhata)return;
+  const old=view.querySelector('#proKhata');
+  if(old){if(old.dataset.cust===String(c.id))return;old.remove()}
   const limit=Number(c.creditLimit||0),due=Number(c.dueAmount||0),pct=limit?Math.min(100,Math.round(due/limit*100)):0;
-  const ages=Object.entries(data.aging||{}).filter(x=>x[1]>0);
-  const box=document.createElement('div');box.id='proKhata';
+  const ages=Object.entries((data&&data.customer&&String(data.customer.id)===String(c.id)?data.aging:null)||{}).filter(x=>x[1]>0);
+  const box=document.createElement('div');box.id='proKhata';box.dataset.cust=String(c.id);
   box.innerHTML=`<div class="dash-hero"><div>মোট বাকি${limit&&pct>=80?' · ⚠ লিমিটের কাছে':''}</div><b class="block">${money(due)}</b>
   ${limit?`<div>লিমিট ${money(limit)} · ${due>limit?'পার হয়েছে '+money(due-limit):'আরো দেওয়া যাবে '+money(limit-due)}</div><div class="mt-2 h-2 overflow-hidden rounded-full" style="background:#ffffff33"><div class="h-2" style="width:${pct}%;background:#ffb547"></div></div>`:''}
   ${c.promiseDate?`<div class="mt-2">দেওয়ার কথা: ${esc(c.promiseDate)}</div>`:''}</div>
   <div class="pro-quick">${[['pay','↓','জমা নিন'],['add','↑','বাকি দিন'],['remind','✉','তাগাদা'],['print','⎙','স্টেটমেন্ট']].map(([k,i,l])=>`<button type="button" data-k="${k}"><b aria-hidden="true">${i}</b>${l}</button>`).join('')}</div>
-  ${due>0?msgSendRow(c.phone,khataMsg(c,due),'✉ বাকির গ্রাহককে স্টেটমেন্ট পাঠাও',{whatsapp:c.whatsapp,messenger:c.messenger,statementId:c.id})
-   +`<div class="connect-row"><span>WhatsApp ${c.whatsapp?'Connect ✓ '+maskPhone(c.whatsapp):(c.phone?'মোবাইল নম্বরেই যাবে':'Connect করা নাই')}</span><span>Messenger ${c.messenger?'Connect ✓ @'+esc(c.messenger):'Connect করা নাই'}</span><button type="button" class="btn small gray" data-k="connect">Connect / বদলাও</button></div>`:''}
-  <button type="button" class="btn w-full stmt-share-btn" data-k="stmtimg">🖼 স্টেটমেন্ট ছবি পাঠাও</button>
+  ${due>0?msgSendRow(c.phone,khataMsg(c,due),'',{whatsapp:c.whatsapp,messenger:c.messenger,statementId:c.id}):''}
   <button type="button" class="btn gray w-full" data-k="edit">লিমিট, তারিখ ও নোট</button>
   ${c.khataNote?`<p class="rounded-2xl bg-soft p-3">${esc(c.khataNote)}</p>`:''}
   ${ages.length?'<h3 class="mb-2 mt-3 text-sm text-muted">বাকির বয়স</h3>'+ages.map(([k,v])=>`<div class="mb-2"><div class="flex justify-between"><span>${k}</span><b>${money(v)}</b></div><div class="h-2 rounded-full bg-soft"><div class="h-2 rounded-full bg-brand" style="width:${Math.min(100,Math.round(v/(due||1)*100))}%"></div></div></div>`).join(''):''}`;
@@ -452,9 +452,7 @@ function mount(){
     if(k==='pay')due>0?payDue(c.id):toast('বাকি নেই');
     if(k==='add')addDue(c.id);
     if(k==='print')printStatement(c.id);
-    if(k==='stmtimg')shareStatementImage(c.id);
     if(k==='edit')edit(c);
-    if(k==='connect'&&typeof editCustConnect==='function')editCustConnect();else if(k==='connect'&&typeof editCustProfile==='function')editCustProfile();
     if(k==='remind'){const text=`আসসালামু আলাইকুম ${c.name}, আপনার বাকি ${money(due)}।${c.promiseDate?' দেওয়ার তারিখ '+c.promiseDate+'।':''} ধন্যবাদ।`;
       navigator.clipboard.writeText(text).then(()=>toast('তাগাদা মেসেজ কপি হয়েছে'),()=>toast('কপি করা গেল না'))}
   };
@@ -501,7 +499,7 @@ window.api=async function(url,opts,...a){
     document.getElementById('proReceipt').onclick=()=>printReceipt(r);
     if(r.customerId)api('/api/features/receipt/'+encodeURIComponent(r.id)).then(rc=>{const host=document.getElementById('savedMsgSend');
       // শুধু বাকির গ্রাহক হলেই message button, নগদ বিক্রিতে না
-      if(host&&rc.isBakiCustomer)host.innerHTML=msgSendRow(rc.customerPhone,receiptMsg(rc),'✉ বাকির গ্রাহককে রসিদ পাঠাও',{whatsapp:rc.customerWhatsapp,messenger:rc.customerMessenger})}).catch(()=>{})},400);
+      if(host&&rc.isBakiCustomer)host.innerHTML=msgSendRow(rc.customerPhone,receiptMsg(rc),'',{whatsapp:rc.customerWhatsapp,messenger:rc.customerMessenger,statementId:rc.customerId||r.customerId})}).catch(()=>{})},400);
   return r;
 };
 })();

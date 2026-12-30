@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>দোকান হিসাব — Premium Shop Accounting</title>
-<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v96">
+<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v97">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -2158,7 +2158,7 @@ function openNewMember(){
    // বাকি থাকলেই submit এর পর SMS/WhatsApp/Messenger পাঠানোর option
    if(Number(u.dueAmount)>0&&typeof msgSendRow==='function'&&typeof khataMsg==='function')
     openModal(`<h2>${esc(u.name)} — বাকি ${bn(u.dueAmount)}</h2>`
-     +msgSendRow(u.phone||ph,khataMsg(u,u.dueAmount),'✉ বাকির গ্রাহককে মেসেজ পাঠাও',{whatsapp:u.whatsapp||wa,messenger:u.messenger||msgr})
+     +msgSendRow(u.phone||ph,khataMsg(u,u.dueAmount),'',{whatsapp:u.whatsapp||wa,messenger:u.messenger||msgr,statementId:u.id})
      +'<div class="sheet-actions"><button type="button" class="btn gray" onclick="closeModal()">বন্ধ করো</button></div>');
    // Dynamic update: no page reload / no full render, just refresh the visible list.
    if($('custBox')&&$('cq')){$('cq').value='';window._custArea='';await loadCustomers(!!window._custDueOnly);}
@@ -2359,8 +2359,8 @@ function editCustProfile(){
    closeModal();toast('প্রোফাইল সেভ হয়েছে');openCustomerPage(u.id);}
   catch(err){uiAlert(err.message)}};
 }
-/* v96: WhatsApp/Messenger connect আলাদাভাবে edit/save, মোবাইল নম্বর থেকে আলাদা */
-function editCustConnect(){
+/* v97: Connect শুধু থ্রি-ডট সেটিংস থেকে, আলাদাভাবে edit/save */
+function editCustConnect(focus){
  const c=window._custPage;if(!c)return;const m=$('custMenu');if(m)m.classList.add('hidden');
  openModal(`<h2>WhatsApp / Messenger Connect</h2>
  <p class="muted">${esc(c.name)} এর চ্যাটে স্টেটমেন্ট ছবি + মেসেজ পাঠাতে এখানে আলাদা করে বসাও। মোবাইল নম্বরের থেকে আলাদা নম্বরও দেওয়া যাবে।</p>
@@ -2369,6 +2369,7 @@ function editCustConnect(){
   <div><label>Messenger username / m.me link</label><input id="ccMessenger" placeholder="username অথবা m.me link" value="${esc(c.messenger||'')}"></div>
   <div style="align-self:end"><button class="btn">Connect সেভ করো</button>
   <button class="btn gray" type="button" onclick="closeModal()">বাতিল</button></div></form>`);
+ setTimeout(()=>{const el=$(focus==='messenger'?'ccMessenger':'ccWhatsapp');if(el)el.focus()},50);
  $('custConnectForm').onsubmit=async e=>{e.preventDefault();
   const wa=normBdPhoneClient($('ccWhatsapp').value);
   if(wa===null)return uiAlert('WhatsApp নম্বর ঠিক নাই, 01 দিয়ে ১১ ডিজিটের নম্বর দাও');
@@ -2418,8 +2419,9 @@ async function openCustomerPage(id){
   <button class="dotsbtn" onclick="toggleCustMenu(event)" aria-label="সেটিংস মেনু" title="সেটিংস">⋮</button>
   <div class="custmenu hidden" id="custMenu">
    <h4>সেটিংস</h4>
-   <button onclick="editCustProfile()">এডিট <span>›</span></button>
-   <button onclick="$('custMenu').classList.add('hidden');shareStatementImage('${c.id}')">🖼 স্টেটমেন্ট ছবি পাঠাও <span>›</span></button>
+   <button onclick="editCustProfile()">প্রোফাইল এডিট <span>›</span></button>
+   <button onclick="editCustConnect('whatsapp')">WhatsApp Connect <span>›</span></button>
+   <button onclick="editCustConnect('messenger')">Messenger Connect <span>›</span></button>
    <button onclick="$('custMenu').classList.add('hidden');printStatement('${c.id}')">স্টেটমেন্ট প্রিন্ট / PDF <span>›</span></button>
    <button onclick="$('custMenu').classList.add('hidden');exportStatementExcel('${c.id}')">স্টেটমেন্ট Excel <span>›</span></button>
    <button class="danger" id="custDeleteBtn" onclick="delCust()">মুছো <span>›</span></button>
@@ -3324,5 +3326,5 @@ function labelTables(){document.querySelectorAll('#view table,#modalBox table').
  scan();
 })();
 </script>
-<script>window._vendor={};window.loadVendor=function(src){return window._vendor[src]||(window._vendor[src]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)}))};window.loadChart=function(){return window.Chart?Promise.resolve():loadVendor('/vendor/chart.umd.js')};</script><script src="/pro.js?v=27"></script><script src="/features.js?v=6"></script><script src="/screenshot.js?v=5"></script><script src="/export.js?v=5"></script>
+<script>window._vendor={};window.loadVendor=function(src){return window._vendor[src]||(window._vendor[src]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)}))};window.loadChart=function(){return window.Chart?Promise.resolve():loadVendor('/vendor/chart.umd.js')};</script><script src="/pro.js?v=28"></script><script src="/features.js?v=7"></script><script src="/screenshot.js?v=5"></script><script src="/export.js?v=5"></script>
 </body></html>

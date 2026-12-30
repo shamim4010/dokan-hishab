@@ -99,7 +99,7 @@ async function receiptPage(entry){
   </div>
   <div style="width:190px;margin:16px auto;background:#fff;border-radius:16px;padding:6px">${qrHtml}</div>
   <p class="muted">QR স্ক্যানে রসিদের তথ্য · ধন্যবাদ</p></div>
- ${r.isBakiCustomer?msgSendRow(r.customerPhone,receiptMsg(r),'✉ বাকির গ্রাহককে রসিদ পাঠাও',{whatsapp:r.customerWhatsapp,messenger:r.customerMessenger}):''}
+ ${r.isBakiCustomer?msgSendRow(r.customerPhone,receiptMsg(r),'',{whatsapp:r.customerWhatsapp,messenger:r.customerMessenger,statementId:r.customerId}):''}
  <div class="pro-quick">
   <button type="button" id="rcPrint"><b>⎙</b>প্রিন্ট</button>
   <button type="button" id="rcShare"><b>↗</b>শেয়ার</button>
