@@ -40,7 +40,7 @@ function enhance(){page();topbar();avatars(view);avatars(box);sheet();
  view.querySelectorAll('section').forEach(s=>s.classList.add('shot-card'));
  const hero=view.querySelector('.dash-hero');if(hero)hero.classList.add('shot-hero');
 }
-new MutationObserver(()=>requestAnimationFrame(enhance)).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+let _pend=false,_run=false;const _obs=new MutationObserver(()=>{if(_pend||_run)return;_pend=true;requestAnimationFrame(()=>{_pend=false;_run=true;_obs.disconnect();try{enhance()}finally{_run=false;_obs.observe(view,{childList:true});_obs.observe(box,{childList:true});}})});_obs.observe(view,{childList:true});_obs.observe(box,{childList:true});
 function onScroll(){document.body.classList.toggle('scrolled',window.scrollY>8);}
 window.addEventListener('scroll',onScroll,{passive:true});onScroll();
 window.addEventListener('hashchange',()=>{page();onScroll();});window.addEventListener('online',page);window.addEventListener('offline',page);

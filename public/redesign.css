@@ -49,7 +49,7 @@ html body .tblwrap thead th{background:var(--primary-soft)!important;color:var(-
 html body .tblwrap td,html body .tblwrap th{border-color:var(--border);color:var(--text)}
 html body progress,html body .bar{accent-color:#63f2c6}
 /* Bottom nav: floating pill, labels, centre + */
-html body .bottomnav{left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));height:80px;display:flex;align-items:center;justify-content:space-around;background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(18px);border:1px solid var(--border);border-radius:32px;padding:8px 10px;box-shadow:0 24px 48px -20px #000a;z-index:40}
+html body .bottomnav{left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));height:80px;display:flex;align-items:center;justify-content:space-around;background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(10px);border:1px solid var(--border);border-radius:32px;padding:8px 10px;box-shadow:0 24px 48px -20px #000a;z-index:40}
 html body .bottomnav button{flex:1;background:transparent;border:0;color:var(--muted);font:inherit;font-size:16px;font-weight:600;padding:8px 0;border-radius:20px}
 html body .bottomnav button .ic{display:none}
 html body .bottomnav button.active{color:var(--success);background:transparent}

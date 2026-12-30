@@ -82,7 +82,7 @@ async function mohajonPage(){
 }
 async function receiptPage(entry){
  const r=await api('/api/features/receipt/'+encodeURIComponent(entry.id||entry));
- let qrHtml='';try{const qr=qrcode(0,'M');qr.addData(r.qrText);qr.make();
+ let qrHtml='';try{if(!window.qrcode)await loadVendor('/vendor/qrcode.min.js');const qr=qrcode(0,'M');qr.addData(r.qrText);qr.make();
   qrHtml=qr.createSvgTag({cellSize:5,margin:8,scalable:true});}catch(e){}
  openModal(`<h2>রসিদ <span class="badge paid">সেভ হয়েছে</span></h2>
  <div class="receipt" id="receiptCard" style="text-align:center">

@@ -92,7 +92,7 @@ const css=v=>getComputedStyle(document.body).getPropertyValue(v).trim();
 const money=v=>'৳'+Number(v).toLocaleString('bn-BD');
 function draw(){
   charts.splice(0).forEach(c=>c.destroy());
-  const box=document.getElementById('proStats');if(!box||!data||!window.Chart)return;
+  const box=document.getElementById('proStats');if(!box||!data)return;if(!window.Chart){loadChart().then(draw).catch(()=>{});return}
   Chart.defaults.color=css('--muted');Chart.defaults.borderColor=css('--border');Chart.defaults.font.family=getComputedStyle(document.body).fontFamily;
   const tip={callbacks:{label:c=>(c.dataset.label||c.label)+': '+money(c.raw)}};
   const add=(id,config,has)=>{const cv=document.getElementById(id),empty=cv.parentNode.nextElementSibling;
@@ -100,10 +100,10 @@ function draw(){
   const rows=data[range]||[];
   add('proTrend',{type:range==='months'?'bar':'line',data:{labels:rows.map(r=>(r.date||r.month).slice(range==='months'?2:5)),
     datasets:[['আয়','income','--success'],['খরচ','expense','--danger']].map(([label,key,v])=>({label,data:rows.map(r=>r[key]),borderColor:css(v),backgroundColor:css(v),tension:.3,pointRadius:2,borderRadius:5}))},
-    options:{maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{tooltip:tip}}},rows.some(r=>r.income||r.expense));
+    options:{animation:false,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{tooltip:tip}}},rows.some(r=>r.income||r.expense));
   [['proInc','catIncome'],['proExp','catExpense']].forEach(([id,key])=>{const e=Object.entries(data[key]||{}).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
     add(id,{type:'doughnut',data:{labels:e.map(x=>x[0]),datasets:[{data:e.map(x=>x[1]),borderWidth:0,backgroundColor:['--brand','--brand2','--success','--warning','--danger','--muted'].map(css)}]},
-      options:{maintainAspectRatio:false,cutout:'65%',plugins:{tooltip:tip,legend:{position:'bottom'}}}},e.length>0)});
+      options:{animation:false,maintainAspectRatio:false,cutout:'65%',plugins:{tooltip:tip,legend:{position:'bottom'}}}},e.length>0)});
 }
 const panel=(title,id)=>`<div class="min-w-0"><h3 class="mb-2 mt-4 text-sm font-semibold text-muted">${title}</h3><div class="relative h-60"><canvas id="${id}" role="img" aria-label="${title}"></canvas></div><p class="rounded-xl bg-soft p-4 text-center text-sm" hidden>এখনো কোনো হিসাব নেই</p></div>`;
 function mount(){
@@ -241,10 +241,10 @@ function mount(){
   box.innerHTML=`<h2>লাভ-ক্ষতি</h2><div class="grid gap-2 md:grid-cols-3">${card('মোট বিক্রি/আয়','income',now,true)}${card('মোট খরচ','expense',now,false)}${card(now.profit<0?'ক্ষতি':'লাভ','profit',now,true)}</div>
   ${cur.byDay.length?'<div class="relative mt-3 h-60"><canvas id="proRChart" role="img" aria-label="আয় ও খরচের চার্ট"></canvas></div>':''}
   ${top.length?'<h3 class="mb-2 mt-4 text-sm font-semibold text-muted">সেরা ৫ সার্ভিস/পণ্য</h3>'+top.map(s=>`<div class="mb-2"><div class="flex justify-between gap-2"><span class="min-w-0 break-words">${esc(s.service)}</span><b>${money(s.sales)}</b></div><div class="h-2 overflow-hidden rounded-full bg-soft"><div class="h-2 rounded-full bg-brand" style="width:${Math.round(s.sales/max*100)}%"></div></div></div>`).join(''):''}`;
-  chart?.destroy();const cv=document.getElementById('proRChart');if(!cv||!window.Chart)return;
+  chart?.destroy();const cv=document.getElementById('proRChart');if(!cv)return;if(!window.Chart){loadChart().then(mount).catch(()=>{});return}
   Chart.defaults.color=css('--muted');Chart.defaults.borderColor=css('--border');
   chart=new Chart(cv,{type:'bar',data:{labels:Object.keys(groups),datasets:[['আয়','income','--success'],['খরচ','expense','--danger']].map(([label,k,v])=>({label,data:Object.values(groups).map(g=>g[k]),backgroundColor:css(v),borderRadius:5}))},
-    options:{maintainAspectRatio:false,plugins:{tooltip:{callbacks:{label:c=>c.dataset.label+': '+money(c.raw)}}}}});
+    options:{animation:false,maintainAspectRatio:false,plugins:{tooltip:{callbacks:{label:c=>c.dataset.label+': '+money(c.raw)}}}}});
 }
 new MutationObserver(()=>{if(document.getElementById('proPL'))mount()}).observe(document.body,{attributes:true,attributeFilter:['class']});
 })();

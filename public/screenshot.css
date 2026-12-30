@@ -181,7 +181,7 @@ body.dark .pbar>i,body.dark .progress>i{background:linear-gradient(90deg,#6d4aff
 .pro-sum{font-size:30px;font-weight:700;color:var(--brand);text-align:center;margin:16px 0}
 /* ---------- bottom nav ---------- */
 .bottomnav{position:fixed;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));height:84px;
- display:flex;align-items:center;justify-content:space-around;background:var(--nav-bg);backdrop-filter:blur(18px);
+ display:flex;align-items:center;justify-content:space-around;background:var(--nav-bg);backdrop-filter:blur(10px);
  border:1px solid var(--border);border-radius:32px;padding:8px 10px;box-shadow:0 24px 48px -20px #0009;z-index:40}
 .bottomnav button{flex:1;background:transparent;border:0;color:var(--muted);font:inherit;font-size:16px;
  font-weight:600;padding:8px 0;border-radius:20px;cursor:pointer}
@@ -298,7 +298,7 @@ html body .topbar{position:sticky;top:0;z-index:30;background:transparent;border
  margin:0 -20px;padding:16px 20px 12px;backdrop-filter:none;-webkit-backdrop-filter:none;
  transition:background .25s ease,border-color .25s ease,box-shadow .25s ease}
 html body.scrolled .topbar{background:rgba(242,243,249,.94);border-bottom-color:var(--border);
- box-shadow:0 14px 30px -22px #171a2e66;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+ box-shadow:0 14px 30px -22px #171a2e66;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 html body.dark.scrolled .topbar{background:rgba(7,8,20,.9);box-shadow:0 14px 30px -20px #000}
 @media(max-width:420px){html body .topbar{margin:0 -16px;padding:14px 16px 10px}}
 .topbar #installBtn{width:auto;flex:0 0 auto;padding:0 18px;font-size:15px;font-weight:700;border-radius:18px}

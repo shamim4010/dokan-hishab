@@ -1,5 +1,5 @@
 require('dotenv').config();
-const express=require('express'),path=require('path'),crypto=require('crypto');
+const express=require('express'),path=require('path'),crypto=require('crypto'),zlib=require('zlib'),fs=require('fs');
 const app=express();
 app.disable('x-powered-by');
 app.set('trust proxy',1);
@@ -26,6 +26,31 @@ app.use((req,res,next)=>{ // body must be a plain object, never null/array/scala
  else if(typeof req.body!=='object'||Array.isArray(req.body))
   return res.status(400).json({error:'ভুল তথ্য পাঠানো হয়েছে'});
  next();});
+
+// v77 perf: gzip text responses (static shell + JSON). No new dependency.
+const _gzCache=new Map();
+app.use((req,res,next)=>{
+ if(!/\bgzip\b/.test(req.headers['accept-encoding']||''))return next();
+ const origJson=res.json.bind(res);
+ res.json=(body)=>{const raw=Buffer.from(JSON.stringify(body));
+  if(raw.length<1024||res.headersSent)return origJson(body);
+  res.setHeader('Content-Type','application/json; charset=utf-8');
+  res.setHeader('Content-Encoding','gzip');res.setHeader('Vary','Accept-Encoding');
+  return res.end(zlib.gzipSync(raw,{level:6}));};
+ if(req.method==='GET'&&/\.(html|js|css|svg|webmanifest)$/.test(req.path)){
+  const file=path.join(__dirname,'public',path.normalize(req.path));
+  if(file.startsWith(path.join(__dirname,'public'))&&fs.existsSync(file)&&fs.statSync(file).isFile()){
+   const mt=fs.statSync(file).mtimeMs;let hit=_gzCache.get(file);
+   if(!hit||hit.mt!==mt){hit={mt,buf:zlib.gzipSync(fs.readFileSync(file),{level:9})};_gzCache.set(file,hit)}
+   const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
+   res.setHeader('Content-Type',types[path.extname(file)]||'text/plain');
+   res.setHeader('Content-Encoding','gzip');res.setHeader('Vary','Accept-Encoding');
+   res.setHeader('Cache-Control',/\.(html|js)$/.test(file)?'no-cache':'public, max-age=604800');
+   return res.end(hit.buf);
+  }
+ }
+ next();
+});
 app.use(express.static(path.join(__dirname,'public'),{dotfiles:'ignore',index:false,etag:true,maxAge:'7d',
  setHeaders:(res,file)=>{ // shell সবসময় fresh (SW cache সামলায়), icon/manifest long cache
   if(/\.(html|js)$/.test(file))res.setHeader('Cache-Control','no-cache');}}));
