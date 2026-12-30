@@ -940,3 +940,26 @@ body.dark .cust-card-net.payable,body.dark .search-cust-net.payable{color:#ff7b7
 .cust-filterpanel .filter-row:hover{background:var(--primary-soft)}
 @media(max-width:420px){.cust-card-net{font-size:20px;min-width:56px}}
 @media(prefers-reduced-motion:reduce){.cust-filterpanel{transition:none}}
+
+/* v108 recent one-line filters, txn date/time, customer totals + balance filters */
+.recenttabs{flex-wrap:nowrap!important;overflow:visible!important;gap:5px!important}
+.recenttabs .chip{flex:1 1 0!important;min-width:0!important;min-height:38px!important;padding:6px 3px!important;font-size:12.5px!important;line-height:1.15;white-space:nowrap}
+.recenttabs .chip .cnt{font-size:11px!important;padding:0 5px!important;margin-left:2px}
+.txn-when{margin-top:3px;font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}
+.baki-tabs{justify-content:center!important;flex-wrap:nowrap!important}
+.baki-tabs button{flex:0 1 190px}
+.cust-balance-filters{display:flex;justify-content:center;gap:7px;margin:12px auto 2px;flex-wrap:nowrap}
+.cust-balance-filters button{flex:0 1 150px;min-height:42px;border:1.5px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text);font:inherit;font-size:15px;font-weight:800;cursor:pointer;padding:8px 12px}
+.cust-balance-filters button.sel{background:linear-gradient(135deg,#5b4be0,#0ea5a4);border-color:transparent;color:#fff;box-shadow:0 10px 22px -12px rgba(80,70,220,.75)}
+body.dark .cust-balance-filters button{background:#1b1832}
+.cust-total-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 14px}
+.cust-total-card{min-height:112px;height:100%}
+.cust-net-card{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 18px;border-radius:var(--radius);background:rgba(11,138,95,.11)}
+.cust-net-card.payable{background:rgba(220,38,38,.1)}
+.cust-net-card span{display:block;font-size:15px;font-weight:800;color:var(--muted)}
+.cust-net-card small{display:block;margin-top:2px;font-size:12.5px;color:var(--muted)}
+.cust-net-card b{font-size:28px;font-weight:900;color:#0b8a5f;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cust-net-card.payable b{color:#dc2626}
+body.dark .cust-net-card{background:rgba(11,138,95,.22)}body.dark .cust-net-card.payable{background:rgba(220,38,38,.22)}
+body.dark .cust-net-card b{color:#34d399}body.dark .cust-net-card.payable b{color:#ff7b7b}
+@media(max-width:420px){.recenttabs .chip{font-size:11.5px!important;padding:6px 1px!important}.cust-balance-filters button{font-size:14px;padding:8px 6px}.cust-total-card{min-height:104px}}
