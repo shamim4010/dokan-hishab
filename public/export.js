@@ -159,7 +159,11 @@ window.printStatement=async function(id){
 /* v93: compact statement image. Only what the customer needs to understand
    the khata at a glance: who, total bought, total paid, current due, and
    the latest few transactions. Full history stays in print/PDF + Excel. */
-/* v96: statement image carries the shop logo + name from settings, and the
+/* v99: professional direct send. Web Share cannot name an app/chat, so
+   files+text go to the share sheet (pick WhatsApp/Messenger, then that
+   person's chat). If the browser drops the tap activation while the image
+   is drawn, a ready preview with a fresh big send button keeps it one tap.
+   v96: statement image carries the shop logo + name from settings, and the
    khata WhatsApp/Messenger buttons send image + beautiful message together
    (share sheet -> that person's chat). wa.me/m.me cannot attach an image,
    so without share support we download the image, copy the message and
@@ -268,12 +272,24 @@ window.shareStatementImage=async function(id,target){
   const text=statementMsg(c,s,money);
   const blob=await new Promise(ok=>cv.toBlob(ok,'image/png'));
   const file=new File([blob],`statement-${c.name}.png`,{type:'image/png'});
+  const appName=target==='wa'?'WhatsApp':target==='msgr'?'Messenger':'';
   if(navigator.canShare&&navigator.canShare({files:[file]})){
-    try{await navigator.share({files:[file],text,title:s.name+' স্টেটমেন্ট'});
-      toast(target==='wa'?'WhatsApp এ ওই ব্যক্তির চ্যাট বেছে পাঠাও 💬'
-        :target==='msgr'?'Messenger এ ওই ব্যক্তির চ্যাট বেছে পাঠাও 💬'
-        :'স্টেটমেন্ট ছবি + মেসেজ পাঠানো হয়েছে 🖼');return;}
-    catch(e){if(e.name==='AbortError')return;}
+    const payload={files:[file],text,title:s.name+' — '+c.name+' স্টেটমেন্ট'};
+    try{await navigator.share(payload);
+      toast(appName?appName+' এ '+c.name+' এর চ্যাট বেছে পাঠাও 💬':'স্টেটমেন্ট ছবি + মেসেজ পাঠানো হয়েছে 🖼');return;}
+    catch(e){
+      if(e.name==='AbortError')return;
+      /* image drawing can outlive the tap activation: fresh-tap preview */
+      const imgUrl=URL.createObjectURL(blob);
+      openModal(`<div class="share-ready"><h2>স্টেটমেন্ট তৈরি ✓</h2>
+       <img src="${imgUrl}" alt="স্টেটমেন্ট ছবি">
+       <p class="muted">ছবি আর সুন্দর মেসেজ একসাথে যাবে। ${appName?appName+' বেছে '+esc(c.name)+' এর চ্যাটে পাঠাও।':'যেখানে পাঠাতে চাও বেছে নাও।'}</p>
+       <button type="button" class="btn ${target==='msgr'?'share-direct-msgr':'share-direct-wa'}" id="shareReadyBtn">${appName?appName+' এ পাঠাও':'ছবি + মেসেজ পাঠাও'} 💬</button>
+       <button type="button" class="btn gray" onclick="closeModal()">বাতিল</button></div>`);
+      $('shareReadyBtn').onclick=async()=>{try{await navigator.share(payload);closeModal();
+        toast(appName?appName+' এ '+c.name+' এর চ্যাট বেছে পাঠাও 💬':'পাঠানো হয়েছে 🖼');}
+       catch(err){if(err.name!=='AbortError')toast('Share খোলা গেল না, আবার চেষ্টা করো')}};
+      return;}
   }
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),4000);
