@@ -306,9 +306,9 @@ window.shareStatementImage=async function(id,target){
   /* v118: WhatsApp drops og:image previews over ~300KB; upload a light
      800px JPEG copy for the link preview, keep PNG for clipboard/download. */
   const shareBlob=await new Promise(ok=>{try{const sc=document.createElement('canvas');
-    sc.width=800;sc.height=Math.round(H*800/W);const sx=sc.getContext('2d');
+    sc.width=720;sc.height=Math.round(H*720/W);const sx=sc.getContext('2d');
     sx.fillStyle='#fff';sx.fillRect(0,0,sc.width,sc.height);sx.drawImage(cv,0,0,sc.width,sc.height);
-    sc.toBlob(b=>ok(b||blob),'image/jpeg',0.82)}catch(e){ok(blob)}});
+    sc.toBlob(b=>ok(b||blob),'image/jpeg',0.78)}catch(e){ok(blob)}});
   if(!blob)throw new Error('statement image failed');
   const intl=p=>{const d=String(p||'').replace(/[^\d]/g,'');
     return d.startsWith('880')?d:(d.startsWith('01')&&d.length===11?'88'+d:'');};
@@ -337,8 +337,12 @@ window.shareStatementImage=async function(id,target){
     if(up&&up.path)imageUrl=location.origin+up.path;
   }catch(e){imageUrl='';}
   if(imageUrl){
-    text=text.replace('ছবিতে শেষ লেনদেনগুলো দেওয়া আছে। হিসাব ভুল মনে হলে জানাবেন।',
-      '🖼 স্টেটমেন্ট ছবি:\n'+imageUrl+'\n\nছবিতে শেষ লেনদেনগুলো দেওয়া আছে। হিসাব ভুল মনে হলে জানাবেন।');
+    /* v122 FIX: statementMsg puts those two lines on separate lines (\n),
+       so the old replace with a space never matched and the photo link
+       was never inserted into the WhatsApp/Messenger message at all. */
+    text=text.replace('ছবিতে শেষ লেনদেনগুলো দেওয়া আছে।',
+      '🖼 স্টেটমেন্ট ছবি:\n'+imageUrl+'\n\nছবিতে শেষ লেনদেনগুলো দেওয়া আছে।');
+    if(!text.includes(imageUrl))text+='\n\n🖼 স্টেটমেন্ট ছবি:\n'+imageUrl;
   }else if(target==='prep'){return null;
   }else{
     /* Upload failed: keep the actual image on the phone clipboard when

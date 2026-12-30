@@ -488,7 +488,7 @@ app.use('/api',async(req,res,next)=>{try{await _dbReady}catch{}next()});
 // prefilled WhatsApp/Messenger message. No share sheet, no public listing;
 // only the random token in that customer's chat can open the image.
 const statementTokenHash=t=>crypto.createHash('sha256').update(String(t||'')).digest('hex');
-app.get('/statement/:token.png',async(req,res)=>{
+app.get(['/statement/:token.png','/statement/:token.jpg'],async(req,res)=>{
  try{await _dbReady}catch{}
  const token=String(req.params.token||'');
  if(!/^[A-Za-z0-9_-]{32,80}$/.test(token))return res.status(404).send('Not found');
@@ -519,7 +519,8 @@ app.get('/statement/:token',async(req,res)=>{
  if(!share||!share.image||new Date(share.expiresAt).getTime()<=Date.now())
   return res.status(404).send('Statement link expired');
  const base=req.protocol+'://'+req.get('host');
- const img=base+'/statement/'+token+'.png';
+ const isJpg=String(share.image).startsWith('data:image/jpeg');
+ const img=base+'/statement/'+token+(isJpg?'.jpg':'.png');
  res.setHeader('Content-Type','text/html; charset=utf-8');
  res.setHeader('Cache-Control','public, max-age=3600');
  res.setHeader('X-Robots-Tag','noindex, nofollow');
@@ -534,7 +535,8 @@ app.get('/statement/:token',async(req,res)=>{
   +'<meta property="og:image" content="'+img+'">'
   +'<meta property="og:image:secure_url" content="'+img+'">'
   +'<meta property="og:image:type" content="'+(String(share.image).startsWith('data:image/jpeg')?'image/jpeg':'image/png')+'">'
-  +'<meta property="og:image:width" content="800">'
+  +'<meta property="og:image:width" content="720">'
+  +'<meta property="og:image:height" content="660">'
   +'<meta property="og:image:alt" content="বাকির স্টেটমেন্ট">'
   +'<meta name="twitter:card" content="summary_large_image">'
   +'<meta name="twitter:image" content="'+img+'">'
