@@ -136,17 +136,18 @@ window.printStatement=async function(id){
     <div class="print-titlebar"><div><h2>গ্রাহক স্টেটমেন্ট</h2>
     <p><b>${esc(c.name)}</b>${c.phone?' • '+esc(c.phone):''}${c.promiseDate?' • দেওয়ার তারিখ '+esc(c.promiseDate):''}</p></div>
     <div class="print-generated">তৈরি<br>${generated()}</div></div>
-    <div class="print-kpis three">
+    <div class="print-kpis">
       <div class="print-kpi"><span>মোট কেনাকাটা</span><b>${bn(c.totalPurchases)}</b></div>
       <div class="print-kpi green"><span>মোট জমা</span><b>${bn(c.totalPaid)}</b></div>
-      <div class="print-kpi amber"><span>বর্তমান বাকি</span><b>${bn(c.dueAmount)}</b></div>
+      <div class="print-kpi green"><span>বর্তমান বাকি (পাওনা)</span><b>${bn(c.dueAmount)}</b></div>
+      <div class="print-kpi red"><span>মোট দেনা (ও পাবে)</span><b>${bn(c.payableDue||0)}</b></div>
     </div>
     <section class="print-sec"><h3>লেনদেন</h3>
     <table class="print-table"><thead><tr><th>তারিখ</th><th>কাজ / বিবরণ</th><th>মোট</th><th>জমা</th><th>বাকি ব্যালেন্স</th></tr></thead><tbody>
     ${rows.map(e=>`<tr><td class="print-center">${esc(e.date)}</td>
-      <td><b>${esc(e.isCustomerPayment?'বাকি জমা':(e.category||entryTypeLabel(e)))}</b>${e.note?`<div class="print-muted">${esc(e.note)}</div>`:''}</td>
+      <td><b>${esc(e.isPayable?'দেনা যোগ':e.isPayablePayment?'দেনা পরিশোধ':e.isCustomerPayment?'বাকি জমা':(e.category||entryTypeLabel(e)))}</b>${e.note?`<div class="print-muted">${esc(e.note)}</div>`:''}</td>
       <td class="print-num">${bn(e.grossAmount??e.amount)}</td><td class="print-num print-green">${bn(e.paidAmount??e.amount)}</td>
-      <td class="print-num"><b>${bn(e.balanceAfter||0)}</b></td></tr>`).join('')||'<tr><td colspan="5" class="print-center">কোনো লেনদেন নাই</td></tr>'}
+      <td class="print-num"><b>${e.isPayable||e.isPayablePayment?'দেনা '+bn(e.payableAfter||0):bn(e.balanceAfter||0)}</b></td></tr>`).join('')||'<tr><td colspan="5" class="print-center">কোনো লেনদেন নাই</td></tr>'}
     </tbody><tfoot><tr><td colspan="2">সর্বমোট</td>
       <td class="print-num">${bn(rows.reduce((t,e)=>t+Number((e.grossAmount??e.amount)||0),0))}</td>
       <td class="print-num">${bn(rows.reduce((t,e)=>t+Number((e.paidAmount??e.amount)||0),0))}</td>
@@ -169,11 +170,12 @@ window.printStatement=async function(id){
    so without share support we download the image, copy the message and
    open that person's chat directly. */
 const statementMsg=(c,s,money)=>{
-  const due=Number(c.dueAmount||0),lines=[`আসসালামু আলাইকুম ${c.name} 🌸`,
+  const due=Number(c.dueAmount||0),payable=Number(c.payableDue||0),lines=[`আসসালামু আলাইকুম ${c.name} 🌸`,
    `🧾 ${s.name} থেকে আপনার বাকির স্টেটমেন্ট পাঠালাম।`];
   if(due>0){lines.push(`💰 বর্তমান বাকি: ${money(due)}`);
     if(c.promiseDate)lines.push(`📅 দেওয়ার তারিখ: ${c.promiseDate}`);}
   else lines.push('✅ আপনার কোনো বাকি নেই।');
+  if(payable>0)lines.push(`🔴 আমাদের কাছে আপনার পাওনা (দেনা): ${money(payable)}`);
   lines.push(`🛒 মোট কেনাকাটা: ${money(c.totalPurchases)} | জমা: ${money(c.totalPaid)}`);
   lines.push('ছবিতে শেষ লেনদেনগুলো দেওয়া আছে। হিসাব ভুল মনে হলে জানাবেন।');
   lines.push(`ধন্যবাদ, আবার আসবেন ❤️ — ${s.name}${s.phone?' • '+s.phone:''}`);
@@ -191,7 +193,7 @@ window.shareStatementImage=async function(id,target){
   }catch(e){}
   const W=960,pad=34,rowH=54;
   const listH=58+Math.max(1,rows.length)*rowH;
-  const H=196+150+92+listH+64;
+  const payableDue=Number(c.payableDue||0);const H=196+150+(payableDue>0?108:0)+92+listH+64;
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;
   const x=cv.getContext('2d'),F=(w,sz)=>`${w} ${sz}px Nikosh,"Hind Siliguri",sans-serif`;
   const rr=(a,b,w,h,r)=>{x.beginPath();x.roundRect(a,b,w,h,r)};
@@ -228,16 +230,23 @@ window.shareStatementImage=async function(id,target){
     x.fillText(c.phone,W-pad-30,pad+140);x.globalAlpha=1;}
   /* hero: current due, the one number that matters most */
   const due=Number(c.dueAmount||0),hy=pad+162+18;
-  x.fillStyle=due>0?'#fff7e0':'#e7f7ee';rr(pad,hy,W-pad*2,132,26);x.fill();
+  x.fillStyle='#e7f7ee';rr(pad,hy,W-pad*2,132,26);x.fill(); // পাওনা সবুজ
   x.textAlign='left';x.fillStyle='#6b6486';x.font=F(700,27);
   x.fillText(due>0?'বর্তমান বাকি':'বর্তমান বাকি নেই 🎉',pad+30,hy+52);
-  x.fillStyle=due>0?'#b45309':'#15803d';x.font=F(700,58);
+  x.fillStyle='#15803d';x.font=F(700,58);
   x.fillText(money(due),pad+30,hy+112);
   if(due>0&&c.promiseDate){x.textAlign='right';x.fillStyle='#6b6486';x.font=F(400,25);
     x.fillText('দেওয়ার তারিখ',W-pad-30,hy+52);
     x.fillStyle='#17142e';x.font=F(700,30);x.fillText(bnDate(c.promiseDate),W-pad-30,hy+94);}
+  /* নতুন box: মোট দেনা (ও পাবে), লাল */
+  let ky=hy+132+16;
+  if(payableDue>0){x.fillStyle='#fee2e2';rr(pad,ky,W-pad*2,92,24);x.fill();
+    x.textAlign='left';x.fillStyle='#7f1d1d';x.font=F(700,27);
+    x.fillText('মোট দেনা (আপনি পাবেন)',pad+30,ky+58);
+    x.textAlign='right';x.fillStyle='#dc2626';x.font=F(700,44);
+    x.fillText(money(payableDue),W-pad-30,ky+62);ky+=92+16;}
   /* two small totals that explain the due */
-  const ky=hy+132+16,kw=(W-pad*2-16)/2;
+  const kw=(W-pad*2-16)/2;
   [['মোট কেনাকাটা',c.totalPurchases,'#eef2ff','#3730a3'],['মোট জমা',c.totalPaid,'#dcfce7','#15803d']]
   .forEach((k,i)=>{const bx=pad+i*(kw+16);
     x.fillStyle=k[2];rr(bx,ky,kw,76,22);x.fill();
@@ -260,12 +269,12 @@ window.shareStatementImage=async function(id,target){
     x.textAlign='left';x.fillStyle='#8a84a3';x.font=F(400,24);
     x.fillText(bnDate(e.date).replace(/,? [০-৯]{4}$/,''),pad+26,cy);
     x.fillStyle='#17142e';x.font=F(700,27);
-    x.fillText(clip(isPay?'বাকি জমা':(e.category||'কাজ'),300),pad+190,cy);
+    x.fillText(clip(e.isPayable?'দেনা যোগ':e.isPayablePayment?'দেনা পরিশোধ':isPay?'বাকি জমা':(e.category||'কাজ'),300),pad+190,cy);
     x.textAlign='right';x.font=F(400,26);
     x.fillStyle=isPay?'#15803d':'#55506e';
-    x.fillText(isPay?('−'+money(e.paidAmount??e.amount)):money(e.grossAmount??e.amount),W-pad-190,cy);
-    x.fillStyle='#b45309';x.font=F(700,27);
-    x.fillText('বাকি '+money(e.balanceAfter||0),W-pad-26,cy);
+    x.fillText(isPay||e.isPayablePayment?('−'+money(e.paidAmount??e.amount)):money(e.grossAmount??e.amount),W-pad-190,cy);
+    x.fillStyle=(e.isPayable||e.isPayablePayment)?'#dc2626':'#15803d';x.font=F(700,27);
+    x.fillText((e.isPayable||e.isPayablePayment?'দেনা ':'বাকি ')+money((e.isPayable||e.isPayablePayment)?(e.payableAfter||0):(e.balanceAfter||0)),W-pad-26,cy);
     y+=rowH;});
   x.textAlign='center';x.fillStyle='#6b6486';x.font=F(400,25);
   x.fillText('ধন্যবাদ! আবার আসবেন ❤️',W/2,H-24);

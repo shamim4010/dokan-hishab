@@ -438,10 +438,13 @@ function mount(){
   const limit=Number(c.creditLimit||0),due=Number(c.dueAmount||0),pct=limit?Math.min(100,Math.round(due/limit*100)):0;
   const ages=Object.entries((data&&data.customer&&String(data.customer.id)===String(c.id)?data.aging:null)||{}).filter(x=>x[1]>0);
   const box=document.createElement('div');box.id='proKhata';box.dataset.cust=String(c.id);
+  const payable=Number(c.payableDue||0);
   box.innerHTML=`<div class="dash-hero"><div>মোট বাকি${limit&&pct>=80?' · ⚠ লিমিটের কাছে':''}</div><b class="block">${money(due)}</b>
+  ${payable>0?`<div style="margin-top:6px">মোট দেনা (ও পাবে): <b>${money(payable)}</b></div>`:''}
   ${limit?`<div>লিমিট ${money(limit)} · ${due>limit?'পার হয়েছে '+money(due-limit):'আরো দেওয়া যাবে '+money(limit-due)}</div><div class="mt-2 h-2 overflow-hidden rounded-full" style="background:#ffffff33"><div class="h-2" style="width:${pct}%;background:#ffb547"></div></div>`:''}
   ${c.promiseDate?`<div class="mt-2">দেওয়ার কথা: ${esc(c.promiseDate)}</div>`:''}</div>
   <div class="pro-quick">${[['pay','↓','জমা নিন'],['add','↑','বাকি দিন'],['remind','✉','তাগাদা'],['print','⎙','স্টেটমেন্ট']].map(([k,i,l])=>`<button type="button" data-k="${k}"><b aria-hidden="true">${i}</b>${l}</button>`).join('')}</div>
+  <div class="pro-quick" style="margin-top:8px"><button type="button" data-k="addpayable"><b aria-hidden="true">＋</b>দেনা যোগ</button>${payable>0?`<button type="button" data-k="paypayable"><b aria-hidden="true">−</b>দেনা পরিশোধ</button>`:''}</div>
   ${msgSendRow(c.phone,khataMsg(c,due),'',{whatsapp:c.whatsapp,messenger:c.messenger,statementId:c.id})}
   <button type="button" class="btn gray w-full" data-k="edit">লিমিট, তারিখ ও নোট</button>
   ${c.khataNote?`<p class="rounded-2xl bg-soft p-3">${esc(c.khataNote)}</p>`:''}
@@ -451,6 +454,8 @@ function mount(){
   box.onclick=e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(!k)return;
     if(k==='pay')due>0?payDue(c.id):toast('বাকি নেই');
     if(k==='add')addDue(c.id);
+    if(k==='addpayable')addPayable(c.id);
+    if(k==='paypayable')payPayable(c.id);
     if(k==='print')printStatement(c.id);
     if(k==='edit')edit(c);
     if(k==='remind'){const text=`আসসালামু আলাইকুম ${c.name}, আপনার বাকি ${money(due)}।${c.promiseDate?' দেওয়ার তারিখ '+c.promiseDate+'।':''} ধন্যবাদ।`;

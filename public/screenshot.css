@@ -382,7 +382,9 @@ body.dark .cust-sec span{color:#63f2c6}
 .dash-mini.cash,.dash-item.received,.dash-item.cashleft,.report-card.received,
 .allhisab-item.cash,.allhisab-item.received{background:rgba(11,138,95,.12)!important}
 .dash-mini.due,.dash-item.baki,.report-card.baki,.allhisab-item.due,.allhisab-item.baki{
- background:rgba(217,119,6,.14)!important}
+ background:rgba(11,138,95,.14)!important} /* পাওনা সবুজ */
+.dash-mini.payable,.dash-item.payable,.dash-item.payablepaid,.report-card.payable,.allhisab-item.payable{
+ background:rgba(220,38,38,.12)!important} /* দেনা লাল */
 .dash-item.sales,.report-card.sales,.allhisab-item.sales{background:rgba(37,99,235,.11)!important}
 .dash-item.expense,.report-card.expense,.allhisab-item.expense{background:rgba(220,38,38,.1)!important}
 .dash-item.owner,.report-card.owner,.report-card.cash,.allhisab-item.owner{background:rgba(124,58,237,.12)!important}
@@ -392,7 +394,9 @@ body.dark .dash-mini.cash,body.dark .dash-item.received,body.dark .dash-item.cas
 body.dark .report-card.received,body.dark .allhisab-item.cash,body.dark .allhisab-item.received{
  background:rgba(11,138,95,.22)!important}
 body.dark .dash-mini.due,body.dark .dash-item.baki,body.dark .report-card.baki,
-body.dark .allhisab-item.due,body.dark .allhisab-item.baki{background:rgba(217,119,6,.24)!important}
+body.dark .allhisab-item.due,body.dark .allhisab-item.baki{background:rgba(11,138,95,.26)!important}
+body.dark .dash-mini.payable,body.dark .dash-item.payable,body.dark .dash-item.payablepaid,
+body.dark .report-card.payable,body.dark .allhisab-item.payable{background:rgba(220,38,38,.24)!important}
 body.dark .dash-item.sales,body.dark .report-card.sales,body.dark .allhisab-item.sales{
  background:rgba(37,99,235,.22)!important}
 body.dark .dash-item.expense,body.dark .report-card.expense,body.dark .allhisab-item.expense{
