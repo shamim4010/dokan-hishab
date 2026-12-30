@@ -208,13 +208,13 @@ function enhance(){
 }
 new MutationObserver(enhance).observe(view,{childList:true});
 })();
-/* Report: income/expense comparison with the previous period, charts. Read-only. No profit/loss (removed by user). */
+/* Report: profit and loss, comparison with the previous period, charts. Read-only. */
 (function(){
 const view=document.getElementById('view');let chart,cur,prev,seq=0;
 const money=v=>(v<0?'−':'')+'৳'+Math.abs(Math.round(v*100)/100).toLocaleString('bn-BD');
 const css=v=>getComputedStyle(document.body).getPropertyValue(v).trim();
 const DAY=864e5,iso=t=>new Date(t).toISOString().slice(0,10);
-const totals=d=>{const income=d.byDay.reduce((s,r)=>s+r.income,0),expense=d.byDay.reduce((s,r)=>s+r.expense,0);return{income,expense}};
+const totals=d=>{const income=d.byDay.reduce((s,r)=>s+r.income,0),expense=d.byDay.reduce((s,r)=>s+r.expense,0);return{income,expense,profit:income-expense}};
 const baseApi=window.api;
 window.api=async function(url,...a){
   const main=String(url).startsWith('/api/report?')&&document.getElementById('reportBox')?.textContent.includes('আসতেছে');
@@ -232,7 +232,7 @@ function card(label,key,now,goodUp){
   if(prev){const old=totals(prev)[key],diff=now[key]-old;
     note=diff===0?'আগের সময়ের সমান':`আগের চেয়ে ${money(Math.abs(diff))} ${diff>0?'বেশি':'কম'}`;
     note=`<div class="text-xs ${diff===0?'text-muted':(diff>0)===goodUp?'green':'red'}">${note}</div>`}
-  return `<div class="min-w-0 rounded-2xl bg-soft p-3"><div class="text-xs text-muted">${label}</div><b class="break-words text-xl">${money(now[key])}</b>${note}</div>`;
+  return `<div class="min-w-0 rounded-2xl bg-soft p-3"><div class="text-xs text-muted">${label}</div><b class="break-words text-xl ${key==='profit'?(now.profit<0?'red':'green'):''}">${money(now[key])}</b>${note}</div>`;
 }
 function mount(){
   const host=document.getElementById('reportBox');if(!host||!cur)return;
@@ -241,7 +241,7 @@ function mount(){
   const now=totals(cur),byMonth=cur.byDay.length>62,groups={};
   cur.byDay.forEach(r=>{const k=byMonth?r.date.slice(0,7):r.date.slice(5),g=groups[k]||(groups[k]={income:0,expense:0});g.income+=r.income;g.expense+=r.expense});
   const top=cur.services.filter(s=>s.sales>0).slice(0,5),max=top[0]?.sales||1;
-  box.innerHTML=`<h2>আয় ও খরচ</h2><div class="grid gap-2 md:grid-cols-2">${card('মোট বিক্রি/আয়','income',now,true)}${card('মোট খরচ','expense',now,false)}</div>
+  box.innerHTML=`<h2>লাভ-ক্ষতি</h2><div class="grid gap-2 md:grid-cols-3">${card('মোট বিক্রি/আয়','income',now,true)}${card('মোট খরচ','expense',now,false)}${card(now.profit<0?'ক্ষতি':'লাভ','profit',now,true)}</div>
   ${cur.byDay.length?'<div class="relative mt-3 h-60"><canvas id="proRChart" role="img" aria-label="আয় ও খরচের চার্ট"></canvas></div>':''}
   ${top.length?'<h3 class="mb-2 mt-4 text-sm font-semibold text-muted">সেরা ৫ সার্ভিস/পণ্য</h3>'+top.map(s=>`<div class="mb-2"><div class="flex justify-between gap-2"><span class="min-w-0 break-words">${esc(s.service)}</span><b>${money(s.sales)}</b></div><div class="h-2 overflow-hidden rounded-full bg-soft"><div class="h-2 rounded-full bg-brand" style="width:${Math.round(s.sales/max*100)}%"></div></div></div>`).join(''):''}`;
   chart?.destroy();const cv=document.getElementById('proRChart');if(!cv||!window.Chart)return;
@@ -268,9 +268,10 @@ function apply(){
 function mount(){
   const form=document.getElementById('stockForm');if(!form||document.getElementById('proStock'))return;
   const sell=list.reduce((t,s)=>t+(s.quantity||0)*(s.sellingPrice||0),0);
+  const margin=list.reduce((t,s)=>t+(s.sellingPrice>0?(s.quantity||0)*(s.sellingPrice-(s.purchasePrice||0)):0),0);
   const box=document.createElement('div');box.id='proStock';box.className='mb-4';
   const stat=(l,v)=>`<div class="min-w-0 rounded-2xl bg-soft p-3"><div class="text-xs text-muted">${l}</div><b class="break-words text-lg">${v}</b></div>`;
-  box.innerHTML=`<div class="grid grid-cols-3 gap-2">${stat('বিক্রি দামে স্টক',money(sell))}${stat('কম স্টক',bn(need().length)+'টা')}${stat('শেষ হয়ে গেছে',bn(list.filter(s=>s.quantity<=0).length)+'টা')}</div>
+  box.innerHTML=`<div class="grid grid-cols-3 gap-2">${stat('বিক্রি দামে স্টক',money(sell))}${stat('সম্ভাব্য লাভ',money(margin))}${stat('শেষ হয়ে গেছে',bn(list.filter(s=>s.quantity<=0).length)+'টা')}</div>
   <input type="search" class="mt-3 w-full" placeholder="পণ্য বা সরবরাহকারী খোঁজো" aria-label="স্টক খোঁজো">
   <div class="mt-2 flex flex-wrap items-center gap-2">${[['all','সব'],['low','কম'],['out','শেষ']].map(([k,l])=>`<button type="button" data-only="${k}" aria-pressed="${only===k}" class="cursor-pointer rounded-full border border-solid border-line bg-surface px-3 py-1 text-ink aria-pressed:bg-brand aria-pressed:text-surface">${l}</button>`).join('')}${need().length?'<button type="button" data-buy class="cursor-pointer rounded-full border border-solid border-brand bg-soft px-3 py-1 text-ink">কেনার তালিকা কপি</button>':''}<span id="proFound" class="text-xs text-muted" aria-live="polite"></span></div>`;
   form.before(box);
