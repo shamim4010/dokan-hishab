@@ -41,6 +41,8 @@ function enhance(){page();topbar();avatars(view);avatars(box);sheet();
  const hero=view.querySelector('.dash-hero');if(hero)hero.classList.add('shot-hero');
 }
 new MutationObserver(()=>requestAnimationFrame(enhance)).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
-window.addEventListener('hashchange',page);window.addEventListener('online',page);window.addEventListener('offline',page);
+function onScroll(){document.body.classList.toggle('scrolled',window.scrollY>8);}
+window.addEventListener('scroll',onScroll,{passive:true});onScroll();
+window.addEventListener('hashchange',()=>{page();onScroll();});window.addEventListener('online',page);window.addEventListener('offline',page);
 enhance();
 })();

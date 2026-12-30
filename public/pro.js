@@ -148,12 +148,9 @@ function paint(){
   if(!box){box=document.createElement('div');box.id='proCrm';box.className='mb-4';host.prepend(box)}
   const all=list.filter(c=>c.dueAmount>0),sum=a=>a.reduce((s,c)=>s+c.dueAmount,0),rows=debtors();
   const stat=(l,v)=>`<div class="min-w-0 rounded-2xl bg-soft p-3"><div class="text-xs text-muted">${l}</div><b class="break-words text-lg">${v}</b></div>`;
-  box.innerHTML=`<div class="grid grid-cols-3 gap-2">${stat('মোট গ্রাহক',list.length.toLocaleString('bn-BD'))}${stat('বাকি আছে',all.length.toLocaleString('bn-BD')+' জন')}${stat('মোট পাওনা',money(sum(all)))}</div>
-  <h3 class="mb-2 mt-4 text-sm font-semibold text-muted">বাকি কত দিনের পুরনো</h3>
-  <div class="grid grid-cols-2 gap-2 md:grid-cols-4">${BUCKETS.map((b,i)=>{const g=all.filter(c=>c.ageBucket===b);return `<button type="button" data-bucket="${i}" aria-pressed="${bucket===b}" class="cursor-pointer rounded-2xl border border-solid border-line bg-surface p-3 text-left text-ink aria-pressed:border-brand aria-pressed:bg-soft"><span class="block text-xs text-muted">${b} (${g.length.toLocaleString('bn-BD')} জন)</span><b>${money(sum(g))}</b></button>`}).join('')}</div>
-  <details class="more mt-3"><summary>তাগাদা তালিকা (${rows.length.toLocaleString('bn-BD')})</summary>
-  <div class="my-2"><button type="button" data-csv class="${btn}">CSV নামাও</button></div>
-  ${rows.map(c=>`<div class="flex flex-wrap items-center justify-between gap-2 border-0 border-b border-solid border-line py-2"><div class="min-w-0"><b>${esc(c.name)}</b><div class="text-xs text-muted">${money(c.dueAmount)}${c.ageDays!=null?', '+c.ageDays.toLocaleString('bn-BD')+' দিন':''}${c.promiseDate?' · কথা: '+esc(c.promiseDate):''}</div></div><div class="flex gap-1"><button type="button" data-open="${esc(c.id)}" class="${btn}">খাতা</button><button type="button" data-remind="${esc(c.id)}" class="${btn}">তাগাদা</button></div></div>`).join('')||'<p class="text-sm text-muted">এই তালিকায় কারো বাকি নেই।</p>'}</details>`;
+  // বাকি কত দিনের পুরনো + তাগাদা তালিকা hide (user order): functionality
+  // থাকে আদায় প্ল্যানার/খাতায়, এই page এ শুধু উপরের ৩টা stat দেখায়।
+  box.innerHTML=`<div class="grid grid-cols-3 gap-2">${stat('মোট গ্রাহক',list.length.toLocaleString('bn-BD'))}${stat('বাকি আছে',all.length.toLocaleString('bn-BD')+' জন')}${stat('মোট পাওনা',money(sum(all)))}</div>`;
 }
 function csv(){
   const q=v=>'"'+String(v??'').replace(/^[=+\-@\t\r]/,"'$&").replace(/"/g,'""')+'"';

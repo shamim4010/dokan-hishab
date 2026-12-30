@@ -293,3 +293,26 @@ body.dark .modal{background:radial-gradient(680px 440px at 112% -6%,#4a2fd6a6,tr
 .modal .box{border-radius:0}
 .methodchips button{height:54px;white-space:nowrap}
 .methodchips button small{display:inline;font-size:13px;opacity:.75}
+/* v76: sticky header — transparent at top, solid background on scroll */
+html body .topbar{position:sticky;top:0;z-index:30;background:transparent;border-bottom:1px solid transparent;
+ margin:0 -20px;padding:16px 20px 12px;backdrop-filter:none;-webkit-backdrop-filter:none;
+ transition:background .25s ease,border-color .25s ease,box-shadow .25s ease}
+html body.scrolled .topbar{background:rgba(242,243,249,.94);border-bottom-color:var(--border);
+ box-shadow:0 14px 30px -22px #171a2e66;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+html body.dark.scrolled .topbar{background:rgba(7,8,20,.9);box-shadow:0 14px 30px -20px #000}
+@media(max-width:420px){html body .topbar{margin:0 -16px;padding:14px 16px 10px}}
+.topbar #installBtn{width:auto;flex:0 0 auto;padding:0 18px;font-size:15px;font-weight:700;border-radius:18px}
+.topbar .row{flex:0 0 auto}
+/* v76: customer search + area filter popup */
+.cust-searchrow{display:flex;gap:10px;align-items:stretch}
+.cust-searchrow input{flex:1;min-width:0}
+.cust-filterbtn{flex:0 0 auto;background:var(--surface);border:1px solid var(--border);color:var(--text);
+ border-radius:20px;padding:0 20px;font:inherit;font-weight:700;font-size:16px;cursor:pointer;box-shadow:var(--shadow);
+ max-width:44%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.dark .cust-filterbtn{background:#1b1832}
+.cust-filterbtn.sel{background:var(--cta);color:var(--on-cta);border-color:transparent}
+.cust-filterpanel{background:var(--card);border:1px solid var(--border);border-radius:24px;
+ box-shadow:var(--shadow);padding:16px;margin-top:10px}
+.cust-filterpanel.hidden{display:none}
+.cust-filterhead{font-weight:700;font-size:16px;margin-bottom:10px;color:var(--text)}
+.cust-filterpanel .methodchips{flex-wrap:wrap;overflow:visible}

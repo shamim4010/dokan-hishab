@@ -1007,7 +1007,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.txncard:focus-v
  section{padding:18px 15px}
 }
 @media(max-width:400px){main{padding-left:11px;padding-right:11px}.card{padding:15px 13px}section{padding:16px 13px}}
-</style><link rel="stylesheet" href="/tw.css?v=12"><link rel="stylesheet" href="/pro.css?v=8"><link rel="stylesheet" href="/redesign.css?v=6"><link rel="stylesheet" href="/screenshot.css?v=1"></head><body>
+</style><link rel="stylesheet" href="/tw.css?v=12"><link rel="stylesheet" href="/pro.css?v=8"><link rel="stylesheet" href="/redesign.css?v=6"><link rel="stylesheet" href="/screenshot.css?v=2"></head><body>
 <div id="offlineBar">ইন্টারনেট নাই, হিসাব সেভ হবে না। সংযোগ ফিরলে আবার চেষ্টা করো।</div>
 <div id="loginScreen"><div class="loginbox">
  <div class="logo">দ</div><h1 id="loginShop">দোকান হিসাব</h1><p class="login-sub">আপনার দোকানের পুরো হিসাব</p>
@@ -1150,7 +1150,7 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredIns
 async function installApp(){if(!deferredInstall)return toast('Browser menu থেকে "Add to Home screen" দাও');
  deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;
  const b=$('installBtn');if(b)b.classList.add('hidden')}
-if('serviceWorker' in navigator){let swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(swReloaded||!sessionStorage.getItem('dokanSwV74'))return;swReloaded=true;location.reload()});navigator.serviceWorker.register('/sw.js?v=74',{updateViaCache:'none'}).then(r=>{sessionStorage.setItem('dokanSwV74','1');r.update()}).catch(()=>{})}
+if('serviceWorker' in navigator){let swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(swReloaded||!sessionStorage.getItem('dokanSwV76'))return;swReloaded=true;location.reload()});navigator.serviceWorker.register('/sw.js?v=76',{updateViaCache:'none'}).then(r=>{sessionStorage.setItem('dokanSwV76','1');r.update()}).catch(()=>{})}
 // quick search + shortcuts
 function openSearch(){
  openModal(`<h2>খুঁজো</h2>
@@ -1999,8 +1999,10 @@ async function vCustomers(dueOnly=false){
  </div>`:'';
  $('view').innerHTML=addSection+tabs+`
  <section id="bakiAllSection" class="${team?'hidden':''}">
- <div><input id="cq" type="search" placeholder="খুঁজো" oninput="debounceLoadCustomers(${dueOnly})"></div>
- <div id="areaChips" class="methodchips" style="margin-top:10px"></div>
+ <div class="cust-searchrow"><input id="cq" type="search" placeholder="খুঁজো" oninput="debounceLoadCustomers(${dueOnly})">
+ <button type="button" id="areaFilterBtn" class="cust-filterbtn" onclick="toggleAreaFilter()" aria-expanded="false">⚙ ফিল্টার</button></div>
+ <div id="areaFilterPanel" class="cust-filterpanel hidden"><div class="cust-filterhead">এলাকা অনুযায়ী</div>
+ <div id="areaChips" class="methodchips"></div></div>
  <div id="custBox" style="margin-top:10px"></div></section>
  ${dueOnly?`<section id="bakiTeamSection" class="${team?'':'hidden'}"><div id="teamBox"><div class="empty">লোড হচ্ছে...</div></div></section>`:''}`;
  if(team)loadTeamAccounts();else loadCustomers(dueOnly);
@@ -2026,7 +2028,12 @@ async function loadTeamAccounts(){
    :'<div class="empty">নাই</div>';
  }catch(e){if($('teamBox'))$('teamBox').innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
 }
-function setCustArea(a){window._custArea=a||'';loadCustomers(!!window._custDueOnly);}
+function toggleAreaFilter(force){const p=$('areaFilterPanel'),b=$('areaFilterBtn');if(!p)return;
+ const open=force!==undefined?force:p.classList.contains('hidden');
+ p.classList.toggle('hidden',!open);if(b)b.setAttribute('aria-expanded',open);}
+function setCustArea(a){window._custArea=a||'';toggleAreaFilter(false);
+ const b=$('areaFilterBtn');if(b){b.textContent=a?'⚙ '+a:'⚙ ফিল্টার';b.classList.toggle('sel',!!a);}
+ loadCustomers(!!window._custDueOnly);}
 function renderAreaChips(areas){
  const box=$('areaChips');if(!box)return;
  if(!areas.length){box.innerHTML='';return;}
@@ -2081,7 +2088,7 @@ async function loadCustomers(dueOnly){
   body=grid(list);
  }
  $('custBox').innerHTML=`<p><b>মোট বাকি: <span class="red">${bn(totalDue)}</span></b> • ${num(dueList.length)} জন${zeroList.length?' • '+num(zeroList.length)+' জন শূন্য বাকি':''}${dueOnly?'':' • '+num(list.length)+'টা খাতা'}</p>
- ${totalDue>0?`<div class="agingrow">${Object.entries(aging).filter(([,v])=>v>0).map(([k,v])=>`<span class="badge ${k==='৯০+ দিন'||k==='৩১-৯০ দিন'?'due':k==='৮-৩০ দিন'?'partial':'paid'}">${k}: ${bn(v)}</span>`).join('')}</div>`:''}`+body;
+`+body;
 }
 const custById=id=>(window._custPage&&window._custPage.id===id?window._custPage:(window._custList||[]).find(c=>c.id===id))||{};
 function payDue(id){const _c=custById(id),name=_c.name||'',due=_c.dueAmount||0,isW=!!_c.isWithdrawalKhata;
@@ -3078,5 +3085,5 @@ function labelTables(){document.querySelectorAll('#view table,#modalBox table').
 })();
 </script>
 <script src="/vendor/chart.umd.js"></script>
-<script src="/pro.js?v=17"></script><script src="/vendor/qrcode.min.js"></script><script src="/features.js?v=1"></script><script src="/screenshot.js?v=1"></script>
+<script src="/pro.js?v=18"></script><script src="/vendor/qrcode.min.js"></script><script src="/features.js?v=1"></script><script src="/screenshot.js?v=2"></script>
 </body></html>
