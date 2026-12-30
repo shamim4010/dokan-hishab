@@ -968,3 +968,12 @@ body.dark .cust-net-card b{color:#34d399}body.dark .cust-net-card.payable b{colo
 #custSummary{margin-top:12px}
 #custSummary .cust-total-grid{margin:0 0 12px}
 #newMemberSection{margin:0 0 12px}
+
+/* v110: smaller area filter card, no count/amount text */
+.cust-filterpanel{width:min(218px,68vw);padding:4px;border-radius:14px;top:calc(100% + 6px)}
+.cust-filterhead{font-size:13px;padding:6px 8px 5px}
+.cust-filter-options{max-height:114px}
+.cust-filterpanel .filter-row{min-height:38px;height:38px;padding:5px 8px;gap:8px;border-radius:10px;font-size:14px}
+.cust-filterpanel .filter-radio{flex-basis:16px;width:16px;height:16px}
+.cust-filterpanel .filter-row.sel .filter-radio::after{width:8px;height:8px}
+.cust-filterpanel .filter-check{width:14px;font-size:13px}

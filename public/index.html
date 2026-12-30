@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>দোকান হিসাব — Premium Shop Accounting</title>
-<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v109">
+<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v110">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1008,7 +1008,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.txncard:focus-v
  section{padding:18px 15px}
 }
 @media(max-width:400px){main{padding-left:11px;padding-right:11px}.card{padding:15px 13px}section{padding:16px 13px}}
-</style><link rel="stylesheet" href="/tw.css?v=13"><link rel="stylesheet" href="/pro.css?v=9"><link rel="stylesheet" href="/redesign.css?v=7"><link rel="stylesheet" href="/screenshot.css?v=28"><link rel="stylesheet" href="/print.css?v=2"></head><body>
+</style><link rel="stylesheet" href="/tw.css?v=13"><link rel="stylesheet" href="/pro.css?v=9"><link rel="stylesheet" href="/redesign.css?v=7"><link rel="stylesheet" href="/screenshot.css?v=29"><link rel="stylesheet" href="/print.css?v=2"></head><body>
 <div id="offlineBar">ইন্টারনেট নাই, হিসাব সেভ হবে না। সংযোগ ফিরলে আবার চেষ্টা করো।</div>
 <div id="loginScreen"><div class="loginbox">
  <div class="logo">দ</div><h1 id="loginShop">দোকান হিসাব</h1><p class="login-sub">আপনার দোকানের পুরো হিসাব</p>
@@ -2233,9 +2233,9 @@ function setCustArea(a){window._custArea=a||'';toggleAreaFilter(false);
 function renderAreaChips(areas){
  const box=$('areaChips');if(!box)return;
  const sel=window._custArea||'';
- const row=(val,label,meta,on)=>`<button type="button" class="filter-row ${on?'sel':''}" role="radio" aria-checked="${on}" data-area="${esc(val)}" onclick="setCustArea(this.dataset.area)"><span class="filter-radio" aria-hidden="true"></span><span class="filter-label">${esc(label)}</span>${meta?`<span class="filter-meta">${meta}</span>`:''}<span class="filter-check" aria-hidden="true">✓</span></button>`;
- box.innerHTML=row('','সব এলাকা','',!sel)
-  +areas.map(a=>row(a.area,a.area,`${num(a.count)} জন${a.dueAmount>0?' • বাকি '+bn(a.dueAmount):''}`,sel.toLowerCase()===a.area.toLowerCase())).join('');
+ const row=(val,label,on)=>`<button type="button" class="filter-row ${on?'sel':''}" role="radio" aria-checked="${on}" data-area="${esc(val)}" onclick="setCustArea(this.dataset.area)"><span class="filter-radio" aria-hidden="true"></span><span class="filter-label">${esc(label)}</span><span class="filter-check" aria-hidden="true">✓</span></button>`;
+ box.innerHTML=row('','সব এলাকা',!sel)
+  +areas.map(a=>row(a.area,a.area,sel.toLowerCase()===a.area.toLowerCase())).join('');
 }
 function setCustBalanceFilter(v){window._custBalanceFilter=['receivable','payable'].includes(v)?v:'all';
  document.querySelectorAll('[data-balance-filter]').forEach(b=>b.classList.toggle('sel',b.dataset.balanceFilter===window._custBalanceFilter));
