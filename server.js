@@ -60,6 +60,8 @@ const EXPENSE_CATS=['কাগজ','কালি / টোনার','বিদ�
 const TOTAL_ENTRY_CAT='মোট বিক্রি (একসাথে)';
 const WITHDRAW_CAT='ব্যবসা থেকে নেওয়া',REPAY_CAT='ব্যবসায় ফেরত জমা';
 const METHODS=['নগদ','bKash','Nagad','ব্যাংক','অন্যান্য'];
+const BAKI_METHOD='বাকি'; // entry-only: জমা ০, পুরোটা গ্রাহকের বাকি খাতায়
+const ENTRY_METHODS=[...METHODS,BAKI_METHOD];
 const DEFAULT_PRICES=[
  {service:'ফটোকপি',unit:'পৃষ্ঠা',rate:2,cost:1,category:'প্রিন্ট',enabled:true},
  {service:'প্রিন্ট (সাদা-কালো)',unit:'পৃষ্ঠা',rate:10,cost:3,category:'প্রিন্ট',enabled:true},
@@ -504,7 +506,7 @@ app.get('/api/meta',async(req,res)=>{const c=await getControls();
  const svc=(await prices.list()).filter(x=>x.enabled!==false).map(x=>x.service).filter(Boolean);
  const incomeCats=[...new Set([...(svc.length?svc:INCOME_CATS),'অন্যান্য আয়',TOTAL_ENTRY_CAT])];
  const expSeen=[...new Set([...EXPENSE_CATS,...(await recurring.list()).map(x=>x.category).filter(Boolean),...(await liveEntries()).filter(e=>e.type==='expense').map(e=>e.category).filter(Boolean)])];
- res.json({incomeCats,expenseCats:expSeen,totalEntryCat:TOTAL_ENTRY_CAT,paymentMethods:METHODS,
+ res.json({incomeCats,expenseCats:expSeen,totalEntryCat:TOTAL_ENTRY_CAT,paymentMethods:METHODS,entryPaymentMethods:ENTRY_METHODS,
  storage:usingMongo?'MongoDB Atlas':'Demo (memory)',pinRequired:false,version:7,user:publicUser(req.user),adminName:adminDisplayName(),
  operators:c.operators,lockEdit:c.lockEdit,lockDelete:c.lockDelete,requireDeleteNote:c.requireDeleteNote,
  maxDiscountPct:c.maxDiscountPct,adminConfigured:!!adminPassword()});});
@@ -554,9 +556,11 @@ function validateEntry(b){
  if(isTotal&&dateFrom>dateTo)return{error:'শুরুর তারিখ শেষের তারিখের পরে হতে পারবে না'};
  const date=isTotal?dateTo:b.date;
  if(!validDate(date))return{error:'তারিখ ঠিক নাই'};
- let paid=(isTotal||isExpense)?amount:(b.paidAmount===undefined||b.paidAmount==='' ? amount : money(b.paidAmount));
+ const isBakiMethod=b.paymentMethod===BAKI_METHOD;
+ if(isBakiMethod&&(isTotal||isExpense))return{error:'বাকি মাধ্যম শুধু আয়ের হিসাবে হবে'};
+ let paid=isBakiMethod?0:(isTotal||isExpense)?amount:(b.paidAmount===undefined||b.paidAmount==='' ? amount : money(b.paidAmount));
  if(paid<0||paid>amount)return{error:'জমা মোটের বেশি হতে পারবে না'};
- const fullyReceived=!isTotal&&b.type==='income'&&(b.fullyReceived===true||b.fullyReceived==='true'||b.fullyReceived==='on');
+ const fullyReceived=!isBakiMethod&&!isTotal&&b.type==='income'&&(b.fullyReceived===true||b.fullyReceived==='true'||b.fullyReceived==='on');
  const grossAmount=amount, waivedAmount=fullyReceived?money(amount-paid):0;
  const effAmount=fullyReceived?paid:amount; // tick: sales/cash count only received, rest is discount, never baki
  const customerName=(isTotal||isExpense)?'':str(b.customerName,80), customerId=(isTotal||isExpense)?'':str(b.customerId,80);
@@ -567,8 +571,8 @@ function validateEntry(b){
  const customerPhone=(isTotal||isExpense||customerId||rawPhone.includes('*'))?'':normBdPhone(rawPhone);
  if(customerPhone===null)return{error:'মোবাইল নম্বর ঠিক নাই, 01 দিয়ে ১১ ডিজিটের নম্বর দাও'};
  if(!isTotal&&b.type==='income'&&!fullyReceived&&money(amount-paid)>0&&!customerName&&!customerId)
-  return{error:'বাকি থাকলে গ্রাহক বেছে নাও, অথবা নতুন গ্রাহকের নাম দাও'};
- const method=METHODS.includes(b.paymentMethod)?b.paymentMethod:'নগদ';
+  return{error:isBakiMethod?'বাকি মাধ্যমে গ্রাহক বেছে নাও, অথবা নতুন গ্রাহকের নাম দাও':'বাকি থাকলে গ্রাহক বেছে নাও, অথবা নতুন গ্রাহকের নাম দাও'};
+ const method=ENTRY_METHODS.includes(b.paymentMethod)?b.paymentMethod:'নগদ';
  return{value:{type:isTotal?'income':b.type,category:isTotal?TOTAL_ENTRY_CAT:(str(b.category,80)||'অন্যান্য'),amount:effAmount,paidAmount:paid,
   grossAmount,waivedAmount:waivedAmount||undefined,fullyReceived,
   dueAmount:fullyReceived?0:money(amount-paid),paymentStatus:fullyReceived||paid>=amount?'paid':paid>0?'partial':'due',
@@ -945,7 +949,7 @@ function sanitizeBackupEntry(e){
   waivedAmount:Math.max(0,cleanNum(e.waivedAmount||0)),
   discountAmount:Math.max(0,cleanNum(e.discountAmount||0)),
   listAmount:Math.max(0,cleanNum(e.listAmount||0)),
-  paymentMethod:METHODS.includes(e.paymentMethod)?e.paymentMethod:'নগদ',
+  paymentMethod:ENTRY_METHODS.includes(e.paymentMethod)?e.paymentMethod:'নগদ',
   date:e.date,txnId:cleanStr(e.txnId,40),operator:cleanStr(e.operator,60),
   editedCount:Math.max(0,Math.min(10000,Number(e.editedCount)||0)),
   lastEditedBy:cleanStr(e.lastEditedBy,60),
