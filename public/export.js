@@ -130,7 +130,7 @@ window.printReport=function(){
 };
 
 window.printStatement=async function(id){
-  const d=await api(`/api/customers/${id}/ledger`),c=d.customer;
+  const d=await api(`/api/customers/${id}/ledger`,{_fresh:true}),c=d.customer;
   const rows=d.rows||[];
   const html=`<div class="print-doc">${headerHtml('স্টেটমেন্ট')}
     <div class="print-titlebar"><div><h2>গ্রাহক স্টেটমেন্ট</h2>
@@ -183,25 +183,28 @@ const waBold=t=>String(t||'').replace(/✨ ([^✨\n]+) ✨/,'✨ *$1* ✨')
 const _stmtPrep=new Map();
 window.prepStatement=function(id,sig){
   if(!id)return;const key=String(id),sg=String(sig||'');
-  const old=_stmtPrep.get(key);if(old&&old.sig===sg)return;
-  const entry={sig:sg,ready:null};_stmtPrep.set(key,entry);
+  const old=_stmtPrep.get(key);if(old&&old.sig===sg&&Date.now()-old.at<120000)return;
+  const entry={sig:sg,ready:null,at:Date.now()};_stmtPrep.set(key,entry);
   entry.promise=window.shareStatementImage(id,'prep')
     .then(r=>{if(_stmtPrep.get(key)===entry)entry.ready=r||null})
     .catch(()=>{if(_stmtPrep.get(key)===entry)_stmtPrep.delete(key)});};
-const _openStmtChat=(r,target)=>{
+const _openStmtChat=async(r,target)=>{
   if(target==='wa'&&r.waPhone){location.href=`https://wa.me/${r.waPhone}?text=${encodeURIComponent(waBold(r.text))}`;return true}
-  if(target==='msgr'&&r.msgrUser){location.href='https://m.me/'+encodeURIComponent(r.msgrUser)+'?text='+encodeURIComponent(r.text);return true}
+  if(target==='msgr'&&r.msgrUser){
+    /* Messenger ?text= অনেক সময় ignore করে, তাই ready message clipboard এও থাকে */
+    try{await navigator.clipboard.writeText(r.text)}catch(e){}
+    location.href='https://m.me/'+encodeURIComponent(r.msgrUser)+'?text='+encodeURIComponent(r.text);return true}
   return false};
 window.shareStatementImage=async function(id,target){
   /* v113 instant: statement pre-generated when khata opened, click opens
      the direct chat immediately with no generating/uploading delay. */
   if(target==='wa'||target==='msgr'){
     const hit=_stmtPrep.get(String(id));
-    if(hit&&hit.ready&&_openStmtChat(hit.ready,target))return;
-    if(hit&&hit.promise){try{await hit.promise}catch(e){}
-      if(hit.ready&&_openStmtChat(hit.ready,target))return;}}
+    if(hit&&hit.ready&&Date.now()-hit.at<120000&&await _openStmtChat(hit.ready,target))return;
+    if(hit&&hit.promise&&Date.now()-hit.at<120000){try{await hit.promise}catch(e){}
+      if(hit.ready&&await _openStmtChat(hit.ready,target))return;}}
   const d=await api(`/api/customers/${id}/ledger`),c=d.customer,allRows=d.rows||[],rows=allRows.slice(-6);
-  try{const fresh=await api('/api/settings');if(fresh&&fresh.shopName&&typeof settings!=='undefined')settings={...settings,...fresh}}catch(e){}
+  try{const fresh=await api('/api/settings',{_fresh:true});if(fresh&&fresh.shopName&&typeof settings!=='undefined')settings={...settings,...fresh}}catch(e){}
   const s=shop(),money=v=>'৳'+Number(v||0).toLocaleString('bn-BD',{maximumFractionDigits:2});
   const bnDate=v=>{if(!v)return '';const dt=new Date(v+'T00:00:00');
     return isNaN(dt)?String(v):dt.toLocaleDateString('bn-BD',{day:'numeric',month:'short',year:'numeric'});};
@@ -246,7 +249,7 @@ window.shareStatementImage=async function(id,target){
   x.fillText(clip([s.address,s.phone,s.ownerName?'মালিক: '+s.ownerName:''].filter(Boolean).join('  •  ')||'কম্পিউটার • প্রিন্ট • অনলাইন সার্ভিস',W-pad*2-(tx-pad)-250),tx,pad+96);
   x.globalAlpha=1;x.textAlign='right';
   x.font=FB(700,32);x.fillText('স্টেটমেন্ট',W-pad-30,pad+58);
-  x.font=F(400,24);x.globalAlpha=.88;x.fillText(bnDate(new Date().toISOString().slice(0,10)),W-pad-30,pad+96);x.globalAlpha=1;
+  x.font=F(400,24);x.globalAlpha=.88;x.fillText(bnDate(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka'}).format(new Date())),W-pad-30,pad+96);x.globalAlpha=1;
   x.textAlign='left';x.font=FB(700,33);
   x.fillText(clip(c.name,600),pad+30,pad+140);
   if(c.phone){x.font=F(400,25);x.globalAlpha=.9;x.textAlign='right';

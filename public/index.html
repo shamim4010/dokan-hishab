@@ -3,13 +3,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>দোকান হিসাব — Premium Shop Accounting</title>
-<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v123">
+<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v124">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/icon.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@600;700&display=swap"><link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@600;700&display=swap" rel="stylesheet"></noscript><script>fetch("/api/health").catch(()=>{})</script>
 <style>
@@ -1017,7 +1017,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.txncard:focus-v
 .txncard.payablepay::before{background:#DB2777}.txncard.payablepay .txn-amt b{color:#DB2777}.txncard.payablepay .typepill{background:rgba(219,39,119,.12);color:#DB2777}
 body.dark .txncard.income .txn-amt b{color:#34D399}body.dark .txncard.payment .txn-amt b{color:#60A5FA}
 body.dark .txncard.payable .txn-amt b{color:#FB923C}body.dark .txncard.payablepay .txn-amt b{color:#F472B6}
-</style><link rel="stylesheet" href="/tw.css?v=13"><link rel="stylesheet" href="/pro.css?v=10"><link rel="stylesheet" href="/redesign.css?v=7"><link rel="stylesheet" href="/screenshot.css?v=36"><link rel="stylesheet" href="/print.css?v=2"></head><body>
+</style><link rel="stylesheet" href="/tw.css?v=13"><link rel="stylesheet" href="/pro.css?v=10"><link rel="stylesheet" href="/redesign.css?v=7"><link rel="stylesheet" href="/screenshot.css?v=37"><link rel="stylesheet" href="/print.css?v=2"></head><body>
 <div id="offlineBar">ইন্টারনেট নাই, হিসাব সেভ হবে না। সংযোগ ফিরলে আবার চেষ্টা করো।</div>
 <div id="loginScreen"><div class="loginbox">
  <div class="logo">দ</div><h1 id="loginShop">দোকান হিসাব</h1><p class="login-sub">আপনার দোকানের পুরো হিসাব</p>
@@ -1029,6 +1029,7 @@ body.dark .txncard.payable .txn-amt b{color:#FB923C}body.dark .txncard.payablepa
    <button type="button" class="pw-eye" onclick="togglePw('loginPw',this)" aria-label="পাসওয়ার্ড দেখাও/লুকাও" title="পাসওয়ার্ড দেখাও">দেখাও</button></div>
   <button class="btn" id="loginBtn">লগইন করুন</button>
   <div id="loginError"></div>
+  <p style="text-align:center;margin:10px 0 0"><a href="/privacy">Privacy Policy</a> · v124</p>
  </form></div></div>
 <div class="layout" id="appLayout" style="display:none">
 <aside>
@@ -1116,6 +1117,23 @@ function prefetchAllIdle(){if(_prefetchBusy||!authToken)return;_prefetchBusy=tru
  if(window.requestIdleCallback)requestIdleCallback(run,{timeout:2500});else setTimeout(run,900)}
 document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('[data-tab]');
  if(b)prefetchTab(b.dataset.tab)},{passive:true});
+/* v124: Bangla digits typed in any amount box become English digits at once,
+   so ৫০০ works exactly like 500 in every calculation. */
+window.bnNum=v=>Number(String(v??'').replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[,\s৳]/g,''))||0;
+document.addEventListener('input',e=>{const el=e.target;
+ if(el&&el.tagName==='INPUT'&&/[০-৯]/.test(el.value||'')&&!/tel|password|date/.test(el.type||'')){
+  const pos=el.selectionStart;el.value=el.value.replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d));
+  try{el.setSelectionRange(pos,pos)}catch{}}},true);
+/* v124: totals never stay stale — quiet refresh every minute and when the
+   phone comes back to the app, never while typing or a modal is open. */
+function _autoRefresh(){
+ if(!currentUser||document.hidden||!navigator.onLine)return;
+ if(document.querySelector('.modal.open')||!$('dlgBackdrop').hidden)return;
+ if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||''))return;
+ if(window._custPageId){const y=window.scrollY;openCustomerPage(window._custPageId,{fromBack:true}).then(()=>restoreScroll(y));return}
+ if(['dash','report','due','customers','stock','cash'].includes(currentTab)){const y=window.scrollY;render();restoreScroll(y)}}
+setInterval(_autoRefresh,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(_autoRefresh,300)});
 async function _apiFetch(url,opts){
  opts.headers={'Content-Type':'application/json',...(authToken&&authToken!=='cookie'?{'Authorization':'Bearer '+authToken}:{}),...(opts.headers||{})};
  const r=await fetch(url,opts);
@@ -1123,9 +1141,23 @@ async function _apiFetch(url,opts){
  if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'সমস্যা হয়েছে');
  return r.json();
 }
+const _idemMap=new Map();
 async function api(url,opts={}){
  const method=(opts.method||'GET').toUpperCase();
- if(method!=='GET'){_apiCacheClear();const r=await _apiFetch(url,opts);prefetchAllIdle();return r}
+ if(method!=='GET'){
+  /* v124 double-tap: same money POST within 2.5s = same request, one entry */
+  if(method==='POST'&&/^\/api\/(entries|customers\/[^/]+\/(pay|add-due|add-payable|pay-payable)|withdrawals\/(take|repay)|features\/(suppliers|installments))/.test(url)&&typeof opts.body==='string'){
+   const key=url+'|'+opts.body,hit=_idemMap.get(key);
+   if(hit&&Date.now()-hit.t<2500)return hit.p;
+   let bodyObj={};try{bodyObj=JSON.parse(opts.body)}catch{}
+   if(!bodyObj.clientRequestId)bodyObj.clientRequestId='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+   const p=(async()=>{_apiCacheClear();window._dailySummary=null;
+     const r=await _apiFetch(url,{...opts,body:JSON.stringify(bodyObj)});prefetchAllIdle();return r})();
+   _idemMap.set(key,{t:Date.now(),p});
+   p.catch(()=>_idemMap.delete(key));
+   return p;}
+  _apiCacheClear();window._dailySummary=null;const r=await _apiFetch(url,opts);prefetchAllIdle();return r}
+ if(opts._fresh){const d=await _apiFetch(url,{});if(_apiCacheable(url))_apiCacheSet(url,d);return d}
  if(_apiCacheable(url)){
   const hit=_apiCacheGet(url);
   if(hit){
@@ -1205,8 +1237,8 @@ async function enterApp(){
 }
 window.addEventListener('unhandledrejection',e=>{const m=e.reason&&e.reason.message;if(m)uiAlert(m)});
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(window._toastTimer);window._toastTimer=setTimeout(()=>t.style.display='none',2400)}
-function openModal(html){$('modalBox').innerHTML=html;$('modal').classList.add('open')}
-function closeModal(){$('modal').classList.remove('open')}
+function openModal(html){$('modalBox').innerHTML=html;$('modal').classList.add('open');document.body.classList.add('modal-open');if(currentUser&&window._navEnsure)_navEnsure()}
+function closeModal(){$('modal').classList.remove('open');document.body.classList.remove('modal-open');if(window._navMaybeDrop)_navMaybeDrop()}
 // Route/page বদলালে সব overlay বন্ধ: modal page এর নিচে bottom nav clickable,
 // আগে nav tap করলে page বদলাতো কিন্তু modal/picker উপরেই আটকে থাকতো।
 function closeOverlays(){closeModal();
@@ -1239,7 +1271,7 @@ function _dlgNext(){
    h.textContent='ঠিকমতো লিখলেই মুছো button চালু হবে, Enter চাপলেও হবে';extra.appendChild(h)}
  }
  const acts=$('dlgActions');acts.innerHTML='';
- const done=v=>{bd.hidden=true;document.body.classList.remove('dlg-lock');
+ const done=v=>{bd.hidden=true;document.body.classList.remove('dlg-lock');if(window._navMaybeDrop)setTimeout(_navMaybeDrop,60);
   _dlgQueue.shift();_dlgOpen=false;j.res(v);_dlgNext();};
  const mkBtn=(label,cls,fn)=>{const b=document.createElement('button');
   b.type='button';b.className='btn dlg-btn '+cls;b.textContent=label;b.onclick=fn;acts.appendChild(b);return b};
@@ -1258,7 +1290,7 @@ function _dlgNext(){
   else done(true);};
  bd.onclick=e=>{if(e.target===bd)done(j.kind==='prompt'?null:j.kind==='alert'?true:false)};
  bd.onkeydown=e=>{if(e.key==='Escape')done(j.kind==='prompt'?null:j.kind==='alert'?true:false)};
- bd.hidden=false;document.body.classList.add('dlg-lock');
+ bd.hidden=false;document.body.classList.add('dlg-lock');if(currentUser&&window._navEnsure)_navEnsure();
  requestAnimationFrame(()=>{if(input){input.focus();input.select()}else okBtn.focus()});
 }
 window.uiAlert=(msg,title)=>_dlgRun({kind:'alert',msg:String(msg??''),title});
@@ -1289,7 +1321,7 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredIns
 async function installApp(){if(!deferredInstall)return toast('ব্রাউজার মেনু থেকে "হোম স্ক্রিনে যোগ করো" দাও');
  deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;
  const b=$('installBtn');if(b)b.classList.add('hidden')}
-if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js?v=95',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})} // SPA: update এ full page reload না, নতুন shell পরের খোলায় আসবে
+if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js?v=124',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})} // SPA: update এ full page reload না, নতুন shell পরের খোলায় আসবে
 // quick search + shortcuts
 function openSearch(){
  openModal(`<h2>খুঁজো</h2>
@@ -1344,43 +1376,43 @@ function buildNav(){
 function openMore(){
  openModal('<h2>সব মেনু</h2><div class="moremenu">'
   +TABS.map(t=>`<button onclick="closeModal();go('${t[0]}')"><span>${t[1]}</span>${t[2]}</button>`).join('')
-  +'</div><div class="sheet-actions"><button class="btn gray" aria-pressed="'+document.body.classList.contains('dark')+'" onclick="closeModal();toggleDark()">ডার্ক মোড: '+(document.body.classList.contains('dark')?'চালু':'বন্ধ')+'</button><button class="btn red" onclick="closeModal();logout()">লগআউট</button></div>');
+  +'</div><p style="text-align:center;margin:12px 0 0"><a href="/privacy">Privacy Policy</a> · Dokan Hishab v124</p><div class="sheet-actions"><button class="btn gray" aria-pressed="'+document.body.classList.contains('dark')+'" onclick="closeModal();toggleDark()">ডার্ক মোড: '+(document.body.classList.contains('dark')?'চালু':'বন্ধ')+'</button><button class="btn red" onclick="closeModal();logout()">লগআউট</button></div>');
 }
 /* v115 phone back button / gesture: main tab (বাকি/নতুন হিসাব/রিপোর্ট/আরো)
    থেকে back দিলে সরাসরি হোম, অন্য page (খাতা/স্টক/সেটিংস ইত্যাদি) থেকে
    back দিলে আগের page, modal খোলা থাকলে back এ আগে modal বন্ধ। */
 const MAIN_TABS=['dash','due','add','report'];
-let _navPopAt=0,_navRestoring=false;
+/* v124 back button: exactly ONE sentinel history entry while inside the app
+   (non-home page, khata, modal or dialog). Back consumes it once: modal
+   closes, khata returns to list, other page returns home, home exits.
+   Nothing ever pushes a new entry during popstate, so no loop. */
+let _navSentinel=false,_navSuppress=false;
+function _navEnsure(){if(_navSentinel||!currentUser)return;
+ try{history.pushState({dokanNav:1},'',location.pathname+location.search+'#'+currentTab);_navSentinel=true}catch(e){}}
+function _navMaybeDrop(){setTimeout(()=>{
+ if(!_navSentinel||currentTab!=='dash'||window._custPageId)return;
+ if($('modal').classList.contains('open')||!$('dlgBackdrop').hidden||document.querySelector('.picker.open'))return;
+ _navSentinel=false;_navSuppress=true;try{history.back()}catch(e){}
+ setTimeout(()=>{_navSuppress=false},120);},40)}
+window._navEnsure=_navEnsure;window._navMaybeDrop=_navMaybeDrop;
 const _navDesc=()=>({tab:currentTab,custId:window._custPageId||null});
-function _navPush(desc){try{history.pushState({dokanNav:desc},'',location.pathname+location.search+'#'+desc.tab)}catch(e){}}
-function _navReplace(desc){try{history.replaceState({dokanNav:desc},'',location.pathname+location.search+'#'+desc.tab)}catch(e){}}
-window.addEventListener('popstate',e=>{
- _navPopAt=Date.now();
+function _navPush(){_navEnsure()}
+function _navReplace(){}
+window.addEventListener('popstate',()=>{
+ if(_navSuppress){_navSuppress=false;return}
+ _navSentinel=false;
  if(!currentUser)return;
- const desc=e.state&&e.state.dokanNav;
- /* modal / picker / dialog খোলা থাকলে back আগে সেটাই বন্ধ করবে, page বদলাবে না */
- if(!$('dlgBackdrop').hidden){const b=document.querySelector('#dlgActions .dlg-btn');if(b)b.click();_navPush(_navDesc());return;}
+ if(!$('dlgBackdrop').hidden){const b=document.querySelector('#dlgActions .dlg-btn');if(b)b.click();
+   if(currentTab!=='dash'||window._custPageId)_navEnsure();return;}
  if($('modal').classList.contains('open')||document.querySelector('.picker.open')){
-   closeOverlays();_navPush(_navDesc());return;}
- /* main tab থেকে back = সরাসরি হোম (আগের main tab এ ফিরবে না) */
- if(!window._custPageId&&MAIN_TABS.includes(currentTab)&&currentTab!=='dash'){
-   _navRestoring=true;go('dash',{fromBack:true});_navRestoring=false;_navReplace({tab:'dash',custId:null});return;}
- if(!desc){ /* history তে আমাদের entry নাই: খাতা/sub-page হলে আগের জায়গায়, হোমে হলে কিছু না */
-   if(window._custPageId){_navRestoring=true;go(window._custReturnTab==='customers'?'customers':'due',{fromBack:true});_navRestoring=false}
-   else if(currentTab!=='dash'){_navRestoring=true;go('dash',{fromBack:true});_navRestoring=false}
-   return;}
- _navRestoring=true;
- if(desc.custId){if(currentTab!==desc.tab){currentTab=desc.tab}openCustomerPage(desc.custId,{fromBack:true})}
- else go(desc.tab,{fromBack:true});
- _navRestoring=false;
+   closeOverlays();if(currentTab!=='dash'||window._custPageId)_navEnsure();return;}
+ if(window._custPageId){go(window._custReturnTab==='customers'?'customers':'due',{fromBack:true});return;}
+ if(currentTab!=='dash')go('dash',{fromBack:true});
 });
-window.addEventListener('hashchange',()=>{if(Date.now()-_navPopAt<600)return;if(currentUser&&location.hash.replace('#','')!==currentTab)go(savedTab())});
 const savedTab=()=>{const h=location.hash.replace('#','');const t=TABS.some(x=>x[0]===h)?h:localStorage.getItem('dokanTab');return TABS.some(x=>x[0]===t)?t:'dash'};
 function go(tab,opts={}){if(!TABS.some(x=>x[0]===tab))tab='dash';const _changed=tab!==currentTab||!!window._custPageId;if(tab!=='add'){editId=null;window._editOrigin=null;window._editReturn=''}closeOverlays();window._custPage=null;window._custPageId=null;currentTab=tab;const t=TABS.find(x=>x[0]===tab);
  localStorage.setItem('dokanTab',tab);
- if(opts.fromBack||_navRestoring){if(location.hash!=='#'+tab)_navReplace({tab,custId:null})}
- else if(_changed&&window._navReady)_navPush({tab,custId:null});
- else if(location.hash!=='#'+tab)_navReplace({tab,custId:null});
+ if(tab==='dash')_navMaybeDrop();else if(window._navReady)_navEnsure();
  $('pageTitle').textContent={dash:'হোম',add:'নতুন হিসাব',due:'গ্রাহক',customers:'গ্রাহক',report:'রিপোর্ট',stock:'স্টক',cash:'ক্যাশ ক্লোজিং',income:'সব হিসাব',expense:'সব হিসাব',admin:'অ্যাডমিন প্যানেল'}[tab]||t[2];
  const _navTab={income:'report',expense:'report',customers:'due',services:'more',stock:'more',cash:'more',settings:'more',admin:'more'}[tab]||tab;
  document.querySelectorAll('[data-tab]').forEach(b=>{const on=b.dataset.tab===_navTab;
@@ -1559,7 +1591,7 @@ async function openPersonMoney(mode,username){
    <select id="pmUser">${people.map(a=>`<option value="${esc(a.username)}" data-hint="পাওনা ${bn(a.dueAmount||0)}" ${a.username===def.username?'selected':''}>${esc(a.name)}</option>`).join('')}</select>
    <small id="pmDue" style="color:var(--muted)"></small></div>
   <div><label>টাকা (৳) *</label>
-   <input id="pmAmt" type="number" min="0.01" step="any" required inputmode="decimal"></div>
+   <input id="pmAmt" type="text" inputmode="decimal" min="0.01" step="any" required inputmode="decimal"></div>
   <div><label>মাধ্যম</label><select id="pmMethod">${meta.paymentMethods.map(m=>`<option>${esc(m)}</option>`).join('')}</select></div>
   <div><label>তারিখ</label><input id="pmDate" type="date" value="${today()}"></div>
   <div class="full-field"><label>বিবরণ</label>
@@ -1603,7 +1635,7 @@ function openPersonEntryEdit(e){
  const isW=!!e.isOwnerWithdrawal;
  openModal(`<h2>${e.isPayable?'দেনা ঠিক করো':e.isPayablePayment?'দেনা পরিশোধ ঠিক করো':isW?'টাকা নেওয়া ঠিক করো':'ফেরত জমা ঠিক করো'} — ${esc(e.personName||e.customerName||'')}</h2>
  <form class="grid" id="personEditForm">
-  <div><label>পরিমাণ (৳) *</label><input id="peAmt" type="number" min="0.01" step="any" required value="${e.amount}"></div>
+  <div><label>পরিমাণ (৳) *</label><input id="peAmt" type="text" inputmode="decimal" min="0.01" step="any" required value="${e.amount}"></div>
   <div><label>মাধ্যম</label><select id="peMethod">${meta.paymentMethods.map(m=>`<option ${m===(e.paymentMethod||'নগদ')?'selected':''}>${esc(m)}</option>`).join('')}</select></div>
   <div><label>তারিখ</label><input id="peDate" type="date" value="${esc(e.date)}"></div>
   <div class="full-field"><label>বিবরণ</label><textarea id="peNote" class="desc-big" rows="3">${esc(e.note||'')}</textarea></div>
@@ -1886,7 +1918,7 @@ async function vDash(){
  dashDaySync();
 }
 
-async function ensureDailySummary(){if(!window._dailySummary){const r=await api('/api/daily-summary').catch(()=>null);window._dailySummary=r?r.text:''}return window._dailySummary}
+async function ensureDailySummary(){const r=await api('/api/daily-summary',{_fresh:true}).catch(()=>null);window._dailySummary=r?r.text:(window._dailySummary||'');return window._dailySummary}
 async function copyDailySummary(){
  const text=await ensureDailySummary();
  try{await navigator.clipboard.writeText(text);toast('Copy হয়েছে')}
@@ -2018,12 +2050,12 @@ async function vAdd(){
   <div style="grid-column:1/-1"><select id="fType" aria-label="ধরন"><option value="income">আয়</option><option value="expense">খরচ</option></select></div>
   <div class="full-field"><label id="svcLabel">সার্ভিস</label><input type="hidden" id="fCat">
    <select id="fCatSel" aria-label="সার্ভিস"></select></div>
-  <div class="itemOnly"><label>পরিমাণ</label><input id="fQty" type="number" min="0" step="any"></div>
-  <div class="itemOnly"><label>দাম (৳)</label><input id="fRate" type="number" min="0" step="any"></div>
+  <div class="itemOnly"><label>পরিমাণ</label><input id="fQty" type="text" inputmode="decimal" min="0" step="any"></div>
+  <div class="itemOnly"><label>দাম (৳)</label><input id="fRate" type="text" inputmode="decimal" min="0" step="any"></div>
   <div class="totalOnly hidden"><label>থেকে *</label><input id="fFrom" type="date" value="${today()}"></div>
   <div class="totalOnly hidden"><label>পর্যন্ত *</label><input id="fTo" type="date" value="${today()}"></div>
-  <div><label id="amtLabel">মোট (৳) *</label><input id="fAmt" type="number" min="0.01" step="any" required></div>
-  <div id="paidBox"><label>জমা (৳)</label><input id="fPaid" type="number" min="0" step="any"></div>
+  <div><label id="amtLabel">মোট (৳) *</label><input id="fAmt" type="text" inputmode="decimal" min="0.01" step="any" required></div>
+  <div id="paidBox"><label>জমা (৳)</label><input id="fPaid" type="text" inputmode="decimal" min="0" step="any"></div>
   <div class="full-field"><label id="methodLabel">মাধ্যম</label><input type="hidden" id="fMethod" value="${esc(meta.paymentMethods[0]||'নগদ')}">
    <div class="methodchips" id="methodChips"></div></div>
   <div class="notTotal"><label>তারিখ</label><input id="fDate" type="date" required value="${today()}"></div>
@@ -2110,8 +2142,8 @@ async function loadRecurring(){
   box.innerHTML=`<form class="grid" id="recForm">
    <div><label>খরচ *</label><input id="rCat" required></div>
    <div class="full-field"><label>বিবরণ</label><textarea id="rDesc" class="desc-big" rows="3"></textarea></div>
-   <div><label>টাকা (৳) *</label><input id="rAmt" type="number" min="0.01" step="any" required></div>
-   <div><label>তারিখ</label><input id="rDay" type="number" min="1" max="28" value="1"></div>
+   <div><label>টাকা (৳) *</label><input id="rAmt" type="text" inputmode="decimal" min="0.01" step="any" required></div>
+   <div><label>তারিখ</label><input id="rDay" type="text" inputmode="decimal" min="1" max="28" value="1"></div>
    <div><label>মাধ্যম</label><select id="rMethod">${meta.paymentMethods.map(m=>`<option>${esc(m)}</option>`).join('')}</select></div>
    <div style="align-self:end"><button class="btn">যোগ করো</button></div>
   </form>
@@ -2177,7 +2209,7 @@ function openNewMember(){
   <div><label>WhatsApp Connect (ঐচ্ছিক)</label><input id="cWhatsapp" placeholder="মোবাইলেরটাই হলে ফাঁকা রাখো" type="tel" inputmode="tel"></div>
   <div><label>Messenger Connect (ঐচ্ছিক)</label><input id="cMessenger" placeholder="username অথবা m.me link"></div>
   <div><label>ঠিকানা</label><input id="cAddr" autocomplete="street-address"></div>
-  <div><label>শুরুর বাকি (৳)</label><input id="cDue" type="number" min="0" step="any" value="0"></div>
+  <div><label>শুরুর বাকি (৳)</label><input id="cDue" type="text" inputmode="decimal" min="0" step="any" value="0"></div>
   <div class="full-field"><label>বিবরণ</label><textarea id="cNote" class="desc-big" rows="3"></textarea></div>
   <p id="cErr" class="red" style="display:none;margin:0"></p>
   <div style="align-self:end;display:flex;gap:8px;flex-wrap:wrap">
@@ -2372,7 +2404,7 @@ const custById=id=>(window._custPage&&window._custPage.id===id?window._custPage:
 function payDue(id){const _c=custById(id),name=_c.name||'',due=_c.dueAmount||0,isW=!!_c.isWithdrawalKhata;
  openModal(`<h2>${isW?'ফেরত জমা':'বাকি জমা'} — ${esc(name)}</h2><p>${isW?'পাওনা':'বাকি'}: <b class="red">${bn(due)}</b></p>
  <form class="grid" id="payForm">
-  <div><label>জমা (৳) *</label><input id="payAmt" type="number" min="0.01" max="${due}" step="any" required>
+  <div><label>জমা (৳) *</label><input id="payAmt" type="text" inputmode="decimal" min="0.01" max="${due}" step="any" required>
    <small id="payRemain" style="color:var(--muted)"></small></div>
   <div><label>মাধ্যম</label><select id="payMethod">${meta.paymentMethods.map(m=>`<option value="${esc(m)}">${esc(m)}</option>`).join('')}</select></div>
   <div><label>তারিখ</label><input id="payDate" type="date" value="${today()}"></div>
@@ -2394,8 +2426,8 @@ function addDue(id){const name=custById(id).name||'';
  openModal(`<h2>বাকি — ${esc(name||'')}</h2>
  <form class="grid" id="addDueForm">
   <div><label>সার্ভিস</label><select id="adCat">${meta.incomeCats.filter(c=>c!==TOTAL_CAT).map(c=>`<option>${esc(c)}</option>`).join('')}</select></div>
-  <div><label>মোট (৳) *</label><input id="adAmt" type="number" min="0.01" step="any" required></div>
-  <div><label>এখন জমা (৳)</label><input id="adPaid" type="number" min="0" step="any" value="0"><small id="adRemain" style="color:var(--muted)"></small></div>
+  <div><label>মোট (৳) *</label><input id="adAmt" type="text" inputmode="decimal" min="0.01" step="any" required></div>
+  <div><label>এখন জমা (৳)</label><input id="adPaid" type="text" inputmode="decimal" min="0" step="any" value="0"><small id="adRemain" style="color:var(--muted)"></small></div>
   <div><label>তারিখ</label><input id="adDate" type="date" value="${today()}"></div>
   <div class="full-field"><label>বিবরণ</label><textarea id="adNote" class="desc-big" rows="3"></textarea></div>
   <div style="align-self:end"><button class="btn">যোগ করো</button>
@@ -2412,7 +2444,7 @@ function addDue(id){const name=custById(id).name||'';
 function addPayable(id){const name=custById(id).name||'';
  openModal(`<h2>দেনা যোগ — ${esc(name)}</h2><p style="color:var(--muted)">ও আমাদের কাছে টাকা পাবে। এখন ক্যাশ বদলাবে না, পরিশোধের দিন ক্যাশ কমবে।</p>
  <form class="grid" id="addPayableForm">
-  <div><label>দেনার পরিমাণ (৳) *</label><input id="apAmt" type="number" min="0.01" step="any" required></div>
+  <div><label>দেনার পরিমাণ (৳) *</label><input id="apAmt" type="text" inputmode="decimal" min="0.01" step="any" required></div>
   <div><label>তারিখ</label><input id="apDate" type="date" value="${today()}"></div>
   <div class="full-field"><label>বিবরণ</label><textarea id="apNote" class="desc-big" rows="3" placeholder="কেন পাবে"></textarea></div>
   <div style="align-self:end"><button class="btn">দেনা যোগ করো</button>
@@ -2426,7 +2458,7 @@ function addPayable(id){const name=custById(id).name||'';
 function payPayable(id){const _c=custById(id),name=_c.name||'',due=_c.payableDue||0;
  openModal(`<h2>দেনা পরিশোধ — ${esc(name)}</h2><p>মোট দেনা: <b class="red">${bn(due)}</b><br><small style="color:var(--muted)">পরিশোধ করলেই ক্যাশ থেকে টাকা কমবে।</small></p>
  <form class="grid" id="payPayableForm">
-  <div><label>পরিশোধ (৳) *</label><input id="ppAmt" type="number" min="0.01" max="${due}" step="any" required>
+  <div><label>পরিশোধ (৳) *</label><input id="ppAmt" type="text" inputmode="decimal" min="0.01" max="${due}" step="any" required>
    <small id="ppRemain" style="color:var(--muted)"></small></div>
   <div><label>মাধ্যম</label><select id="ppMethod">${meta.paymentMethods.map(m=>`<option value="${esc(m)}">${esc(m)}</option>`).join('')}</select></div>
   <div><label>তারিখ</label><input id="ppDate" type="date" value="${today()}"></div>
@@ -2657,8 +2689,8 @@ async function vServices(){
   <div><label>সার্ভিস *</label><input id="pService" required></div>
   <div><label>ক্যাটাগরি</label><input id="pCat"></div>
   <div><label>একক</label><input id="pUnit" value="পৃষ্ঠা"></div>
-  <div><label>দাম (৳)</label><input id="pRate" type="number" min="0" step="any" required></div>
-  <div><label>খরচ (৳)</label><input id="pCost" type="number" min="0" step="any" value="0"></div>
+  <div><label>দাম (৳)</label><input id="pRate" type="text" inputmode="decimal" min="0" step="any" required></div>
+  <div><label>খরচ (৳)</label><input id="pCost" type="text" inputmode="decimal" min="0" step="any" value="0"></div>
   <div style="align-self:end"><button class="btn">যোগ করো</button></div>
  </form>
  <div class="tblwrap" style="margin-top:12px"><table>
@@ -2692,10 +2724,10 @@ async function vStock(){
  <form class="grid" id="stockForm">
   <div><label>নাম *</label><input id="sName" required></div>
   <div><label>একক</label><input id="sUnit" value="রিম"></div>
-  <div><label>পরিমাণ</label><input id="sQty" type="number" step="any" value="0"></div>
-  <div><label>সতর্ক সীমা</label><input id="sLow" type="number" step="any" value="1"></div>
-  <div><label>কেনা দাম (৳)</label><input id="sBuy" type="number" step="any" value="0"></div>
-  <div><label>বিক্রির দাম (৳)</label><input id="sSell" type="number" step="any" value="0"></div>
+  <div><label>পরিমাণ</label><input id="sQty" type="text" inputmode="decimal" step="any" value="0"></div>
+  <div><label>সতর্ক সীমা</label><input id="sLow" type="text" inputmode="decimal" step="any" value="1"></div>
+  <div><label>কেনা দাম (৳)</label><input id="sBuy" type="text" inputmode="decimal" step="any" value="0"></div>
+  <div><label>বিক্রির দাম (৳)</label><input id="sSell" type="text" inputmode="decimal" step="any" value="0"></div>
   <div><label>সরবরাহকারী</label><input id="sSupplier"></div>
   <div style="align-self:end"><button class="btn">যোগ করো</button></div>
  </form>
@@ -2826,7 +2858,7 @@ async function loadReport(mode){
 
  <div class="report-sec">${reportSecHead('বাকি')}
  ${d.isAll?`<div class="report-cards one">
-  ${reportCard('baki','বর্তমান মোট বাকি',bn(d.currentDue??s.currentDue??0),'আদায় হওয়ার পর এখন যা পাওনা আছে','green')}
+  ${reportCard('baki','বর্তমান মোট বাকি',bn(d.currentDue??s.currentDue??0),'গ্রাহক বাকি'+(d.withdrawalDue>0?' + আমাদের হিসাব নেওয়া '+bn(d.withdrawalDue)+' = মোট পাওনা '+bn(d.totalPawna):' (আমাদের হিসাব বাদ)'),'green')}
  </div>`:`<div class="report-cards two">
   ${reportCard('baki','বাকি গেছে',bn(s.bakiGeche||0),'','green')}
   ${reportCard('bakijoma','বাকি আদায়',bn(s.bakiCollected||0),'','green')}
@@ -2925,8 +2957,8 @@ async function vCash(){
  <section><h2>ক্লোজিং</h2>
  <form class="grid" id="closingForm">
   <div><label>তারিখ</label><input id="clDate" type="date" required value="${today()}"></div>
-  <div><label>শুরুর ক্যাশ (৳)</label><input id="clOpen" type="number" step="any" value="0"></div>
-  <div><label>গোনা ক্যাশ (৳)</label><input id="clClose" type="number" step="any" required></div>
+  <div><label>শুরুর ক্যাশ (৳)</label><input id="clOpen" type="text" inputmode="decimal" step="any" value="0"></div>
+  <div><label>গোনা ক্যাশ (৳)</label><input id="clClose" type="text" inputmode="decimal" step="any" required></div>
   <div class="full-field"><label>বিবরণ</label><textarea id="clNote" class="desc-big" rows="3"></textarea></div>
   <div style="align-self:end"><button class="btn">সেভ করো</button></div>
  </form>
@@ -2938,7 +2970,7 @@ async function vCash(){
  <section><h2>অ্যাডজাস্টমেন্ট</h2>
  <form class="grid" id="adjForm">
   <div><label>তারিখ</label><input id="adjDate" type="date" value="${today()}"></div>
-  <div><label>টাকা (৳, +/-)</label><input id="adjAmt" type="number" step="any" required></div>
+  <div><label>টাকা (৳, +/-)</label><input id="adjAmt" type="text" inputmode="decimal" step="any" required></div>
   <div class="full-field"><label>বিবরণ</label><textarea id="adjNote" class="desc-big" rows="3"></textarea></div>
   <div style="align-self:end"><button class="btn">যোগ করো</button></div>
  </form>
@@ -3070,11 +3102,11 @@ async function loadAdmin(date){
    <div><label class="switch-line"><input type="checkbox" id="ctlDeleteNote" ${c.requireDeleteNote?'checked':''}>
     মোছার সময় কারণ লিখতে হবে<span class="switch-state" aria-hidden="true"></span></label></div>
    <div><label>সর্বোচ্চ ছাড় (%)</label>
-    <input id="ctlMaxDisc" type="number" min="0" max="100" value="${c.maxDiscountPct}"></div>
+    <input id="ctlMaxDisc" type="text" inputmode="decimal" min="0" max="100" value="${c.maxDiscountPct}"></div>
    <div><label>খোলা (ঘণ্টা)</label>
-    <input id="ctlOpen" type="number" min="0" max="23" value="${c.shopOpenHour}"></div>
+    <input id="ctlOpen" type="text" inputmode="decimal" min="0" max="23" value="${c.shopOpenHour}"></div>
    <div><label>বন্ধ (ঘণ্টা)</label>
-    <input id="ctlClose" type="number" min="1" max="24" value="${c.shopCloseHour}"></div>
+    <input id="ctlClose" type="text" inputmode="decimal" min="1" max="24" value="${c.shopCloseHour}"></div>
    <div style="align-self:end"><button class="btn">সেভ করো</button></div>
   </form>
  </section>
@@ -3183,7 +3215,7 @@ async function loadAdmin(date){
   ${custs.length?`<form class="grid" id="writeOffForm">
    <div><label>গ্রাহক</label><select id="woCust">
     ${custs.map(x=>`<option value="${esc(x.id)}">${esc(x.name)} — বাকি ${bn(x.dueAmount)}</option>`).join('')}</select></div>
-   <div><label>মাফ (৳)</label><input id="woAmt" type="number" min="0.01" step="any" required></div>
+   <div><label>মাফ (৳)</label><input id="woAmt" type="text" inputmode="decimal" min="0.01" step="any" required></div>
    <div class="full-field"><label>বিবরণ *</label><textarea id="woNote" class="desc-big" rows="3" required></textarea></div>
    <div style="align-self:end"><button class="btn red">মাফ করো</button></div></form>`
   :'<div class="empty">নাই</div>'}
@@ -3453,7 +3485,7 @@ async function vSettings(){
   <div><label>মালিকের নাম</label><input id="setOwner" value="${esc(settings.ownerName||'')}"></div>
   <div><label>মোবাইল</label><input id="setPhone" value="${esc(settings.phone||'')}"></div>
   <div><label>ঠিকানা</label><input id="setAddr" value="${esc(settings.address||'')}"></div>
-  <div><label>টার্গেট (৳)</label><input id="setGoal" type="number" min="0" value="${settings.monthlyGoal||0}"></div>
+  <div><label>টার্গেট (৳)</label><input id="setGoal" type="text" inputmode="decimal" min="0" value="${settings.monthlyGoal||0}"></div>
   <div><label>মুদ্রা</label><input id="setCurrency" value="${esc(settings.currency||'৳')}"></div>
   <div><label>তারিখ</label><select id="setDateFmt">
    ${['YYYY-MM-DD','DD/MM/YYYY'].map(f=>`<option ${settings.dateFormat===f?'selected':''}>${f}</option>`).join('')}</select></div>
@@ -3493,7 +3525,7 @@ async function adminImport(){
  window._importData=null;await boot(false);render()}catch(e){uiAlert(e.message)}
 }
 async function boot(first=true){
- if(first){buildNav();go(savedTab());window._navReady=true;_navReplace(_navDesc())} // skeleton/cache সাথে সাথে, API পেছনে
+ if(first){buildNav();window._navReady=true;go(savedTab())} // skeleton/cache সাথে সাথে, API পেছনে
  const [m,st,pr]=await Promise.all([api('/api/meta'),api('/api/settings').catch(()=>({})),api('/api/prices').catch(()=>[])]);
  meta=m;settings=st;prices=pr;
  if(meta.user){currentUser=meta.user;localStorage.setItem('dokanUser',JSON.stringify(currentUser));
@@ -3589,5 +3621,5 @@ function labelTables(){document.querySelectorAll('#view table,#modalBox table').
  scan();
 })();
 </script>
-<script>window._vendor={};window.loadVendor=function(src){return window._vendor[src]||(window._vendor[src]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)}))};window.loadChart=function(){return window.Chart?Promise.resolve():loadVendor('/vendor/chart.umd.js')};</script><script src="/pro.js?v=39"></script><script src="/features.js?v=7"></script><script src="/screenshot.js?v=5"></script><script src="/export.js?v=13"></script>
+<script>window._vendor={};window.loadVendor=function(src){return window._vendor[src]||(window._vendor[src]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)}))};window.loadChart=function(){return window.Chart?Promise.resolve():loadVendor('/vendor/chart.umd.js')};</script><script src="/pro.js?v=40"></script><script src="/features.js?v=8"></script><script src="/screenshot.js?v=5"></script><script src="/export.js?v=14"></script>
 </body></html>

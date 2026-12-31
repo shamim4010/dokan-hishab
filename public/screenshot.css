@@ -2,12 +2,12 @@
    Structure: greeting/title, gradient hero, quick tiles, rounded list cards,
    floating pill bottom nav with centre +. Loaded last, wins over older layers. */
 :root{--shot-radius:28px;--shot-gap:16px}
-body{--bg:#f2f3f9;--surface:#fff;--surface2:#f2f3f9;--text:#14122b;--muted:#7a7694;--border:#eceaf5;
+body{--bg:#f2f3f9;--surface:#fff;--surface2:#f2f3f9;--text:#14122b;--muted:#625d7d;--border:#ddd9ec;
  --brand:#5a4bff;--primary:#5a4bff;--primary-soft:#e9e6ff;--success:#07956e;--danger:#e5484d;--warning:#d97706;
  --cta:#5a4bff;--on-cta:#fff;--card:#fff;--hero:radial-gradient(130% 150% at 100% 0,#4a3bd6 0,#171a2e 48%,#0a0c17 100%);
  --avatar-bg:#e9e6ff;--avatar-fg:#5a4bff;--nav-bg:#fffffff5;--shadow:0 16px 36px -26px #171a2e40;
  background:#f2f3f9;color:var(--text);font-family:"Hind Siliguri",system-ui,sans-serif}
-body.dark{--bg:#05060f;--surface:#141225;--surface2:#1b1832;--text:#f6f5ff;--muted:#a5a1c2;--border:#ffffff14;
+body.dark{--bg:#05060f;--surface:#141225;--surface2:#1b1832;--text:#f6f5ff;--muted:#c3bee0;--border:#ffffff38;
  --brand:#63f2c6;--primary:#63f2c6;--primary-soft:#232040;--success:#63f2c6;--danger:#ff7b8a;--warning:#ffb547;
  --cta:linear-gradient(100deg,#6ff5c8,#3fd2f2);--on-cta:#05231c;--card:linear-gradient(155deg,#1a1730,#100e20);
  --hero:linear-gradient(120deg,#6d4aff 0%,#32209e 52%,#0b5568 118%);
@@ -1076,3 +1076,7 @@ body.dark .custmenu .mi-danger{background:rgba(220,38,38,.22)}
 .backup-mode label:has(input:checked){border-color:#4f46e5;background:rgba(79,70,229,.08);box-shadow:0 0 0 1px #4f46e5 inset}
 .backup-restore .backup-main{width:100%}
 @media(max-width:640px){.backup-actions{grid-template-columns:1fr 1fr}.backup-mode{grid-template-columns:1fr}.backup-mode label{min-height:0}}
+
+/* v124: modal খোলা থাকলে bottom nav modal এর নিচে চাপা/অস্পষ্ট থাকবে */
+body.modal-open .bottomnav{pointer-events:none;opacity:.3}
+button:disabled,.btn:disabled{opacity:.72}

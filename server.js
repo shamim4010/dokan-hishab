@@ -1,8 +1,9 @@
 require('dotenv').config();
 const express=require('express'),path=require('path'),crypto=require('crypto'),zlib=require('zlib'),fs=require('fs');
 const {buildWorkbook,styles:XLS}=require('./xlsx');
+const PWA_ICONS=require('./pwa-icons');
 const app=express();
-const APP_VERSION=123;
+const APP_VERSION=124;
 const escHtml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 app.disable('x-powered-by');
 app.set('trust proxy',1);
@@ -23,7 +24,7 @@ app.use((req,res,next)=>{
  if(req.secure)res.setHeader('Strict-Transport-Security','max-age=31536000; includeSubDomains');
  if(req.path.startsWith('/api/'))res.setHeader('Cache-Control','no-store');
  next();});
-app.use(express.json({limit:'5mb'}));
+app.use(express.json({limit:'25mb'})); // backup import: photos/history grow past 5MB
 app.use((req,res,next)=>{ // body must be a plain object, never null/array/scalar
  if(req.body===undefined||req.body===null)req.body={};
  else if(typeof req.body!=='object'||Array.isArray(req.body))
@@ -63,6 +64,16 @@ app.use((req,res,next)=>{
  }
  next();
 });
+// PWA PNG icons live as base64 text (pwa-icons.js) for the UTF-8 snapshot push;
+// serve them at the exact manifest/index URLs before static files.
+app.get(Object.keys(PWA_ICONS),(req,res)=>{
+ const buf=Buffer.from(PWA_ICONS[req.path],'base64');
+ const etag='"'+crypto.createHash('sha256').update(buf).digest('hex').slice(0,32)+'"';
+ res.setHeader('Content-Type','image/png');
+ res.setHeader('Cache-Control','public, max-age=604800');
+ res.setHeader('ETag',etag);
+ if(req.headers['if-none-match']===etag){res.statusCode=304;return res.end()}
+ return res.end(buf);});
 app.use(express.static(path.join(__dirname,'public'),{dotfiles:'ignore',index:false,etag:true,maxAge:'7d',
  setHeaders:(res,file)=>{ // shell সবসময় fresh (SW cache সামলায়), icon/manifest long cache
   if(/\.html$/.test(file))res.setHeader('Cache-Control','no-cache');}}));
@@ -99,7 +110,10 @@ const todayStr=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'
 // ঢাকার তারিখ (YYYY-MM-DD) থেকে দিন যোগ/বিয়োগ, timezone ঝামেলা ছাড়া
 const shiftDateStr=(ds,days)=>{const[y,m,d]=String(ds).split('-').map(Number);return new Date(Date.UTC(y,m-1,d+days)).toISOString().slice(0,10);};
 const MAX_MONEY=100000000; // ১০ কোটির বেশি এক এন্ট্রিতে নয়
-const money=n=>{const x=Number(n);if(!Number.isFinite(x))return 0;return Math.round(Math.max(-1e12,Math.min(1e12,x))*100)/100;};
+const bnDigits=v=>String(v??'').replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d));
+const money=n=>{const x=typeof n==='string'?Number(bnDigits(n).replace(/[,\s৳]/g,'')):Number(n);if(!Number.isFinite(x))return 0;return Math.round(Math.max(-1e12,Math.min(1e12,x))*100)/100;};
+const isFutureDate=d=>validDate(d)&&d>todayStr();
+const futureErr='ভবিষ্যতের তারিখে হিসাব তোলা যাবে না, আজকের বা আগের তারিখ দাও';
 const str=(v,max=200)=>String(v??'').trim().slice(0,max);
 const validDate=d=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(d||''))return false;const[y,m,dd]=d.split('-').map(Number);const t=new Date(Date.UTC(y,m-1,dd));return t.getUTCFullYear()===y&&t.getUTCMonth()===m-1&&t.getUTCDate()===dd;};
 const qstr=(v,max=200)=>typeof v==='string'?v.slice(0,max):'';
@@ -213,7 +227,7 @@ function parseToken(token){try{
  return payload;}catch{return null;}}
 const publicUser=u=>({id:u.id,username:u.username,name:u.name||u.username,
  role:u.role==='admin'?'admin':'user',disabled:!!u.disabled,
- isEnvAdmin:u.id==='env-admin',createdAt:u.createdAt||null,lastLoginAt:u.lastLoginAt||null});
+ isEnvAdmin:u.id==='env-admin',needsPasswordReset:!!u.needsPasswordReset,createdAt:u.createdAt||null,lastLoginAt:u.lastLoginAt||null});
 async function findUserByUsername(username){
  const un=str(username,40).toLowerCase();
  return(await users.list()).find(u=>String(u.username||'').toLowerCase()===un)||null;}
@@ -232,7 +246,9 @@ async function sessionUser(req){
  if(!payload)return null;
  if(payload.uid==='env-admin'){
   if(!adminPassword()||payload.username!==adminUsername()||payload.fp!==adminPwFingerprint())return null;
-  return{id:'env-admin',username:adminUsername(),name:adminDisplayName(),role:'admin',disabled:false};}
+  const atv=Number(await getSetting('adminTokenVersion',0))||0;
+  if((payload.tv||0)!==atv)return null;
+  return{id:'env-admin',username:adminUsername(),name:adminDisplayName(),role:'admin',disabled:false,tokenVersion:atv};}
  const u=await users.get(payload.uid);
  if(!u||u.disabled)return null; // deleted/disabled user session stops working at once
  if((payload.tv||0)!==(u.tokenVersion||0))return null; // password/role reset revokes old sessions
@@ -252,7 +268,12 @@ const operatorIdOf=req=>str(req.user?req.user.id:'',80);
 // Full mobile only inside the customer khata/ledger; lists get masked.
 const maskPhone=p=>{const x=normBdPhone(p);return x?x.slice(0,3)+'****'+x.slice(-3):'';};
 const maskEntryPhone=e=>e&&e.customerPhone?{...e,customerPhone:maskPhone(e.customerPhone)}:e;
-const maskCustPhone=c=>c?{...c,phone:maskPhone(c.phone),whatsapp:maskPhone(c.whatsapp)}:c;
+const maskCustPhone=c=>{if(!c)return c;const{whatsapp,messenger,...rest}=c;return{...rest,phone:maskPhone(c.phone),whatsapp:maskPhone(c.whatsapp)};};
+const stripCost=e=>{if(!e)return e;const{costAmount,...rest}=e;return rest;};
+async function canViewProfit(req){return (await permFor(req)).viewProfit;}
+const clientRequestIdOf=b=>str(b&&b.clientRequestId,80);
+async function findIdempotentEntry(req,b){const id=clientRequestIdOf(b);if(!id)return null;
+ return (await entries.list()).find(e=>e.clientRequestId===id&&e.operatorId===operatorIdOf(req)&&!e.deletedAt)||null;}
 const EDIT_WINDOW_MS=60*1000;
 function guardEntryWindow(req,res,old){ // normal user: own entry, within 1 minute; admin anytime
  if(isAdminReq(req))return true;
@@ -356,6 +377,7 @@ function customerDueCalc(c,list,allIds){
   paidAmount:e.isOwnerWithdrawal?0:paidOf(e),isOwnerWithdrawal:!!e.isOwnerWithdrawal,personName:e.personName||e.customerName||'',
   dueAmount:entryDueOf(e),waivedAmount:money(e.waivedAmount||0),note:e.note||'',operator:e.operator||'',
   quantity:e.quantity||null,rate:e.rate||null,paymentMethod:e.paymentMethod||'নগদ'}));
+ items.sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.savedAt||'').localeCompare(String(b.savedAt||'')));
  items.forEach(it=>{const used=Math.min(credit,it.dueAmount);it.allocated=money(used);
   it.remaining=money(it.dueAmount-used);credit=money(credit-used);
   it.ageDays=Math.max(0,Math.floor((Date.parse(todayStr())-Date.parse(it.date))/864e5));});
@@ -405,8 +427,13 @@ async function mergeDuplicateCustomers(){ // same name + same mobile = ONE khata
       &&(!e.customerPhone||normBdPhone(e.customerPhone)===normBdPhone(keeper.phone));
     if(byId||byNamePhone)await entries.update(e.id,{customerId:keeper.id,customerName:keeper.name,customerPhone:normBdPhone(keeper.phone)||e.customerPhone||''});}
    const firstNonEmpty=f=>{for(const c of group)if(str(c[f]))return c[f];return keeper[f]||'';};
+   const maxNum=f=>Math.max(0,...group.map(c=>money(c[f]||0)));
+   const earliest=f=>group.map(c=>c[f]||'').filter(validDate).sort()[0]||keeper[f]||'';
    await customers.update(keeper.id,{openingDue,writeOffs,payments,
     address:firstNonEmpty('address'),note:firstNonEmpty('note'),photo:firstNonEmpty('photo'),
+    whatsapp:firstNonEmpty('whatsapp'),messenger:firstNonEmpty('messenger'),
+    khataNote:firstNonEmpty('khataNote'),creditLimit:maxNum('creditLimit'),
+    promiseDate:earliest('promiseDate'),openingDueDate:earliest('openingDueDate'),
     lastDueDate:group.map(c=>c.lastDueDate||'').sort().pop()||keeper.lastDueDate||''});
    for(const d of dups)await customers.remove(d.id);
    await logHistory('গ্রাহক খাতা এক করা','customer',keeper.id,
@@ -451,6 +478,20 @@ async function syncCustomerByRef(ref){
  if(c)await syncCustomerDue(c,await liveEntries(),allIds);
 }
 
+async function unmatchedDueCalc(list,custs){
+ const matched=new Set();custs.forEach(c=>(c.dueEntries||[]).forEach(it=>{if(it.id&&it.id!=='opening')matched.add(it.id);}));
+ const custIds=new Set(custs.map(c=>c.id));
+ const refKey=e=>e.customerId||(normCustName(e.customerName)+'|'+(normBdPhone(e.customerPhone)||''));
+ const groups=new Map();
+ list.forEach(e=>{
+  if(entryDueOf(e)>0&&!matched.has(e.id)){const k=refKey(e);if(!groups.has(k))groups.set(k,{dues:[],credit:0});groups.get(k).dues.push(e);}
+  if(e.isCustomerPayment&&!custIds.has(e.customerId)){const k=refKey(e);if(!groups.has(k))groups.set(k,{dues:[],credit:0});groups.get(k).credit=money(groups.get(k).credit+paidOf(e));}});
+ let total=0;const byDate={},names=new Set();
+ groups.forEach(g=>{let credit=g.credit;g.dues.sort(byDateAsc).forEach(e=>{
+  const used=Math.min(credit,entryDueOf(e));credit=money(credit-used);
+  const rem=money(entryDueOf(e)-used);
+  if(rem>0){total=money(total+rem);byDate[e.date]=money((byDate[e.date]||0)+rem);names.add(normCustName(e.customerName)||e.id);}});});
+ return{total,byDate,count:names.size};}
 // ---- ব্যবসা থেকে টাকা নেওয়া: প্রতিটা login user এর আলাদা পাওনা account ----
 // খাতা withdrawalUsername দিয়ে বাঁধা, তাই একই নামের গ্রাহকের বাকির সাথে মিশবে না।
 async function loginUserAccounts(){
@@ -620,7 +661,7 @@ app.post('/api/auth/login',async(req,res)=>{
   return res.status(401).json({error:'ভুল পাসওয়ার্ড'});};
  let user=null;
  if(username===adminUsername()&&adminPassword()&&safeEqual(password,adminPassword())){
-  user={id:'env-admin',username,name:adminDisplayName(),role:'admin',disabled:false};
+  user={id:'env-admin',username,name:adminDisplayName(),role:'admin',disabled:false,tokenVersion:Number(await getSetting('adminTokenVersion',0))||0};
  }else{
   const u=await findUserByUsername(username);
   // Always run scrypt (dummy hash if no such user) so timing cannot
@@ -646,7 +687,10 @@ app.use('/api',async(req,res,next)=>{
 });
 app.get('/api/auth/me',(req,res)=>res.json({user:publicUser(req.user)}));
 app.post('/api/auth/logout',async(req,res)=>{
- await logHistory('লগআউট','user',req.user.id,req.user.username,{operator:operatorOf(req),operatorId:operatorIdOf(req),operatorId:operatorIdOf(req)});
+ // Revoke this session server-side: copied tokens die at logout.
+ if(req.user.id==='env-admin')await setSetting('adminTokenVersion',(Number(await getSetting('adminTokenVersion',0))||0)+1);
+ else{const u=await users.get(req.user.id);if(u)await users.update(u.id,{tokenVersion:(u.tokenVersion||0)+1});}
+ await logHistory('লগআউট','user',req.user.id,req.user.username,{operator:operatorOf(req),operatorId:operatorIdOf(req)});
  res.setHeader('Set-Cookie','dokanSession=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0'+(req.secure?'; Secure':''));
  res.json({ok:true});});
 app.get('/api/meta',async(req,res)=>{const c=await getControls();
@@ -687,13 +731,16 @@ app.get('/api/entries',async(req,res)=>{
  if(category)list=list.filter(e=>e.category===category);
  if(method)list=list.filter(e=>(e.paymentMethod||'নগদ')===method);
  if(status)list=list.filter(e=>(e.paymentStatus||(paidOf(e)>=money(e.amount)?'paid':'due'))===status);
- if(q){const s=q.toLowerCase();list=list.filter(e=>JSON.stringify(e).toLowerCase().includes(s));}
- res.json(list.slice(0,1000).map(maskEntryPhone));
+ if(q){const s=q.toLowerCase();list=list.filter(e=>JSON.stringify({...e,customerPhone:''}).toLowerCase().includes(s));}
+ const vp=await canViewProfit(req);
+ res.json(list.slice(0,1000).map(e=>vp?maskEntryPhone(e):stripCost(maskEntryPhone(e))));
 });
 function validateEntry(b){
  const isTotal=b.isTotalEntry===true||b.isTotalEntry==='true'||str(b.category,80)===TOTAL_ENTRY_CAT;
  const isExpense=!isTotal&&b.type==='expense'; // simple expense: reason + amount only
  const qty=(isTotal||isExpense)?0:money(b.quantity),rate=(isTotal||isExpense)?0:money(b.rate);
+ if(qty<0||rate<0||qty>1000000||rate>MAX_MONEY)return{error:'পরিমাণ/রেট ঠিক নাই'};
+ if(b.costAmount!==undefined&&b.costAmount!==''&&(money(b.costAmount)<0||money(b.costAmount)>MAX_MONEY))return{error:'খরচের পরিমাণ ঠিক নাই'};
  const amount=money(b.amount)>0?money(b.amount):money(qty*rate);
  if(!isTotal&&!['income','expense'].includes(b.type))return{error:'ধরন ঠিক নাই'};
  if(!(amount>0)||amount>MAX_MONEY)return{error:'পরিমাণ ঠিক নাই'};
@@ -703,6 +750,7 @@ function validateEntry(b){
  if(isTotal&&dateFrom>dateTo)return{error:'শুরুর তারিখ শেষের তারিখের পরে হতে পারবে না'};
  const date=isTotal?dateTo:b.date;
  if(!validDate(date))return{error:'তারিখ ঠিক নাই'};
+ if(isFutureDate(date)||isFutureDate(dateFrom))return{error:futureErr};
  const isBakiMethod=b.paymentMethod===BAKI_METHOD;
  if(isBakiMethod&&(isTotal||isExpense))return{error:'বাকি মাধ্যম শুধু আয়ের হিসাবে হবে'};
  let paid=isBakiMethod?0:(isTotal||isExpense)?amount:(b.paidAmount===undefined||b.paidAmount==='' ? amount : money(b.paidAmount));
@@ -760,6 +808,7 @@ async function resolveEntryCustomer(v){
  return{customer:c};}
 async function adjustCustomerDue(entry){await syncCustomerByRef(entry);} // derived sync, edit/delete/payment-safe
 app.post('/api/entries',async(req,res)=>{
+ const dup=await findIdempotentEntry(req,req.body);if(dup)return res.status(200).json(dup);
  const perm=await permFor(req);
  if(!perm.addEntry)return res.status(403).json({error:'🔒 হিসাব যোগের অনুমতি নাই, মালিকের কাছে চাও'});
  const v=validateEntry(req.body);if(v.error)return res.status(400).json({error:v.error});
@@ -770,7 +819,7 @@ app.post('/api/entries',async(req,res)=>{
  v.value.operator=operatorOf(req);v.value.operatorId=operatorIdOf(req);
  await syncCustomerByRef(v.value); // lock legacy openingDue before this entry lands
  delete v.value.customerWhatsapp;delete v.value.customerMessenger; // connect তথ্য শুধু খাতার profile এ
- const savedAt=new Date();const e=await entries.add({...v.value,...dc,txnId:txnId(),editedCount:0,savedAt,createdAt:savedAt});
+ const savedAt=new Date();const e=await entries.add({...v.value,...dc,clientRequestId:clientRequestIdOf(req.body)||undefined,txnId:txnId(),editedCount:0,savedAt,createdAt:savedAt});
  await adjustCustomerDue(e); // tick/full-received has due 0, so nothing enters baki khata
  await logHistory(e.isTotalEntry?'মোট বিক্রি যোগ':'যোগ','entry',e.id,`${e.txnId} ${e.isTotalEntry?'[মোট বিক্রি '+e.dateFrom+' থেকে '+e.dateTo+'] ':''}${e.category} হিসাব ৳${e.grossAmount??e.amount} জমা/বিক্রি ৳${e.amount}${e.waivedAmount?' ছাড় ৳'+e.waivedAmount+' (সম্পূর্ণ রিসিভ, বাকি নাই)':e.dueAmount?' বাকি ৳'+e.dueAmount:''}${e.customerName?' গ্রাহক '+e.customerName+(e.customerPhone?' '+e.customerPhone:''):''}`,{operator:e.operator,operatorId:e.operatorId||'',after:snap(e)});
  res.status(201).json(e);
@@ -782,7 +831,7 @@ app.put('/api/entries/:id',async(req,res)=>{
  if(!guardEntryWindow(req,res,old))return;
  if(old.isOwnerWithdrawal||old.isOwnerRepayment||old.isPayable||old.isPayablePayment){ // টাকা নেওয়া/ফেরত/দেনা edit: পরিমাণ/তারিখ/মাধ্যম/বিবরণ, বিক্রি/খরচ হবে না
   const amount=money(req.body.amount!==undefined?req.body.amount:old.amount);
-  if(!(amount>0))return res.status(400).json({error:'পরিমাণ ০ এর বেশি হতে হবে'});
+  if(!(amount>0)||amount>MAX_MONEY)return res.status(400).json({error:'পরিমাণ ঠিক নাই'}); if(req.body.date&&isFutureDate(req.body.date))return res.status(400).json({error:futureErr});
   if(!await guardStaffPermission(req,res,{amount,due:old.isOwnerWithdrawal?amount:0}))return;
   if(old.isOwnerRepayment||old.isPayablePayment){
    const custs0=await customers.list(),c0=custs0.find(x=>x.id===old.customerId);
@@ -808,7 +857,7 @@ app.put('/api/entries/:id',async(req,res)=>{
   return res.json(u0);}
  if(old.isCustomerPayment){ // baki joma edit: amount/date/method/note only, never becomes a sale
   const amount=money(req.body.amount!==undefined?req.body.amount:old.amount);
-  if(!(amount>0))return res.status(400).json({error:'জমার পরিমাণ ০ এর বেশি হতে হবে'});
+  if(!(amount>0)||amount>MAX_MONEY)return res.status(400).json({error:'জমার পরিমাণ ঠিক নাই'}); if(req.body.date&&isFutureDate(req.body.date))return res.status(400).json({error:futureErr});
   if(!await guardStaffPermission(req,res,{amount,due:0}))return;
   const custs0=await customers.list(),c0=custs0.find(x=>x.id===old.customerId)||custs0.find(x=>x.name===old.customerName);
   if(c0){const r0=await syncCustomerDue(c0,await liveEntries(),new Set(custs0.map(x=>x.id)));
@@ -868,13 +917,14 @@ app.get('/api/dashboard',async(req,res)=>{
  const days=Math.min(90,Math.max(1,Number(req.query.days)||30));
  const last30=[];
  for(let i=days-1;i>=0;i--){
-  const d=new Date(Date.now()-i*864e5).toISOString().slice(0,10);
+  const d=shiftDateStr(today,-i);
   const s=summarize(list.filter(e=>e.date===d));
   last30.push({date:d,income:s.sales,expense:s.expense,collected:s.collected});
  }
  const months=[];
  for(let i=11;i>=0;i--){
-  const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);
+  const[y0,m0]=today.slice(0,7).split('-').map(Number);
+  const d=new Date(Date.UTC(y0,m0-1-i,1));
   const m=d.toISOString().slice(0,7),s=summarize(list.filter(e=>e.date.startsWith(m)));
   months.push({month:m,income:s.sales,expense:s.expense,collected:s.collected});
  }
@@ -944,7 +994,7 @@ app.get('/api/dashboard',async(req,res)=>{
   // Top box: cash in hand + customer pawna, exactly as shown on dashboard.
   grandTotal:money(cashInHand+totalDue-totalPayable), // ক্যাশ + পাওনা − দেনা
   cashInHand,
-  totalDue,dueCount:dueList.length+unmatchedNames.size,totalPayable,payableCount,payableAdded:allSum.payableAdded,payablePaid:allSum.payablePaid,
+  totalDue,customerDue:money(totalDue-withdrawalOutstanding),dueCount:dueList.length+unmatchedNames.size,totalPayable,payableCount,payableAdded:allSum.payableAdded,payablePaid:allSum.payablePaid,
   totalSales:allSum.sales,
   cashReceived:allSum.collected,
   // মোট পাওনা = এখনো বাকি আছে যতটা (totalDue)। bakiGeche আলাদা:
@@ -968,30 +1018,29 @@ app.get('/api/dashboard',async(req,res)=>{
   todayPersonWithdrawn:todaySum.personWithdrawn,todayPersonRepaid:todaySum.personRepaid,todayPayableAdded:todaySum.payableAdded,todayPayablePaid:todaySum.payablePaid,
   todayExpense:todaySum.expense,todayExpensePaid:todaySum.expensePaid,
   todayCashLeft:todaySum.cashLeft,last7Days};
- const stockList=await stock.list();
+ const stockList=await stock.list();const vpDash=await canViewProfit(req);const pubE=e=>vpDash?maskEntryPhone(e):stripCost(maskEntryPhone(e));
  const goal=await getSetting('monthlyGoal',30000);
- const prevD=new Date();prevD.setDate(1);prevD.setMonth(prevD.getMonth()-1);
- const prevMonth=summarize(list.filter(e=>e.date.startsWith(prevD.toISOString().slice(0,7))));
+ const prevMonth=summarize(list.filter(e=>e.date.startsWith(shiftDateStr(today.slice(0,8)+'01',-1).slice(0,7))));
  res.json({simple,last7Days,today:todaySum,month:monthSum,prevMonth,all:allSum,
   last30,months,catIncome:monthSum.byCat,catExpense:monthSum.expByCat,
   bestService:best?{name:best[0],amount:best[1]}:null,
   totalDue,
   totalCollection:money(list.filter(e=>e.isCustomerPayment).reduce((s,e)=>s+paidOf(e),0)),
-  dueReminders:dueList.slice(0,10).map(maskCustPhone),
+  dueReminders:dueList.slice(0,10).map(maskCustPhone),viewProfit:vpDash,
   // সাম্প্রতিক লেনদেন: default শুধু আজকে, scroll করে গতকাল থেকে
   // শেষ ৩০ দিন পর্যন্ত প্রতিদিন আলাদা, শেষে ১ মাসের মোট view (frontend
   // recentDays মিলিয়ে বানায়, তাই month entries আবার পাঠানো হয় না)।
-  recent:todayList.map(maskEntryPhone),
-  recentByType:{all:todayList.map(maskEntryPhone),
-   income:todayList.filter(e=>e.type==='income'&&!e.isCustomerPayment).map(maskEntryPhone),
-   expense:todayList.filter(e=>e.type==='expense'&&!e.isOwnerWithdrawal&&!e.isPayable&&!e.isPayablePayment).map(maskEntryPhone),
-   payment:todayList.filter(e=>e.isCustomerPayment&&!e.isOwnerRepayment).map(maskEntryPhone),
-   owner:todayList.filter(e=>e.isOwnerWithdrawal||e.isOwnerRepayment).map(maskEntryPhone)},
+  recent:todayList.map(pubE),
+  recentByType:{all:todayList.map(pubE),
+   income:todayList.filter(e=>e.type==='income'&&!e.isCustomerPayment).map(pubE),
+   expense:todayList.filter(e=>e.type==='expense'&&!e.isOwnerWithdrawal&&!e.isPayable&&!e.isPayablePayment).map(pubE),
+   payment:todayList.filter(e=>e.isCustomerPayment&&!e.isOwnerRepayment).map(pubE),
+   owner:todayList.filter(e=>e.isOwnerWithdrawal||e.isOwnerRepayment).map(pubE)},
   recentDays:Array.from({length:30},(_,i)=>{
    const date=shiftDateStr(today,-i);
-   return{date,daysAgo:i,entries:list.filter(e=>e.date===date).map(maskEntryPhone)};}),
+   return{date,daysAgo:i,entries:list.filter(e=>e.date===date).map(pubE)};}),
   recentMonth:{from:shiftDateStr(today,-29),to:today,days:30},
-  recentPayments:list.filter(e=>e.isCustomerPayment).slice(0,10).map(maskEntryPhone),
+  recentPayments:list.filter(e=>e.isCustomerPayment).slice(0,10).map(pubE),
   lowStock:stockList.filter(s=>(s.quantity||0)<=(s.lowLimit||0)),
   goal,goalProgress:goal>0?Math.min(100,Math.round(monthSum.sales/goal*100)):0,
   backup:await backupStatus(),
@@ -1000,8 +1049,7 @@ app.get('/api/dashboard',async(req,res)=>{
 app.get('/api/insights',async(req,res)=>{
  const list=await liveEntries(),today=todayStr(),month=today.slice(0,7);
  const all=summarize(list),m=summarize(list.filter(e=>e.date.startsWith(month)));
- const prevD=new Date();prevD.setDate(1);prevD.setMonth(prevD.getMonth()-1);
- const prev=summarize(list.filter(e=>e.date.startsWith(prevD.toISOString().slice(0,7))));
+ const prev=summarize(list.filter(e=>e.date.startsWith(shiftDateStr(today.slice(0,8)+'01',-1).slice(0,7))));
  const custs=await syncedCustomers();
  const totalDue=money(custs.reduce((s,c)=>s+(c.dueAmount||0),0));
  const bestSvc=Object.entries(all.byCat).sort((a,b)=>b[1]-a[1])[0];
@@ -1054,16 +1102,19 @@ app.get('/api/report',async(req,res)=>{
  const custs=await syncedCustomers(),stockList=await stock.list(),svc=await serviceStats(list);
  // বর্তমান মোট বাকি = আদায়ের পর এখন যা পাওনা (শুধু বাকির গ্রাহক, আমাদের হিসাব বাদ)।
  // সকল হিসাবে এইটাই দেখাবে, শুরু থেকে মোট কত বাকি গেছে সেইটা না।
- const currentDue=money(custs.filter(c=>!c.isWithdrawalKhata).reduce((t,c)=>t+Math.max(0,money(c.dueAmount)),0));
+ const unmatched=await unmatchedDueCalc(allList,custs);
+ const currentDue=money(custs.filter(c=>!c.isWithdrawalKhata).reduce((t,c)=>t+Math.max(0,money(c.dueAmount)),0)+unmatched.total);
  const currentPayable=money(custs.filter(c=>!c.isWithdrawalKhata).reduce((t,c)=>t+Math.max(0,money(c.payableDue)),0));
+ const withdrawalDue=money(custs.filter(c=>c.isWithdrawalKhata).reduce((t,c)=>t+Math.max(0,money(c.dueAmount)),0));
+ const vpRep=await canViewProfit(req);
  const isAll=req.query.kind==='all'&&!validDate(req.query.from);
  res.json({from,to,kind:isAll?'all':(qstr(req.query.kind,20)||'custom'),isAll,currentDue,currentPayable,summary:{...summarize(list),currentDue,currentPayable},
   byDay:Object.values(byDay).sort((a,b)=>a.date.localeCompare(b.date)),
-  entries:list.map(maskEntryPhone),services:svc,
-  dueReport:custs.filter(c=>c.dueAmount>0).sort((a,b)=>b.dueAmount-a.dueAmount).map(maskCustPhone),
-  payableReport:custs.filter(c=>money(c.payableDue)>0).sort((a,b)=>b.payableDue-a.payableDue).map(maskCustPhone),
-  inventory:stockList.map(s=>({...s,value:money((s.quantity||0)*(s.purchasePrice||0))})),
-  inventoryValue:money(stockList.reduce((t,s)=>t+(s.quantity||0)*(s.purchasePrice||0),0))});
+  entries:list.map(e=>vpRep?maskEntryPhone(e):stripCost(maskEntryPhone(e))),services:vpRep?svc:svc.map(({cost,...x})=>x),viewProfit:vpRep,unmatchedDue:unmatched.total,withdrawalDue,totalPawna:money(currentDue+withdrawalDue),
+  dueReport:custs.filter(c=>!c.isWithdrawalKhata&&c.dueAmount>0).sort((a,b)=>b.dueAmount-a.dueAmount).map(maskCustPhone),
+  payableReport:custs.filter(c=>!c.isWithdrawalKhata&&money(c.payableDue)>0).sort((a,b)=>b.payableDue-a.payableDue).map(maskCustPhone),
+  inventory:vpRep?stockList.map(s=>({...s,value:money((s.quantity||0)*(s.purchasePrice||0))})):stockList.map(({purchasePrice,sellingPrice,...s})=>s),
+  inventoryValue:vpRep?money(stockList.reduce((t,s)=>t+(s.quantity||0)*(s.purchasePrice||0),0)):null});
 });
 async function serviceStats(list){
  const svcList=await prices.list(),map={};
@@ -1078,7 +1129,8 @@ async function serviceStats(list){
 }
 app.get('/api/services/stats',async(req,res)=>{
  const list=(await liveEntries()).filter(e=>inRange(e,req.query.from,req.query.to));
- res.json(await serviceStats(list));
+ const svc=await serviceStats(list);
+ res.json((await canViewProfit(req))?svc:svc.map(({cost,...x})=>x));
 });
 
 
@@ -1315,7 +1367,7 @@ async function applyBackupInternal(raw,replace,p){
  if(!p.entries.length&&!p.customers.length&&!d.stock.length&&!d.prices.length)
   throw new Error('Backup এ যোগ করার মতো ঠিক data নাই');
  const stats={};const stat=k=>stats[k]=stats[k]||{added:0,skipped:0};
- ['entries','customers','closings','stock','recurring','adjustments','prices','history','installments','suppliers'].forEach(stat);
+ ['entries','customers','closings','stock','recurring','adjustments','prices','history','installments','suppliers','users'].forEach(stat);
  stats.entries.skipped+=p.invalidEntries;stats.customers.skipped+=p.invalidCustomers;
  // Read current state BEFORE any mutation; all validation already done above.
  let [curEntries,curCustomers,curClosings,curStock,curRecurring,curAdjustments,curPrices,curHistory,curFeatures]=
@@ -1492,6 +1544,15 @@ async function applyBackupInternal(raw,replace,p){
    autoDrive:d.backupSettings.autoDrive!==false,
    keep:Math.min(60,Math.max(5,Number(d.backupSettings.keep)||30)),
    beforeRestore:d.backupSettings.beforeRestore!==false});
+ // Staff accounts restore WITHOUT passwords: created disabled, admin sets a
+ // new password from Admin Panel (reset-password enables). Existing users untouched.
+ for(const ru of(Array.isArray(d.users)?d.users:[]).slice(0,50)){
+  const un=cleanStr(ru&&ru.username,40).toLowerCase();
+  if(!/^[a-z0-9_.-]{2,40}$/.test(un)||un===adminUsername()||un==='shamim'){stats.users.skipped++;continue;}
+  if(await findUserByUsername(un)){stats.users.skipped++;continue;}
+  await users.add({username:un,name:cleanStr(ru.name,60)||un,passwordHash:'',
+   role:ru.role==='admin'?'admin':'user',disabled:true,needsPasswordReset:true,tokenVersion:0});
+  stats.users.added++;}
  await syncedCustomers(); // baki re-derived from restored entries
  const skippedTotal=Object.values(stats).reduce((t,x)=>t+x.skipped,0);
  return{added:stats.entries.added,skipped:skippedTotal,stats,mode:replace?'full':'smart'};}
@@ -1582,7 +1643,7 @@ app.get('/api/daily-summary',async(req,res)=>{
  const list=(await liveEntries()).filter(e=>e.date===date);
  const s=summarize(list);
  const custs=await syncedCustomers();
- const totalDue=money(custs.reduce((t,c)=>t+(c.dueAmount||0),0));
+ const totalDue=money(custs.reduce((t,c)=>t+(c.dueAmount||0),0)+(await unmatchedDueCalc(await liveEntries(),custs)).total);
  const shop=await getSetting('shopName','দোকান হিসাব');
  const byOp={};
  list.forEach(e=>{const n=(e.operator==='admin')?adminDisplayName():(e.operator||'অজানা');
@@ -1602,12 +1663,14 @@ app.get('/api/search',async(req,res)=>{
  const q=str(req.query.q,80).toLowerCase();
  if(q.length<2)return res.json({entries:[],customers:[],services:[]});
  const list=await liveEntries();
- const found=list.filter(e=>JSON.stringify(e).toLowerCase().includes(q)).slice(0,20);
+ const found=list.filter(e=>JSON.stringify({...e,customerPhone:''}).toLowerCase().includes(q)).slice(0,20);
  const custs=(await syncedCustomers(list))
-  .filter(c=>JSON.stringify(c).toLowerCase().includes(q)).slice(0,10);
+  .filter(c=>JSON.stringify({...c,phone:'',whatsapp:'',messenger:''}).toLowerCase().includes(q)).slice(0,10);
  const svcs=(await prices.list())
   .filter(p=>String(p.service).toLowerCase().includes(q)).slice(0,10);
- res.json({entries:found.map(maskEntryPhone),customers:custs.map(maskCustPhone),services:svcs});
+ const vpS=await canViewProfit(req);
+ res.json({entries:found.map(e=>vpS?maskEntryPhone(e):stripCost(maskEntryPhone(e))),customers:custs.map(maskCustPhone),
+  services:vpS?svcs:svcs.map(({cost,...x})=>x)});
 });
 
 // Export / backup / import
@@ -1651,8 +1714,7 @@ function entrySheet(list,title,subtitle,summary,currentDue){
    [e.category||'',e.quantity&&e.rate?`${e.quantity} × ${e.rate}`:'',e.note||'',
     (e.waivedAmount||e.discountAmount)?`ছাড় ৳${money(e.waivedAmount||e.discountAmount)}`:''].filter(Boolean).join(' • '),
    e.customerName||'',money(e.grossAmount??e.amount),paidOf(e),entryDueOf(e),statusCell(e),e.txnId||'']),
-  totalLabel:'সর্বমোট',totalCols:[4,5,6],
-  note:'বাকি জমা নতুন বিক্রি নয়, তাই বিক্রিতে দ্বিগুণ যোগ হয় না'};}
+  note:'আলাদা মোট উপরের KPI তে: বিক্রি, হাতে পেয়েছি, বাকি আর খরচ আলাদা, একসাথে যোগ করা হয় না। বাকি জমা নতুন বিক্রি নয়।'};}
 function filteredExportEntries(list,req){
  const from=qstr(req.query.from,10),to=qstr(req.query.to,10),type=qstr(req.query.type,20),
   category=qstr(req.query.category,80),q=qstr(req.query.q,80),status=qstr(req.query.status,20),method=qstr(req.query.method,20);
@@ -1682,7 +1744,7 @@ app.get('/api/export.xlsx',requireAdmin,async(req,res)=>{
   if(isRepayment(e))d.repaid=money(d.repaid+paidOf(e));});
  const services=await serviceStats(list);
  const custs=(await syncedCustomers()).filter(c=>!c.isWithdrawalKhata);
- const currentDue=money(custs.reduce((t,c)=>t+Math.max(0,money(c.dueAmount)),0));
+ const currentDue=money(custs.reduce((t,c)=>t+Math.max(0,money(c.dueAmount)),0)+(await unmatchedDueCalc(all,custs)).total);
  const allDates=all.map(e=>e.date).filter(validDate).sort();
  const isAllRange=!allDates.length||(from<=allDates[0]&&to>=allDates[allDates.length-1]);
  const stockList=await stock.list();
@@ -1757,14 +1819,18 @@ app.get('/api/closings.xlsx',async(req,res)=>{
   headers:['তারিখ','হিসাবে থাকার কথা','গোনা ক্যাশ','পার্থক্য','বিবরণ'],
   widths:[15,20,17,15,42],kinds:['date','money','money','money','text'],
   rows:rows.map(c=>[c.date,money(c.expectedCash),money(c.closingCash),money(c.difference),c.note||'']),
-  totalLabel:'সর্বমোট',totalCols:[1,2,3]}]});
+  totalLabel:'মোট পার্থক্য',totalCols:[3],
+  note:'হিসাবে থাকার কথা আর গোনা ক্যাশ দিন অনুযায়ী, যোগ করা হয় না; শুধু পার্থক্যের মোট দেখানো হয়েছে'}]});
  return sendXlsx(res,'cash-closing.xlsx',workbook);});
 app.get('/api/customers/:id/statement.xlsx',async(req,res)=>{
  const c=await findCustomerMerged(req.params.id);if(!c)return res.status(404).json({error:'গ্রাহক পাওয়া যায় নাই'});
  const list=await liveEntries(),custs=await customers.list(),allIds=new Set(custs.map(x=>x.id));
  const view=await customerView(c,list),calc=customerDueCalc(view,list,allIds);
  let balance=money(view.openingDue||0);
- const ledger=calc.mine.slice().sort(byDateAsc).map(e=>{
+ const woRows=(view.writeOffs||[]).map(w=>({date:w.date,isWriteOff:true,amount:money(w.amount),note:w.note||''}));
+ const ledger=[...calc.mine,...woRows].sort(byDateAsc).map(e=>{
+  if(e.isWriteOff){balance=money(balance-money(e.amount));
+   return[e.date,'বাকি মাফ'+(e.note?' • '+e.note:''),0,money(e.amount),Math.max(0,balance),''];}
   if(isRevenue(e))balance=money(balance+entryDueOf(e));
   if(e.isCustomerPayment)balance=money(balance-paidOf(e));
   return[e.date,[e.isCustomerPayment?'বাকি জমা':(e.category||entryTypeText(e)),e.note||''].filter(Boolean).join(' • '),
@@ -1777,8 +1843,8 @@ app.get('/api/customers/:id/statement.xlsx',async(req,res)=>{
    headers:['তারিখ','কাজ / বিবরণ','মোট','জমা','বাকি ব্যালেন্স','রসিদ'],
    widths:[14,44,16,16,17,18],
    kinds:['date','text','money','money','money','latin'],
-   rows:ledger,totalLabel:'সর্বমোট',totalCols:[2,3],
-   note:'বাকি ব্যালেন্স প্রতিটা হিসাবের পরের অবস্থা'}]});
+   rows:ledger,
+   note:'মোট কেনাকাটা, মোট জমা আর বর্তমান বাকি উপরের KPI তে আলাদা; বাকি ব্যালেন্স প্রতিটা হিসাবের পরের অবস্থা'}]});
  return sendXlsx(res,'customer-statement.xlsx',workbook);});
 app.get('/api/admin/audit.xlsx',requireAdmin,async(req,res)=>{
  const list=await auditList(req.query),shop=await shopProfile();
@@ -2188,7 +2254,7 @@ app.delete('/api/admin/drive/backups/:id',requireAdmin,async(req,res)=>{
  catch(e){res.status(400).json({error:e.message});}});
 
 // Services (prices extended)
-app.get('/api/prices',async(req,res)=>res.json(await prices.list()));
+app.get('/api/prices',async(req,res)=>{const l=await prices.list();res.json((await canViewProfit(req))?l:l.map(({cost,...x})=>x));});
 app.post('/api/prices',requireAdmin,async(req,res)=>{
  if(!str(req.body.service))return res.status(400).json({error:'service lagbe'});
  res.status(201).json(await prices.add({service:str(req.body.service,80),unit:str(req.body.unit,20)||'টা',
@@ -2277,8 +2343,9 @@ async function dayCash(date,openingCash){
  const day=(await liveEntries()).filter(e=>e.date===date&&(e.paymentMethod||'নগদ')==='নগদ');
  const incomeCash=money(day.filter(e=>e.type==='income').reduce((s,e)=>s+paidOf(e),0));
  const expenseCash=money(day.filter(e=>e.type==='expense').reduce((s,e)=>s+paidOf(e),0));
- const expectedCash=money(openingCash+incomeCash-expenseCash);
- return{incomeCash,expenseCash,expectedCash};
+ const adjustmentCash=money((await adjustments.list()).filter(a=>a.date===date).reduce((s,a)=>s+money(a.amount),0));
+ const expectedCash=money(openingCash+incomeCash-expenseCash+adjustmentCash);
+ return{incomeCash,expenseCash,adjustmentCash,expectedCash};
 }
 app.get('/api/closings/preview',async(req,res)=>{
  const date=req.query.date||todayStr();
@@ -2288,9 +2355,15 @@ app.get('/api/closings/preview',async(req,res)=>{
 app.post('/api/closings',async(req,res)=>{
  const date=req.body.date||todayStr();
  if(!validDate(date))return res.status(400).json({error:'তারিখ ঠিক নাই'});
+ if(isFutureDate(date))return res.status(400).json({error:'ভবিষ্যতের তারিখে ক্যাশ ক্লোজিং দেওয়া যাবে না'});
  const openingCash=money(req.body.openingCash),closingCash=money(req.body.closingCash);
- const {incomeCash,expenseCash,expectedCash}=await dayCash(date,openingCash);
- const c=await closings.add({date,openingCash,incomeCash,expenseCash,expectedCash,closingCash,
+ if(openingCash<0||closingCash<0||openingCash>MAX_MONEY||closingCash>MAX_MONEY)
+  return res.status(400).json({error:'ক্যাশের পরিমাণ ঠিক নাই, ঋণাত্মক হবে না'});
+ const existing=(await closings.list()).find(c=>c.date===date);
+ if(existing&&!isAdminReq(req))return res.status(409).json({error:'এই দিনের ক্লোজিং আগেই দেওয়া আছে, বদলাতে অ্যাডমিন লাগবে'});
+ if(existing)await closings.remove(existing.id);
+ const {incomeCash,expenseCash,adjustmentCash,expectedCash}=await dayCash(date,openingCash);
+ const c=await closings.add({date,openingCash,incomeCash,expenseCash,adjustmentCash,expectedCash,closingCash,
   difference:money(closingCash-expectedCash),note:str(req.body.note),operator:operatorOf(req),operatorId:operatorIdOf(req)});
  await logHistory('Cash closing','closing',c.id,`${date} difference ৳${c.difference}`,{operator:operatorOf(req),operatorId:operatorIdOf(req)});
  res.status(201).json(c);
@@ -2306,9 +2379,11 @@ app.get('/api/withdrawals/people',async(req,res)=>{
   personRepaid:money(userAccounts.reduce((t,a)=>t+a.personRepaid,0))});
 });
 app.post('/api/withdrawals/withdraw',requireAdmin,async(req,res)=>{
+ const dupW=await findIdempotentEntry(req,req.body);if(dupW)return res.json({entry:dupW,duplicate:true});
  const amount=money(req.body.amount);
  if(!(amount>0)||amount>MAX_MONEY)return res.status(400).json({error:'কয় টাকা নিলো, পরিমাণটা দাও'});
  const date=validDate(req.body.date)?req.body.date:todayStr();
+ if(isFutureDate(date))return res.status(400).json({error:futureErr});
  const r=await resolveWithdrawalAccount(req,true);if(r.error)return res.status(400).json({error:r.error});
  const c=r.customer,method=METHODS.includes(req.body.paymentMethod)?req.body.paymentMethod:'নগদ';
  await customerView(c); // openingDue lock
@@ -2317,7 +2392,7 @@ app.post('/api/withdrawals/withdraw',requireAdmin,async(req,res)=>{
   amount,paidAmount:amount,dueAmount:amount,paymentStatus:'due',
   note:str(req.body.note)||'ব্যবসা থেকে টাকা নিলো',customerName:c.name,customerId:c.id,customerPhone:'',
   personName:r.account.name,withdrawalUsername:r.account.username,withdrawalUserId:r.account.id,
-  paymentMethod:method,date,txnId:txnId(),operator:operatorOf(req),operatorId:operatorIdOf(req),savedAt:new Date(),createdAt:new Date()});
+  paymentMethod:method,date,clientRequestId:clientRequestIdOf(req.body)||undefined,txnId:txnId(),operator:operatorOf(req),operatorId:operatorIdOf(req),savedAt:new Date(),createdAt:new Date()});
  const u=await customerView(await customers.get(c.id));
  await logHistory('ব্যবসা থেকে টাকা নেওয়া','entry',e.id,
   `${r.account.name} নিলো ৳${amount} (${method}), ক্যাশ কমলো, ${r.account.name} এর নামে পাওনা ৳${before.dueAmount} → ৳${u.dueAmount}`,
@@ -2325,9 +2400,11 @@ app.post('/api/withdrawals/withdraw',requireAdmin,async(req,res)=>{
  res.status(201).json({entry:e,customer:u,userAccounts:await withdrawalUserAccounts()});
 });
 app.post('/api/withdrawals/repay',requireAdmin,async(req,res)=>{
+ const dupW=await findIdempotentEntry(req,req.body);if(dupW)return res.json({entry:dupW,duplicate:true});
  const amount=money(req.body.amount);
  if(!(amount>0)||amount>MAX_MONEY)return res.status(400).json({error:'কয় টাকা ফেরত দিলো, পরিমাণটা দাও'});
  const date=validDate(req.body.date)?req.body.date:todayStr();
+ if(isFutureDate(date))return res.status(400).json({error:futureErr});
  const r=await resolveWithdrawalAccount(req,false);if(r.error)return res.status(400).json({error:r.error});
  const c=r.customer,method=METHODS.includes(req.body.paymentMethod)?req.body.paymentMethod:'নগদ';
  const before=await customerView(c);
@@ -2350,11 +2427,14 @@ app.post('/api/withdrawals/repay',requireAdmin,async(req,res)=>{
 
 // Stock / inventory
 app.get('/api/stock',async(req,res)=>{
- const list=await stock.list();
- res.json(list.map(s=>({...s,value:money((s.quantity||0)*(s.purchasePrice||0)),low:(s.quantity||0)<=(s.lowLimit||0)})));
+ const list=await stock.list(),vp=await canViewProfit(req);
+ res.json(list.map(s=>vp?{...s,value:money((s.quantity||0)*(s.purchasePrice||0)),low:(s.quantity||0)<=(s.lowLimit||0)}
+  :(()=>{const{purchasePrice,sellingPrice,...rest}=s;return{...rest,value:null,low:(s.quantity||0)<=(s.lowLimit||0)}})()));
 });
 app.post('/api/stock',async(req,res)=>{
  if(!str(req.body.name))return res.status(400).json({error:'name lagbe'});
+ if([req.body.quantity,req.body.lowLimit,req.body.purchasePrice,req.body.sellingPrice].some(v=>money(v)<0||money(v)>MAX_MONEY))
+  return res.status(400).json({error:'স্টকের পরিমাণ/দাম ঠিক নাই'});
  res.status(201).json(await stock.add({name:str(req.body.name,80),unit:str(req.body.unit,20)||'টা',
   quantity:money(req.body.quantity),lowLimit:money(req.body.lowLimit),
   purchasePrice:money(req.body.purchasePrice),sellingPrice:money(req.body.sellingPrice),
@@ -2362,6 +2442,8 @@ app.post('/api/stock',async(req,res)=>{
 });
 app.put('/api/stock/:id',async(req,res)=>{
  const old=await stock.get(req.params.id);if(!old)return res.status(404).json({error:'pawa jay ni'});
+ if([req.body.quantity,req.body.lowLimit,req.body.purchasePrice,req.body.sellingPrice].some(v=>v!==undefined&&(money(v)<0||money(v)>MAX_MONEY)))
+  return res.status(400).json({error:'স্টকের পরিমাণ/দাম ঠিক নাই'});
  const u=await stock.update(req.params.id,{name:str(req.body.name,80)||old.name,unit:str(req.body.unit,20)||old.unit,
   quantity:req.body.quantity!==undefined?money(req.body.quantity):old.quantity,
   lowLimit:req.body.lowLimit!==undefined?money(req.body.lowLimit):old.lowLimit,
@@ -2375,7 +2457,8 @@ app.post('/api/stock/:id/adjust',async(req,res)=>{
  const s=await stock.get(req.params.id);if(!s)return res.status(404).json({error:'pawa jay ni'});
  const delta=Math.max(-1000000,Math.min(1000000,money(req.body.delta)));
  if(req.body.date&&!validDate(req.body.date))return res.status(400).json({error:'তারিখ ঠিক নাই'});
- const q=Math.max(0,money((s.quantity||0)+delta));
+ if(money((s.quantity||0)+delta)<0)return res.status(400).json({error:'স্টকে এতটা নাই, ঋণাত্মক স্টক হবে না'});
+ const q=money((s.quantity||0)+delta);
  const movements=[...(s.movements||[]).slice(-199),{date:req.body.date||todayStr(),delta,quantity:q,
   type:delta>=0?'in':'out',note:str(req.body.note),supplier:str(req.body.supplier,80),operator:operatorOf(req),operatorId:operatorIdOf(req)}];
  res.json(await stock.update(req.params.id,{quantity:q,movements}));
@@ -2418,7 +2501,7 @@ app.get('/api/customers',async(req,res)=>{
    const name=String(c.name||'').toLowerCase();
    const addr=String(c.address||'').toLowerCase();
    const phone=String(c.phone||'').replace(/\D/g,'');
-   return name.includes(qText)||addr.includes(qText)||(qDigits&&phone.includes(qDigits));
+   return name.includes(qText)||addr.includes(qText)||(qDigits.length>=11&&phone===qDigits);
   });
  }
  if(req.query.area){const a=String(req.query.area).trim().toLowerCase();
@@ -2430,7 +2513,7 @@ app.post('/api/customers',async(req,res)=>{
  if(!str(req.body.name))return res.status(400).json({error:'name lagbe'});
  const phone=normBdPhone(req.body.phone);if(phone===null)return res.status(400).json({error:'মোবাইল নম্বর ঠিক নাই, 01 দিয়ে ১১ ডিজিটের নম্বর দাও'});
  const contact=contactFields(req.body);if(contact.error)return res.status(400).json({error:contact.error});
- const opening=money(req.body.dueAmount);
+ const opening=money(req.body.dueAmount!==undefined?req.body.dueAmount:req.body.openingDue);
  if(Math.abs(opening)>MAX_MONEY)return res.status(400).json({error:'বাকির পরিমাণ ঠিক নাই'});
  if(opening!==0&&!await guardStaffPermission(req,res,{amount:Math.abs(opening),due:Math.max(0,opening)}))return;
  await mergeDuplicateCustomers();
@@ -2502,6 +2585,8 @@ app.delete('/api/customers/:id',async(req,res)=>{
   if(!created||Date.now()-created>EDIT_WINDOW_MS)
    return res.status(403).json({error:'🔒 গ্রাহক তৈরির ১ মিনিট পার হয়ে গেছে, এখন শুধু অ্যাডমিন মুছতে পারবে'});}
  const view=await customerView(found);
+ if(money(view.dueAmount)>0||money(view.payableDue)>0||money(view.advance)>0)
+  return res.status(409).json({error:'এই খাতায় এখনো হিসাব বাকি আছে (বাকি ৳'+money(view.dueAmount)+', দেনা ৳'+money(view.payableDue)+')। আগে জমা/পরিশোধ/মাফ করে শূন্য করো, তারপর খাতা মুছো, টাকা হারাবে না।'});
  const linked=(await allEntries()).filter(e=>e.customerId===found.id);
  const ok=await customers.remove(found.id);
  if(!ok)return res.status(404).json({error:'গ্রাহক পাওয়া যায় নাই'});
@@ -2520,9 +2605,12 @@ app.get('/api/customers/:id/ledger',async(req,res)=>{
  const list=await liveEntries(),custs=await customers.list(),allIds=new Set(custs.map(x=>x.id));
  const view=await customerView(c,list),calc=customerDueCalc(view,list,allIds);
  let balance=money(view.openingDue||0),payBal=0;
- const rows=calc.mine.slice().sort(byDateAsc).map(e=>{
+ const woLedger=(view.writeOffs||[]).map(w=>({id:'wo-'+w.date+'-'+w.amount,date:w.date,isWriteOff:true,
+  category:'বাকি মাফ',amount:money(w.amount),paidAmount:money(w.amount),note:w.note||'',operator:w.operator||''}));
+ const rows=[...calc.mine,...woLedger].sort(byDateAsc).map(e=>{
+  if(e.isWriteOff)balance=money(balance-money(e.amount));
   if(isRevenue(e))balance=money(balance+entryDueOf(e));
-  if(e.isCustomerPayment)balance=money(balance-paidOf(e));
+  if(e.isCustomerPayment&&!e.isWriteOff)balance=money(balance-paidOf(e));
   if(isPayable(e))payBal=money(payBal+money(e.amount));
   if(isPayablePayment(e))payBal=money(payBal-paidOf(e));
   return{...e,dueOfEntry:entryDueOf(e),balanceAfter:Math.max(0,balance),advanceAfter:Math.max(0,money(-balance)),payableAfter:Math.max(0,payBal)};
@@ -2557,14 +2645,16 @@ app.post('/api/customers/:id/statement-share',async(req,res)=>{
   image:'data:image/'+m[1]+';base64,'+buf.toString('base64'),operator:operatorOf(req),operatorId:operatorIdOf(req),expiresAt});
  return res.json({ok:true,path:'/statement/'+token,expiresAt:expiresAt.toISOString()});});
 app.post('/api/customers/:id/pay',async(req,res)=>{
+ const dupE=await findIdempotentEntry(req,req.body);if(dupE)return res.json(await customerView(await findCustomerMerged(req.params.id)));
  const c=await findCustomerMerged(req.params.id);if(!c)return res.status(404).json({error:'pawa jay ni'});
  if(c.isWithdrawalKhata&&!isAdminReq(req))
   return res.status(403).json({error:'ফেরত জমা শুধু অ্যাডমিন তুলবে'});
  const amount=money(req.body.amount);
- if(!(amount>0))return res.status(400).json({error:'জমার পরিমাণ ০ এর বেশি হতে হবে'});
+ if(!(amount>0)||amount>MAX_MONEY)return res.status(400).json({error:'জমার পরিমাণ ঠিক নাই'}); if(req.body.date&&isFutureDate(req.body.date))return res.status(400).json({error:futureErr});
  const before=await customerView(c);
  if(amount>money(before.dueAmount))return res.status(400).json({error:'বাকির চেয়ে বেশি জমা দেওয়া যাবে না, বর্তমান বাকি ৳'+before.dueAmount});
  const date=validDate(req.body.date)?req.body.date:todayStr();
+ if(isFutureDate(date))return res.status(400).json({error:futureErr});
  const method=METHODS.includes(req.body.paymentMethod)?req.body.paymentMethod:'নগদ';
  // cash collection only, NOT new revenue (sales unchanged, cash collected increases)
  const isPersonKhata=!!c.isWithdrawalKhata;
@@ -2572,7 +2662,7 @@ app.post('/api/customers/:id/pay',async(req,res)=>{
   category:isPersonKhata?REPAY_CAT:'বাকি জমা',amount,paidAmount:amount,
   dueAmount:0,paymentStatus:'paid',note:str(req.body.note)||(isPersonKhata?'ফেরত জমা':'বাকি জমা'),
   customerName:c.name,customerId:c.id,personName:isPersonKhata?c.name:'',withdrawalUsername:c.withdrawalUsername||'',withdrawalUserId:c.withdrawalUserId||'',
-  customerPhone:c.phone||'',paymentMethod:method,date,txnId:txnId(),operator:operatorOf(req),operatorId:operatorIdOf(req),savedAt:new Date(),createdAt:new Date()});
+  customerPhone:c.phone||'',paymentMethod:method,date,clientRequestId:clientRequestIdOf(req.body)||undefined,txnId:txnId(),operator:operatorOf(req),operatorId:operatorIdOf(req),savedAt:new Date(),createdAt:new Date()});
  const payments=[...(c.payments||[]),{amount,date,note:str(req.body.note),paymentMethod:method,
   entryId:payEntry.id,at:new Date(),operator:operatorOf(req),operatorId:operatorIdOf(req)}];
  await customers.update(c.id,{payments});
@@ -2598,13 +2688,15 @@ app.put('/api/customers/:id/credit',async(req,res)=>{
  res.json({ok:true,...patch});
 });
 app.post('/api/customers/:id/add-due',async(req,res)=>{
+ const dupE=await findIdempotentEntry(req,req.body);if(dupE)return res.json(await customerView(await findCustomerMerged(req.params.id)));
  const c=await findCustomerMerged(req.params.id);if(!c)return res.status(404).json({error:'pawa jay ni'});
  if(c.isWithdrawalKhata)return res.status(400).json({error:'আমাদের হিসাবের খাতায় বিক্রির বাকি উঠবে না, টাকা নিলাম বাটন ব্যবহার করো'});
  const amount=money(req.body.amount),paid=money(req.body.paidAmount||0);
- if(!(amount>0))return res.status(400).json({error:'পরিমাণ ০ এর বেশি হতে হবে'});
+ if(!(amount>0)||amount>MAX_MONEY)return res.status(400).json({error:'পরিমাণ ঠিক নাই'}); if(req.body.date&&isFutureDate(req.body.date))return res.status(400).json({error:futureErr});
  if(paid<0||paid>amount)return res.status(400).json({error:'জমা মোটের বেশি হতে পারবে না'});
  if(!await guardStaffPermission(req,res,{amount,due:money(amount-paid)}))return;
  const date=validDate(req.body.date)?req.body.date:todayStr();
+ if(isFutureDate(date))return res.status(400).json({error:futureErr});
  const now=await customerView(c); // lock openingDue first
  if(!await guardCreditLimit(req,res,c,money(amount-paid)))return;
  // record as a sale on due so revenue + ledger stay consistent
@@ -2612,7 +2704,7 @@ app.post('/api/customers/:id/add-due',async(req,res)=>{
   dueAmount:money(amount-paid),paymentStatus:paid>=amount?'paid':paid>0?'partial':'due',
   note:str(req.body.note)||'বাকিতে কাজ',customerName:c.name,customerId:c.id,customerPhone:c.phone||'',
   paymentMethod:METHODS.includes(req.body.paymentMethod)?req.body.paymentMethod:'নগদ',
-  date,txnId:txnId(),operator:operatorOf(req),operatorId:operatorIdOf(req),savedAt:new Date(),createdAt:new Date()});
+  date,clientRequestId:clientRequestIdOf(req.body)||undefined,txnId:txnId(),operator:operatorOf(req),operatorId:operatorIdOf(req),savedAt:new Date(),createdAt:new Date()});
  const u=await customerView(await customers.get(c.id));
  await logHistory('বাকি যোগ','customer',c.id,`${c.name} মোট ৳${amount} জমা ৳${paid} বাকি ৳${money(amount-paid)}`,{operator:operatorOf(req),operatorId:operatorIdOf(req)});
  res.json(u);
@@ -2620,22 +2712,25 @@ app.post('/api/customers/:id/add-due',async(req,res)=>{
 
 // দেনা: কেউ আমাদের কাছে টাকা পাবে। যোগে ক্যাশ বদলায় না, পরিশোধে ক্যাশ কমে।
 app.post('/api/customers/:id/add-payable',async(req,res)=>{
+ const dupE=await findIdempotentEntry(req,req.body);if(dupE)return res.json(await customerView(await findCustomerMerged(req.params.id)));
  const c=await findCustomerMerged(req.params.id);if(!c)return res.status(404).json({error:'pawa jay ni'});
  if(c.isWithdrawalKhata)return res.status(400).json({error:'আমাদের হিসাবের খাতায় দেনা উঠবে না'});
  const amount=money(req.body.amount);
  if(!(amount>0)||amount>MAX_MONEY)return res.status(400).json({error:'দেনার পরিমাণ ০ এর বেশি হতে হবে'});
  const date=validDate(req.body.date)?req.body.date:todayStr();
+ if(isFutureDate(date))return res.status(400).json({error:futureErr});
  const before=await customerView(c);
  await entries.add({type:'expense',isPayable:true,category:'দেনা',amount,paidAmount:0,
   dueAmount:0,paymentStatus:'due',note:str(req.body.note)||'আমাদের কাছে পাবে',
   customerName:c.name,customerId:c.id,customerPhone:c.phone||'',paymentMethod:'নগদ',
-  date,txnId:txnId(),operator:operatorOf(req),operatorId:operatorIdOf(req),savedAt:new Date(),createdAt:new Date()});
+  date,clientRequestId:clientRequestIdOf(req.body)||undefined,txnId:txnId(),operator:operatorOf(req),operatorId:operatorIdOf(req),savedAt:new Date(),createdAt:new Date()});
  const u=await customerView(await customers.get(c.id));
  await logHistory('দেনা যোগ','customer',c.id,`${c.name} দেনা ৳${amount}, এখন মোট দেনা ৳${u.payableDue} (ক্যাশ বদলায় নাই)`,
   {operator:operatorOf(req),operatorId:operatorIdOf(req),before:{payableDue:before.payableDue},after:{payableDue:u.payableDue}});
  res.json(u);
 });
 app.post('/api/customers/:id/pay-payable',async(req,res)=>{
+ const dupE=await findIdempotentEntry(req,req.body);if(dupE)return res.json(await customerView(await findCustomerMerged(req.params.id)));
  const c=await findCustomerMerged(req.params.id);if(!c)return res.status(404).json({error:'pawa jay ni'});
  if(c.isWithdrawalKhata)return res.status(400).json({error:'আমাদের হিসাবের খাতায় দেনা পরিশোধ হবে না'});
  const amount=money(req.body.amount);
@@ -2643,11 +2738,12 @@ app.post('/api/customers/:id/pay-payable',async(req,res)=>{
  const before=await customerView(c);
  if(amount>money(before.payableDue))return res.status(400).json({error:'দেনার চেয়ে বেশি পরিশোধ দেওয়া যাবে না, বর্তমান দেনা ৳'+before.payableDue});
  const date=validDate(req.body.date)?req.body.date:todayStr();
+ if(isFutureDate(date))return res.status(400).json({error:futureErr});
  const method=METHODS.includes(req.body.paymentMethod)?req.body.paymentMethod:'নগদ';
  await entries.add({type:'expense',isPayablePayment:true,category:'দেনা পরিশোধ',amount,paidAmount:amount,
   dueAmount:0,paymentStatus:'paid',note:str(req.body.note)||'দেনা পরিশোধ',
   customerName:c.name,customerId:c.id,customerPhone:c.phone||'',paymentMethod:method,
-  date,txnId:txnId(),operator:operatorOf(req),operatorId:operatorIdOf(req),savedAt:new Date(),createdAt:new Date()});
+  date,clientRequestId:clientRequestIdOf(req.body)||undefined,txnId:txnId(),operator:operatorOf(req),operatorId:operatorIdOf(req),savedAt:new Date(),createdAt:new Date()});
  const u=await customerView(await customers.get(c.id));
  await logHistory('দেনা পরিশোধ','customer',c.id,`${c.name} ৳${amount} (${method}) দেনা ৳${before.payableDue} → ৳${u.payableDue}, ক্যাশ কমলো ৳${amount}`,
   {operator:operatorOf(req),operatorId:operatorIdOf(req),before:{payableDue:before.payableDue},after:{payableDue:u.payableDue}});
@@ -2711,21 +2807,25 @@ app.get('/api/features/aday',async(req,res)=>{
 app.get('/api/features/installments',async(req,res)=>{const f=await getFeatures();
  res.json(f.installments.filter(x=>!req.query.customerId||x.customerId===req.query.customerId));});
 app.post('/api/features/installments',async(req,res)=>{
+ const f0=await getFeatures(),rid=clientRequestIdOf(req.body);
+ if(rid){const ex=f0.installments.find(x=>x.clientRequestId===rid);if(ex)return res.status(200).json(ex);}
  const c=await findCustomerMerged(str(req.body.customerId,60));if(!c)return res.status(404).json({error:'গ্রাহক পাওয়া যায় নাই'});
  const count=Math.min(24,Math.max(2,Math.round(Number(req.body.count)||4)));
  const view=await customerView(c),total=money(req.body.total||view.dueAmount);
- if(!(total>0))return res.status(400).json({error:'কিস্তির মোট টাকা ঠিক নাই'});
+ if(!(total>0)||total>MAX_MONEY)return res.status(400).json({error:'কিস্তির মোট টাকা ঠিক নাই'});
  const first=validDate(req.body.firstDate)?req.body.firstDate:shiftDateStr(todayStr(),30);
  const each=Math.floor(total/count*100)/100,items=[];
  for(let i=0;i<count;i++){const[y,m,d]=first.split('-').map(Number);
   const dt=new Date(Date.UTC(y,m-1+i,Math.min(d,28))).toISOString().slice(0,10);
   items.push({date:dt,amount:i===count-1?money(total-each*(count-1)):each,paid:false,paidAt:'',receipt:''});}
- const plan={id:uid(),customerId:c.id,customerName:c.name,total,items,createdAt:new Date(),createdBy:operatorOf(req),createdById:operatorIdOf(req)};
+ const plan={id:uid(),clientRequestId:clientRequestIdOf(req.body)||undefined,customerId:c.id,customerName:c.name,total,items,createdAt:new Date(),createdBy:operatorOf(req),createdById:operatorIdOf(req)};
  const f=await getFeatures();f.installments=f.installments.filter(x=>x.customerId!==c.id);f.installments.push(plan);await setFeatures(f);
  await customers.update(c.id,{promiseDate:items[0].date});
  await logHistory('কিস্তি প্ল্যান','customer',c.id,`${c.name} ৳${total} ${count} কিস্তি`,{operator:operatorOf(req),operatorId:operatorIdOf(req)});
  res.status(201).json(plan);});
 app.post('/api/features/installments/:id/pay',async(req,res)=>{
+ const dupI=await findIdempotentEntry(req,req.body);
+ if(dupI)return res.json({ok:true,duplicate:true,receipt:dupI.txnId,amount:money(dupI.amount)});
  const f=await getFeatures(),plan=f.installments.find(x=>x.id===req.params.id);
  if(!plan)return res.status(404).json({error:'কিস্তি প্ল্যান পাওয়া যায় নাই'});
  const item=plan.items.find(i=>!i.paid);if(!item)return res.status(400).json({error:'সব কিস্তি পরিশোধ হয়ে গেছে'});
@@ -2735,33 +2835,43 @@ app.post('/api/features/installments/:id/pay',async(req,res)=>{
  const method=METHODS.includes(req.body.paymentMethod)?req.body.paymentMethod:'নগদ';
  const payEntry=await entries.add({type:'income',isCustomerPayment:true,category:'বাকি জমা',amount,paidAmount:amount,
   dueAmount:0,paymentStatus:'paid',note:'কিস্তি জমা',customerName:c.name,customerId:c.id,customerPhone:c.phone||'',
-  paymentMethod:method,date:todayStr(),txnId:txnId(),operator:operatorOf(req),operatorId:operatorIdOf(req),savedAt:new Date(),createdAt:new Date()});
+  paymentMethod:method,date:todayStr(),clientRequestId:clientRequestIdOf(req.body)||undefined,txnId:txnId(),operator:operatorOf(req),operatorId:operatorIdOf(req),savedAt:new Date(),createdAt:new Date()});
  item.paid=true;item.paidAt=todayStr();item.receipt=payEntry.txnId;item.paidAmount=amount;
  const next=plan.items.find(i=>!i.paid);await customers.update(c.id,{promiseDate:next?next.date:''});
  await setFeatures(f);
  await logHistory('কিস্তি জমা','customer',c.id,`${c.name} ৳${amount} ${payEntry.txnId}`,{operator:operatorOf(req),operatorId:operatorIdOf(req)});
  res.json({ok:true,plan,receipt:payEntry.txnId,amount});});
+app.delete('/api/features/installments/:id',requireAdmin,async(req,res)=>{
+ const f=await getFeatures(),plan=f.installments.find(x=>x.id===req.params.id);
+ if(!plan)return res.status(404).json({error:'কিস্তি প্ল্যান পাওয়া যায় নাই'});
+ f.installments=f.installments.filter(x=>x.id!==req.params.id);await setFeatures(f);
+ await logHistory('কিস্তি প্ল্যান মোছা','customer',plan.customerId,`${plan.customerName||''} ৳${plan.total}`,{operator:operatorOf(req),operatorId:operatorIdOf(req)});
+ res.json({ok:true});});
 app.get('/api/features/suppliers',async(req,res)=>{const f=await getFeatures();
  const custs=await syncedCustomers(),pawna=money(custs.filter(c=>!c.isWithdrawalKhata).reduce((s,c)=>s+Math.max(0,c.dueAmount||0),0));
  const open=f.suppliers.filter(s=>!s.paid);
  res.json({suppliers:f.suppliers.slice().sort((a,b)=>(a.dueDate||'9999').localeCompare(b.dueDate||'9999')),
   totalPayable:money(open.reduce((s,x)=>s+money(x.amount),0)),pawna,net:money(pawna-open.reduce((s,x)=>s+money(x.amount),0))});});
 app.post('/api/features/suppliers',async(req,res)=>{
+ const f0=await getFeatures(),rid=clientRequestIdOf(req.body);
+ if(rid){const ex=f0.suppliers.find(x=>x.clientRequestId===rid);if(ex)return res.status(200).json(ex);}
  const name=str(req.body.name,80),amount=money(req.body.amount);
- if(!name||!(amount>0))return res.status(400).json({error:'মহাজনের নাম আর টাকার পরিমাণ দাও'});
- const s={id:uid(),name,amount,dueDate:validDate(req.body.dueDate)?req.body.dueDate:'',
+ if(!name||!(amount>0)||amount>MAX_MONEY)return res.status(400).json({error:'মহাজনের নাম আর টাকার পরিমাণ ঠিক করে দাও'});
+ const s={id:uid(),clientRequestId:clientRequestIdOf(req.body)||undefined,name,amount,dueDate:validDate(req.body.dueDate)?req.body.dueDate:'',
   note:str(req.body.note,200),recurringDay:Math.min(31,Math.max(0,Math.round(Number(req.body.recurringDay)||0))),
   paid:false,paidAt:'',createdAt:new Date(),createdBy:operatorOf(req),createdById:operatorIdOf(req)};
  const f=await getFeatures();f.suppliers.push(s);await setFeatures(f);
  await logHistory('মহাজন দেনা যোগ','supplier',s.id,`${name} ৳${amount}`,{operator:operatorOf(req),operatorId:operatorIdOf(req)});
  res.status(201).json(s);});
 app.post('/api/features/suppliers/:id/pay',async(req,res)=>{
+ const dupS=await findIdempotentEntry(req,req.body);
+ if(dupS)return res.json({ok:true,duplicate:true,receipt:dupS.txnId});
  const f=await getFeatures(),s=f.suppliers.find(x=>x.id===req.params.id);
  if(!s)return res.status(404).json({error:'মহাজন পাওয়া যায় নাই'});if(s.paid)return res.status(400).json({error:'আগেই পরিশোধ হয়েছে'});
  const method=METHODS.includes(req.body.paymentMethod)?req.body.paymentMethod:'নগদ';
  const e=await entries.add({type:'expense',category:'মহাজন পরিশোধ',amount:money(s.amount),paidAmount:money(s.amount),
   dueAmount:0,paymentStatus:'paid',note:s.name+(s.note?' · '+s.note:''),paymentMethod:method,date:todayStr(),
-  txnId:txnId(),operator:operatorOf(req),operatorId:operatorIdOf(req),savedAt:new Date(),createdAt:new Date()});
+  clientRequestId:clientRequestIdOf(req.body)||undefined,txnId:txnId(),operator:operatorOf(req),operatorId:operatorIdOf(req),savedAt:new Date(),createdAt:new Date()});
  s.paid=true;s.paidAt=todayStr();s.receipt=e.txnId;
  if(s.recurringDay){const[y,m]=todayStr().split('-').map(Number);
   const next=new Date(Date.UTC(y,m,Math.min(s.recurringDay,28))).toISOString().slice(0,10);
@@ -2773,9 +2883,9 @@ app.delete('/api/features/suppliers/:id',requireAdmin,async(req,res)=>{
  const f=await getFeatures();f.suppliers=f.suppliers.filter(x=>x.id!==req.params.id);await setFeatures(f);res.json({ok:true});});
 app.get('/api/features/receipt/:id',async(req,res)=>{
  const e=await entries.get(req.params.id);if(!e||e.deletedAt)return res.status(404).json({error:'রসিদ পাওয়া যায় নাই'});
- let dueAfter=null,customerPhone=normBdPhone(e.customerPhone)||'',customerWhatsapp='',customerMessenger='';
- if(e.customerId){const c=await findCustomerMerged(e.customerId);if(c){dueAfter=money((await customerView(c)).dueAmount);customerPhone=customerPhone||normBdPhone(c.phone)||'';
-  customerWhatsapp=normBdPhone(c.whatsapp)||'';customerMessenger=normMessenger(c.messenger)||'';}}
+ let dueAfter=null,customerPhone=maskPhone(e.customerPhone),customerWhatsapp='',customerMessenger='';
+ if(e.customerId){const c=await findCustomerMerged(e.customerId);if(c){dueAfter=money((await customerView(c)).dueAmount);
+  customerPhone=maskPhone(c.phone||e.customerPhone);customerWhatsapp=maskPhone(c.whatsapp);}}
  res.json({receiptNo:e.txnId||e.id,date:e.date,category:e.category,quantity:e.quantity||1,rate:e.rate||null,
   gross:money(e.grossAmount??e.amount),discount:money(e.discountAmount||e.waivedAmount||0),
   total:money(e.amount),paid:money(e.paidAmount??e.amount),due:money(e.dueAmount||0),dueAfter,
@@ -2849,7 +2959,7 @@ app.post('/api/admin/users/:id/reset-password',requireAdmin,async(req,res)=>{
  if(!old)return res.status(404).json({error:'ইউজার পাওয়া যায় নাই'});
  const password=String(req.body.password||'');
  if(password.length<6)return res.status(400).json({error:'পাসওয়ার্ড অন্তত ৬ অক্ষরের দাও'});
- await users.update(old.id,{passwordHash:hashPassword(password),tokenVersion:(old.tokenVersion||0)+1});
+ await users.update(old.id,{passwordHash:hashPassword(password),tokenVersion:(old.tokenVersion||0)+1,needsPasswordReset:false,disabled:old.needsPasswordReset?false:old.disabled});
  await logHistory('পাসওয়ার্ড রিসেট (অ্যাডমিন)','user',old.id,old.username,{operator:operatorOf(req),operatorId:operatorIdOf(req)});
  res.json({ok:true});
 });
@@ -3063,6 +3173,16 @@ app.get('/api/admin/overview',requireAdmin,async(req,res)=>{
   lastBackupAt:await getSetting('lastBackupAt',''),backup:await backupStatus()});
 });
 
+app.get('/privacy',(req,res)=>{res.setHeader('Content-Type','text/html; charset=utf-8');
+ res.send(`<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Privacy Policy — Dokan Hishab</title></head>
+<body style="font-family:system-ui,sans-serif;max-width:720px;margin:40px auto;padding:0 20px;line-height:1.7">
+<h1>Privacy Policy — Dokan Hishab</h1>
+<p>Dokan Hishab is a private shop accounting app used by the shop owner and staff.</p>
+<h2>Data we store</h2><p>Shop accounts, customer names, mobile numbers, baki/dena records, entries, stock and settings entered by the shop. Login passwords are stored only as secure hashes.</p>
+<h2>Google Drive backup</h2><p>If the owner connects Google Drive, backups are uploaded only to a folder this app creates in the owner's Drive (drive.file scope). The app cannot see other Drive files. Disconnecting in the Admin Panel revokes access.</p>
+<h2>Sharing</h2><p>Data is never sold. Statement links are private, random and expire in 7 days. Customer mobile numbers are masked in lists.</p>
+<h2>Contact</h2><p>For questions or data deletion, contact the shop owner.</p>
+</body></html>`);});
 app.get('*',(req,res)=>{if(req.path.startsWith('/api/')||/\.[a-z0-9]+$/i.test(req.path))
   return res.status(404).json({error:'পাওয়া যায় নাই'});
  res.sendFile(path.join(__dirname,'public','index.html'));});
@@ -3074,7 +3194,7 @@ app.use((err,req,res,next)=>{ // no stack traces / internal details to client
 const PORT=process.env.PORT||3000;
 // v86: listen immediately so Render cold start answers shell/health fast;
 // DB connect + snapshot finish in background, /api waits on _dbReady.
-app.listen(PORT,()=>console.log(`🖨️ Dokan Hishab v123 running: http://localhost:${PORT}`));
+app.listen(PORT,()=>console.log(`🖨️ Dokan Hishab v124 running: http://localhost:${PORT}`));
 _dbReady.then(async()=>{
  if(dbError)return;
  await migrateOperatorIds();

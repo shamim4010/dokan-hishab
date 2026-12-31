@@ -28,7 +28,7 @@ window.msgIcon=function(kind){
  return `<svg class="brand-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="12" fill="#1D9BF0"/><rect x="4.6" y="7" width="14.8" height="10" rx="2" fill="#fff"/><path d="M5.4 8.2 12 13l6.6-4.8" fill="none" stroke="#1D9BF0" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;};
 window.msgSendRow=(phone,text,label,opts={})=>{
  const btns=[
-  `<button type="button" class="msg-btn sms" data-msg="sms" aria-label="SMS পাঠাও" title="SMS" data-phone="${esc(phone||'')}" data-text="${encodeURIComponent(text)}">${msgIcon('sms')}${opts.iconsOnly?'':'SMS'}</button>`,
+  `<button type="button" class="msg-btn sms" data-msg="sms" aria-label="SMS পাঠাও" title="SMS" ${opts.statementId?`data-cust="${esc(opts.statementId)}"`:''} data-phone="${esc(phone||'')}" data-text="${encodeURIComponent(text)}">${msgIcon('sms')}${opts.iconsOnly?'':'SMS'}</button>`,
   `<button type="button" class="msg-btn wa" data-msg="wa" aria-label="WhatsApp এ পাঠাও" title="WhatsApp" ${opts.statementId?`data-stmt="wa" data-cust="${esc(opts.statementId)}"`:''} data-phone="${esc(opts.whatsapp||phone||'')}" data-text="${encodeURIComponent(text)}">${msgIcon('wa')}${opts.iconsOnly?'':'WhatsApp'+(opts.whatsapp?' ✓':'')}</button>`,
   `<button type="button" class="msg-btn msgr" data-msg="msgr" aria-label="Messenger এ পাঠাও" title="Messenger" ${opts.statementId?`data-stmt="msgr" data-cust="${esc(opts.statementId)}"`:''} data-msgr="${esc(opts.messenger||'')}" data-text="${encodeURIComponent(text)}">${msgIcon('msgr')}${opts.iconsOnly?'':'Messenger'+(opts.messenger?' ✓':'')}</button>`].join('');
  return opts.iconsOnly?`<span class="msg-icons">${btns}</span>`:`<div class="msg-send"><div class="msg-send-row">${btns}</div></div>`};
@@ -43,7 +43,9 @@ document.addEventListener('click',async e=>{
      else toast('Connect ঠিক করে আবার চেষ্টা করো 💬');}
    b.disabled=false;return}
  const text=decodeURIComponent(b.dataset.text||''),phone=intlPhone(b.dataset.phone);
- if(b.dataset.msg==='sms'){location.href=(phone?'sms:+'+phone:'sms:')+'?&body='+encodeURIComponent(text);return}
+ if(b.dataset.msg==='sms'){let ph=phone;
+   if(!ph&&b.dataset.cust){try{const d=await api('/api/customers/'+b.dataset.cust+'/ledger',{_fresh:true});ph=intlPhone(d.customer.phone)}catch(e){}}
+   location.href=(ph?'sms:+'+ph:'sms:')+'?&body='+encodeURIComponent(text);return}
  if(b.dataset.msg==='wa'){if(!phone){toast('WhatsApp নম্বর Connect করো 💬');return}location.href=`https://wa.me/${phone}?text=${encodeURIComponent(waBold(text))}`;return}
  try{await navigator.clipboard.writeText(text);toast('মেসেজ কপি হয়েছে, Messenger এ paste করে পাঠাও 💬')}catch(err){toast('মেসেজ কপি করা গেল না')}
  const msgr=String(b.dataset.msgr||'').replace(/[^A-Za-z0-9._-]/g,'');
@@ -299,7 +301,8 @@ function mount(){
   const now=totals(cur),byMonth=cur.byDay.length>62,groups={};
   cur.byDay.forEach(r=>{const k=byMonth?r.date.slice(0,7):r.date.slice(5),g=groups[k]||(groups[k]={income:0,expense:0});g.income+=r.income;g.expense+=r.expense});
   const top=cur.services.filter(s=>s.sales>0).slice(0,5),max=top[0]?.sales||1;
-  box.innerHTML=`<h2>লাভ-ক্ষতি</h2><div class="report-cards three">${card('মোট বিক্রি/আয়','income',now,true)}${card('মোট খরচ','expense',now,false)}${card(now.profit<0?'ক্ষতি':'লাভ','profit',now,true)}</div>
+  const vp=cur.viewProfit!==false;
+  box.innerHTML=`<h2>${vp?'লাভ-ক্ষতি':'হিসাব সারাংশ'}</h2><div class="report-cards ${vp?'three':'two'}">${card('মোট বিক্রি/আয়','income',now,true)}${card('মোট খরচ','expense',now,false)}${vp?card(now.profit<0?'ক্ষতি':'লাভ','profit',now,true):''}</div>
   ${cur.byDay.length?'<div class="relative mt-3 h-60"><canvas id="proRChart" role="img" aria-label="আয় ও খরচের চার্ট"></canvas></div>':''}
   ${top.length?'<h3 class="mb-2 mt-4 text-sm font-semibold text-muted">সেরা ৫ সার্ভিস/পণ্য</h3>'+top.map(s=>`<div class="mb-2"><div class="flex justify-between gap-2"><span class="min-w-0 break-words">${esc(s.service)}</span><b>${money(s.sales)}</b></div><div class="h-2 overflow-hidden rounded-full bg-soft"><div class="h-2 rounded-full bg-brand" style="width:${Math.round(s.sales/max*100)}%"></div></div></div>`).join(''):''}`;
   chart?.destroy();const cv=document.getElementById('proRChart');if(!cv)return;if(!window.Chart){loadChart().then(mount).catch(()=>{});return}
@@ -329,7 +332,8 @@ function mount(){
   const margin=list.reduce((t,s)=>t+(s.sellingPrice>0?(s.quantity||0)*(s.sellingPrice-(s.purchasePrice||0)):0),0);
   const box=document.createElement('div');box.id='proStock';box.className='mb-4';
   const stat=(l,v)=>`<div class="min-w-0 rounded-2xl bg-soft p-3"><div class="text-xs text-muted">${l}</div><b class="break-words text-lg">${v}</b></div>`;
-  box.innerHTML=`<div class="grid grid-cols-3 gap-2">${stat('বিক্রি দামে স্টক',money(sell))}${stat('সম্ভাব্য লাভ',money(margin))}${stat('শেষ হয়ে গেছে',bn(list.filter(s=>s.quantity<=0).length)+'টা')}</div>
+  const vp=list.some(s=>s.purchasePrice!==undefined);
+  box.innerHTML=`<div class="grid ${vp?'grid-cols-3':'grid-cols-2'} gap-2">${stat('বিক্রি দামে স্টক',money(sell))}${vp?stat('সম্ভাব্য লাভ',money(margin)):''}${stat('শেষ হয়ে গেছে',bn(list.filter(s=>s.quantity<=0).length)+'টা')}</div>
   <input type="search" class="mt-3 w-full" placeholder="পণ্য বা সরবরাহকারী খোঁজো" aria-label="স্টক খোঁজো">
   <div class="mt-2 flex flex-wrap items-center gap-2">${[['all','সব'],['low','কম'],['out','শেষ']].map(([k,l])=>`<button type="button" data-only="${k}" aria-pressed="${only===k}" class="cursor-pointer rounded-full border border-solid border-line bg-surface px-3 py-1 text-ink aria-pressed:bg-brand aria-pressed:text-surface">${l}</button>`).join('')}${need().length?'<button type="button" data-buy class="cursor-pointer rounded-full border border-solid border-brand bg-soft px-3 py-1 text-ink">কেনার তালিকা কপি</button>':''}<span id="proFound" class="text-xs text-muted" aria-live="polite"></span></div>`;
   form.before(box);
@@ -456,7 +460,7 @@ const baseApi=window.api;
 window.api=async function(url,...a){const r=await baseApi(url,...a);if(/^\/api\/customers\/[^/]+\/ledger$/.test(url))data=r;return r};
 function edit(c){
   const admin=isAdminUser();
-  openModal(`<h2>লিমিট ও তারিখ</h2><form id="proCredit">${admin?`<label>বাকির লিমিট (৳, ০ মানে সীমা নেই)</label><input name="creditLimit" type="number" min="0" step="any" value="${Number(c.creditLimit||0)}">`:''}<label>টাকা দেওয়ার তারিখ</label><input name="promiseDate" type="date" value="${esc(c.promiseDate||'')}"><label>নোট</label><textarea name="khataNote" rows="3" maxlength="500">${esc(c.khataNote||'')}</textarea><div class="sheet-actions"><button class="btn">সেভ করো</button><button type="button" class="btn gray" onclick="closeModal()">বন্ধ করো</button></div></form>`);
+  openModal(`<h2>লিমিট ও তারিখ</h2><form id="proCredit">${admin?`<label>বাকির লিমিট (৳, ০ মানে সীমা নেই)</label><input name="creditLimit" type="text" inputmode="decimal" min="0" step="any" value="${Number(c.creditLimit||0)}">`:''}<label>টাকা দেওয়ার তারিখ</label><input name="promiseDate" type="date" value="${esc(c.promiseDate||'')}"><label>নোট</label><textarea name="khataNote" rows="3" maxlength="500">${esc(c.khataNote||'')}</textarea><div class="sheet-actions"><button class="btn">সেভ করো</button><button type="button" class="btn gray" onclick="closeModal()">বন্ধ করো</button></div></form>`);
   document.getElementById('proCredit').onsubmit=async e=>{e.preventDefault();
     try{await api(`/api/customers/${c.id}/credit`,{method:'PUT',body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});closeModal();toast('সেভ হয়েছে');openCustomerPage(c.id)}catch(err){toast(err.message)}};
 }
@@ -486,7 +490,7 @@ function mount(){
     nameRow.insertAdjacentHTML('beforeend',msgSendRow(c.phone,khataMsg(c,due),'',{whatsapp:c.whatsapp,messenger:c.messenger,statementId:c.id,iconsOnly:true}));
   /* v113: pre-generate statement in background so WhatsApp/Messenger
      click opens direct chat instantly, no delay. */
-  const _sig=[c.dueAmount,c.payableDue,c.totalPaid,c.totalPurchases,c.whatsapp,c.messenger].join('|');
+  const _sig=[c.dueAmount,c.payableDue,c.totalPaid,c.totalPurchases,c.whatsapp,c.messenger,c.promiseDate,c.name,c.phone,new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka'}).format(new Date())].join('|');
   setTimeout(()=>{if(typeof prepStatement==='function')prepStatement(c.id,_sig)},350);
   view.querySelectorAll('.khata-meta,.dueactions').forEach(el=>el.hidden=true);
   box.onclick=e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(!k)return;
@@ -512,12 +516,12 @@ function mount(){
   let box=document.getElementById('proCart');
   if(box){box.hidden=type.value!=='income';return}
   box=document.createElement('details');box.id='proCart';box.className='more mb-3';box.hidden=type.value!=='income';
-  box.innerHTML=`<summary>অনেক পণ্য ও ছাড়</summary><div data-rows></div><button type="button" class="btn gray" data-add>+ পণ্য যোগ</button><label>ছাড় (৳)</label><input data-off type="number" min="0" step="any"><p>সর্বমোট <b data-total>৳০</b></p><button type="button" class="btn w-full" data-use>হিসাবে বসাও</button>`;
+  box.innerHTML=`<summary>অনেক পণ্য ও ছাড়</summary><div data-rows></div><button type="button" class="btn gray" data-add>+ পণ্য যোগ</button><label>ছাড় (৳)</label><input data-off type="text" inputmode="decimal" min="0" step="any"><p>সর্বমোট <b data-total>৳০</b></p><button type="button" class="btn w-full" data-use>হিসাবে বসাও</button>`;
   form.before(box);
   const rows=box.querySelector('[data-rows]');
-  const add=()=>rows.insertAdjacentHTML('beforeend','<div class="pro-item"><input placeholder="পণ্য/সেবা" aria-label="পণ্য"><input type="number" min="0" step="any" placeholder="কয়টা" aria-label="পরিমাণ"><input type="number" min="0" step="any" placeholder="দর" aria-label="দর"><button type="button" class="btn gray" data-del aria-label="বাদ দাও">×</button></div>');
-  const calc=()=>{const items=[...rows.children].map(d=>{const [n,q,r]=d.querySelectorAll('input');return{n:n.value.trim(),q:+q.value||0,r:+r.value||0}}).filter(i=>i.q>0&&i.r>0);
-    const sub=r2(items.reduce((s,i)=>s+i.q*i.r,0)),off=Math.min(sub,Math.max(0,+box.querySelector('[data-off]').value||0)),total=r2(sub-off);
+  const add=()=>rows.insertAdjacentHTML('beforeend','<div class="pro-item"><input placeholder="পণ্য/সেবা" aria-label="পণ্য"><input type="text" inputmode="decimal" min="0" step="any" placeholder="কয়টা" aria-label="পরিমাণ"><input type="text" inputmode="decimal" min="0" step="any" placeholder="দর" aria-label="দর"><button type="button" class="btn gray" data-del aria-label="বাদ দাও">×</button></div>');
+  const calc=()=>{const items=[...rows.children].map(d=>{const [n,q,r]=d.querySelectorAll('input');return{n:n.value.trim(),q:bnNum(q.value),r:bnNum(r.value)}}).filter(i=>i.q>0&&i.r>0);
+    const sub=r2(items.reduce((s,i)=>s+i.q*i.r,0)),off=Math.min(sub,Math.max(0,bnNum(box.querySelector('[data-off]').value))),total=r2(sub-off);
     box.querySelector('[data-total]').textContent=money(total);return{items,off,total}};
   box.oninput=calc;
   box.onclick=e=>{const b=e.target.closest('button');if(!b)return;

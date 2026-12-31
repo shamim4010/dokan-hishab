@@ -247,13 +247,19 @@ function sheetXml(sheet, shop) {
   });
   const lastData = r - 1;
 
-  if (sheet.totalLabel && headers.length) {
+  if (sheet.totalLabel && headers.length && data.length) {
     const totalCols = new Set(sheet.totalCols || []);
     const cells = Array.from({ length: cols }, (_, i) => {
       if (i === 0) return { v: sheet.totalLabel, s: S.totalLabel };
-      if (totalCols.has(i) && data.length) {
+      if (totalCols.has(i)) {
         const kind = (sheet.kinds || [])[i];
-        return { f: `SUM(${colName(i)}${firstData}:${colName(i)}${lastData})`, v: 0, s: kind === 'number' ? S.totalNumber : S.totalMoney };
+        /* cached value = real sum, so previews that trust it never show 0 */
+        const cached = Math.round(data.reduce((t, row) => {
+          const c = Array.isArray(row) ? row[i] : null;
+          const v = c && typeof c === 'object' ? Number(c.v) : Number(c);
+          return t + (Number.isFinite(v) ? v : 0);
+        }, 0) * 100) / 100;
+        return { f: `SUM(${colName(i)}${firstData}:${colName(i)}${lastData})`, v: cached, s: kind === 'number' ? S.totalNumber : S.totalMoney };
       }
       return { v: '', s: S.totalLabel };
     });
