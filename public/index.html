@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>দোকান হিসাব — Premium Shop Accounting</title>
-<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v124">
+<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v125">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1029,7 +1029,7 @@ body.dark .txncard.payable .txn-amt b{color:#FB923C}body.dark .txncard.payablepa
    <button type="button" class="pw-eye" onclick="togglePw('loginPw',this)" aria-label="পাসওয়ার্ড দেখাও/লুকাও" title="পাসওয়ার্ড দেখাও">দেখাও</button></div>
   <button class="btn" id="loginBtn">লগইন করুন</button>
   <div id="loginError"></div>
-  <p style="text-align:center;margin:10px 0 0"><a href="/privacy">Privacy Policy</a> · v124</p>
+  <p style="text-align:center;margin:10px 0 0"><a href="/privacy">Privacy Policy</a> · v125</p>
  </form></div></div>
 <div class="layout" id="appLayout" style="display:none">
 <aside>
@@ -1321,7 +1321,7 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredIns
 async function installApp(){if(!deferredInstall)return toast('ব্রাউজার মেনু থেকে "হোম স্ক্রিনে যোগ করো" দাও');
  deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;
  const b=$('installBtn');if(b)b.classList.add('hidden')}
-if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js?v=124',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})} // SPA: update এ full page reload না, নতুন shell পরের খোলায় আসবে
+if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js?v=125',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})} // SPA: update এ full page reload না, নতুন shell পরের খোলায় আসবে
 // quick search + shortcuts
 function openSearch(){
  openModal(`<h2>খুঁজো</h2>
@@ -1376,7 +1376,7 @@ function buildNav(){
 function openMore(){
  openModal('<h2>সব মেনু</h2><div class="moremenu">'
   +TABS.map(t=>`<button onclick="closeModal();go('${t[0]}')"><span>${t[1]}</span>${t[2]}</button>`).join('')
-  +'</div><p style="text-align:center;margin:12px 0 0"><a href="/privacy">Privacy Policy</a> · Dokan Hishab v124</p><div class="sheet-actions"><button class="btn gray" aria-pressed="'+document.body.classList.contains('dark')+'" onclick="closeModal();toggleDark()">ডার্ক মোড: '+(document.body.classList.contains('dark')?'চালু':'বন্ধ')+'</button><button class="btn red" onclick="closeModal();logout()">লগআউট</button></div>');
+  +'</div><p style="text-align:center;margin:12px 0 0"><a href="/privacy">Privacy Policy</a> · Dokan Hishab v125</p><div class="sheet-actions"><button class="btn gray" aria-pressed="'+document.body.classList.contains('dark')+'" onclick="closeModal();toggleDark()">ডার্ক মোড: '+(document.body.classList.contains('dark')?'চালু':'বন্ধ')+'</button><button class="btn red" onclick="closeModal();logout()">লগআউট</button></div>');
 }
 /* v115 phone back button / gesture: main tab (বাকি/নতুন হিসাব/রিপোর্ট/আরো)
    থেকে back দিলে সরাসরি হোম, অন্য page (খাতা/স্টক/সেটিংস ইত্যাদি) থেকে
@@ -2575,7 +2575,7 @@ function setKhataTab(t){
 async function openCustomerPage(id,opts={}){
  const _newKhata=window._custPageId!==id;
  closeOverlays();
- if(_newKhata&&!opts.fromBack&&!_navRestoring&&window._navReady)_navPush({tab:currentTab,custId:id});
+ if(_newKhata&&!opts.fromBack&&window._navReady)_navPush({tab:currentTab,custId:id});
  if(window._custPageId!==id&&['due','customers','dash'].includes(currentTab))window._custReturnTab=currentTab;
  if(currentTab==='due'&&window._bakiTab==='team')window._custReturnTab='due';
  if(window._custMenuTimer){clearInterval(window._custMenuTimer);window._custMenuTimer=null;}
