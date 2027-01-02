@@ -1080,3 +1080,18 @@ body.dark .custmenu .mi-danger{background:rgba(220,38,38,.22)}
 /* v124: modal খোলা থাকলে bottom nav modal এর নিচে চাপা/অস্পষ্ট থাকবে */
 body.modal-open .bottomnav{pointer-events:none;opacity:.3}
 button:disabled,.btn:disabled{opacity:.72}
+
+/* v126: simple report first, details collapsed */
+.report-tools,.report-details{margin-top:14px;border:1.5px solid var(--border);border-radius:18px;background:var(--surface);padding:0 16px}
+.report-tools>summary,.report-details>summary{cursor:pointer;font-weight:800;font-size:17px;line-height:1.5;padding:16px 2px;list-style:none}
+.report-tools>summary::-webkit-details-marker,.report-details>summary::-webkit-details-marker{display:none}
+.report-tools>summary:after,.report-details>summary:after{content:'›';float:right;font-size:24px;line-height:1;color:var(--muted);transition:transform .2s}
+.report-tools[open]>summary:after,.report-details[open]>summary:after{transform:rotate(90deg)}
+.report-tools[open],.report-details[open]{padding-bottom:16px}
+.report-main-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+.report-main-cards .report-cash-main{grid-column:span 2}
+.report-main-cards .report-cash-main .val{font-size:clamp(36px,9vw,46px)}
+.report-formula{margin-top:12px;padding:15px 16px;border-radius:16px;background:rgba(74,59,214,.09);font-size:16px;line-height:1.75;overflow-wrap:anywhere}
+body.dark .report-formula{background:rgba(124,92,255,.18)}
+.report-details .report-sec{margin-top:14px}
+@media(min-width:900px){.report-main-cards{grid-template-columns:repeat(4,minmax(0,1fr))}.report-main-cards .report-cash-main{grid-column:span 2}}

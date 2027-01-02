@@ -3,7 +3,7 @@ const express=require('express'),path=require('path'),crypto=require('crypto'),z
 const {buildWorkbook,styles:XLS}=require('./xlsx');
 const PWA_ICONS=require('./pwa-icons');
 const app=express();
-const APP_VERSION=125;
+const APP_VERSION=126;
 const escHtml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 app.disable('x-powered-by');
 app.set('trust proxy',1);
@@ -3194,7 +3194,7 @@ app.use((err,req,res,next)=>{ // no stack traces / internal details to client
 const PORT=process.env.PORT||3000;
 // v86: listen immediately so Render cold start answers shell/health fast;
 // DB connect + snapshot finish in background, /api waits on _dbReady.
-app.listen(PORT,()=>console.log(`🖨️ Dokan Hishab v125 running: http://localhost:${PORT}`));
+app.listen(PORT,()=>console.log(`🖨️ Dokan Hishab v126 running: http://localhost:${PORT}`));
 _dbReady.then(async()=>{
  if(dbError)return;
  await migrateOperatorIds();

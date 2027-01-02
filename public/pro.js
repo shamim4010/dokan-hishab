@@ -297,15 +297,15 @@ function card(label,key,now,goodUp){
 function mount(){
   const host=document.getElementById('reportBox');if(!host||!cur)return;
   let box=document.getElementById('proPL');
-  if(!box){box=document.createElement('section');box.id='proPL';host.before(box)}
+  if(!box){box=document.createElement('details');box.id='proPL';box.className='report-details';host.after(box);box.addEventListener('toggle',()=>{if(box.open)mount()})}
   const now=totals(cur),byMonth=cur.byDay.length>62,groups={};
   cur.byDay.forEach(r=>{const k=byMonth?r.date.slice(0,7):r.date.slice(5),g=groups[k]||(groups[k]={income:0,expense:0});g.income+=r.income;g.expense+=r.expense});
   const top=cur.services.filter(s=>s.sales>0).slice(0,5),max=top[0]?.sales||1;
   const vp=cur.viewProfit!==false;
-  box.innerHTML=`<h2>${vp?'লাভ-ক্ষতি':'হিসাব সারাংশ'}</h2><div class="report-cards ${vp?'three':'two'}">${card('মোট বিক্রি/আয়','income',now,true)}${card('মোট খরচ','expense',now,false)}${vp?card(now.profit<0?'ক্ষতি':'লাভ','profit',now,true):''}</div>
+  box.innerHTML=`<summary>${vp?'লাভ-ক্ষতি, চার্ট আর সেরা সার্ভিস':'চার্ট আর সেরা সার্ভিস'}</summary><div class="report-sec"><div class="report-cards ${vp?'three':'two'}">${card('মোট বিক্রি/আয়','income',now,true)}${card('মোট খরচ','expense',now,false)}${vp?card(now.profit<0?'ক্ষতি':'লাভ','profit',now,true):''}</div>
   ${cur.byDay.length?'<div class="relative mt-3 h-60"><canvas id="proRChart" role="img" aria-label="আয় ও খরচের চার্ট"></canvas></div>':''}
-  ${top.length?'<h3 class="mb-2 mt-4 text-sm font-semibold text-muted">সেরা ৫ সার্ভিস/পণ্য</h3>'+top.map(s=>`<div class="mb-2"><div class="flex justify-between gap-2"><span class="min-w-0 break-words">${esc(s.service)}</span><b>${money(s.sales)}</b></div><div class="h-2 overflow-hidden rounded-full bg-soft"><div class="h-2 rounded-full bg-brand" style="width:${Math.round(s.sales/max*100)}%"></div></div></div>`).join(''):''}`;
-  chart?.destroy();const cv=document.getElementById('proRChart');if(!cv)return;if(!window.Chart){loadChart().then(mount).catch(()=>{});return}
+  ${top.length?'<h3 class="mb-2 mt-4 text-sm font-semibold text-muted">সেরা ৫ সার্ভিস/পণ্য</h3>'+top.map(s=>`<div class="mb-2"><div class="flex justify-between gap-2"><span class="min-w-0 break-words">${esc(s.service)}</span><b>${money(s.sales)}</b></div><div class="h-2 overflow-hidden rounded-full bg-soft"><div class="h-2 rounded-full bg-brand" style="width:${Math.round(s.sales/max*100)}%"></div></div></div>`).join(''):''}</div>`;
+  chart?.destroy();if(!box.open)return;const cv=document.getElementById('proRChart');if(!cv)return;if(!window.Chart){loadChart().then(mount).catch(()=>{});return}
   Chart.defaults.color=css('--muted');Chart.defaults.borderColor=css('--border');
   chart=new Chart(cv,{type:'bar',data:{labels:Object.keys(groups),datasets:[['আয়','income','--success'],['খরচ','expense','--danger']].map(([label,k,v])=>({label,data:Object.values(groups).map(g=>g[k]),backgroundColor:css(v),borderRadius:5}))},
     options:{animation:false,maintainAspectRatio:false,plugins:{tooltip:{callbacks:{label:c=>c.dataset.label+': '+money(c.raw)}}}}});

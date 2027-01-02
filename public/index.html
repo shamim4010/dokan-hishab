@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>দোকান হিসাব — Premium Shop Accounting</title>
-<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v125">
+<meta name="theme-color" content="#4a3bd6"><meta name="dokan-design" content="v126">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1029,7 +1029,7 @@ body.dark .txncard.payable .txn-amt b{color:#FB923C}body.dark .txncard.payablepa
    <button type="button" class="pw-eye" onclick="togglePw('loginPw',this)" aria-label="পাসওয়ার্ড দেখাও/লুকাও" title="পাসওয়ার্ড দেখাও">দেখাও</button></div>
   <button class="btn" id="loginBtn">লগইন করুন</button>
   <div id="loginError"></div>
-  <p style="text-align:center;margin:10px 0 0"><a href="/privacy">Privacy Policy</a> · v125</p>
+  <p style="text-align:center;margin:10px 0 0"><a href="/privacy">Privacy Policy</a> · v126</p>
  </form></div></div>
 <div class="layout" id="appLayout" style="display:none">
 <aside>
@@ -1321,7 +1321,7 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredIns
 async function installApp(){if(!deferredInstall)return toast('ব্রাউজার মেনু থেকে "হোম স্ক্রিনে যোগ করো" দাও');
  deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;
  const b=$('installBtn');if(b)b.classList.add('hidden')}
-if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js?v=125',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})} // SPA: update এ full page reload না, নতুন shell পরের খোলায় আসবে
+if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js?v=126',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})} // SPA: update এ full page reload না, নতুন shell পরের খোলায় আসবে
 // quick search + shortcuts
 function openSearch(){
  openModal(`<h2>খুঁজো</h2>
@@ -1376,7 +1376,7 @@ function buildNav(){
 function openMore(){
  openModal('<h2>সব মেনু</h2><div class="moremenu">'
   +TABS.map(t=>`<button onclick="closeModal();go('${t[0]}')"><span>${t[1]}</span>${t[2]}</button>`).join('')
-  +'</div><p style="text-align:center;margin:12px 0 0"><a href="/privacy">Privacy Policy</a> · Dokan Hishab v125</p><div class="sheet-actions"><button class="btn gray" aria-pressed="'+document.body.classList.contains('dark')+'" onclick="closeModal();toggleDark()">ডার্ক মোড: '+(document.body.classList.contains('dark')?'চালু':'বন্ধ')+'</button><button class="btn red" onclick="closeModal();logout()">লগআউট</button></div>');
+  +'</div><p style="text-align:center;margin:12px 0 0"><a href="/privacy">Privacy Policy</a> · Dokan Hishab v126</p><div class="sheet-actions"><button class="btn gray" aria-pressed="'+document.body.classList.contains('dark')+'" onclick="closeModal();toggleDark()">ডার্ক মোড: '+(document.body.classList.contains('dark')?'চালু':'বন্ধ')+'</button><button class="btn red" onclick="closeModal();logout()">লগআউট</button></div>');
 }
 /* v115 phone back button / gesture: main tab (বাকি/নতুন হিসাব/রিপোর্ট/আরো)
    থেকে back দিলে সরাসরি হোম, অন্য page (খাতা/স্টক/সেটিংস ইত্যাদি) থেকে
@@ -2781,6 +2781,7 @@ async function vReport(){reportKind='all'; // প্রতিবার খুল
  <div class="report-presets">
   ${REPORT_PRESETS.map(k=>`<button type="button" data-rkind="${k[0]}" aria-pressed="${reportKind===k[0]}" class="btn ${reportKind===k[0]?'':'gray'}" onclick="setReportKind('${k[0]}')">${k[1]}</button>`).join('')}
  </div>
+ <details class="report-tools"><summary>তারিখ নিজে বেছে নাও • Excel • Print</summary>
  <div class="report-datebox">
   <div class="report-date-card"><h3>একটা তারিখ</h3>
    <label>তারিখ</label><input id="rOne" type="date" value="${today()}">
@@ -2798,7 +2799,7 @@ async function vReport(){reportKind='all'; // প্রতিবার খুল
   <button type="button" class="btn gray" onclick="printReport()">প্রিন্ট / PDF</button>
   <button type="button" class="btn gray" onclick="shareDailySummary()">Share</button>
   <button type="button" class="btn gray" onclick="copyDailySummary()">Copy</button>
- </div>
+ </div></details>
  <div id="reportBox"></div></section>`;
  loadReport(false);
 }
@@ -2841,21 +2842,27 @@ async function loadReport(mode){
   :reportDateLabel(d.from)+' থেকে '+reportDateLabel(d.to)+' পর্যন্ত';
  const services=(d.services||[]).filter(x=>x.sales>0);
  const expCats=Object.entries(s.expByCat||{}).sort((a,b)=>b[1]-a[1]);
+ const currentDue=d.currentDue??s.currentDue??0;
+ const currentPayable=d.currentPayable??s.currentPayable??0;
+ const totalPawna=d.totalPawna??currentDue;
  $('reportBox').innerHTML=`
  <div class="report-range-hero"><div class="range-title">${rangeLabel}</div>
- <div class="range-sub">${num((d.entries||[]).length)}টা হিসাব</div></div>
+ <div class="range-sub">${num((d.entries||[]).length)}টা হিসাব • আগে বড় সংখ্যাগুলো দেখো</div></div>
 
- <div class="report-sec">${reportSecHead('এক নজরে')}
- <div class="report-cards three">
-  ${reportCard('sales',oneDay?'ওই দিনের বিক্রি':'মোট বিক্রি',bn(s.sales),
-    d.isAll?'বিক্রি থেকে জমা '+bn(salesCollected)+' • বর্তমান বাকি '+bn(d.currentDue??s.currentDue??0)
-     :'বিক্রি থেকে জমা '+bn(salesCollected)+' + বাকি গেছে '+bn(s.bakiGeche||0))}
-  ${reportCard('received','হাতে পেয়েছি',bn(s.collected),
-    'বিক্রি থেকে জমা '+bn(salesCollected)+' + বাকি আদায় '+bn(s.bakiCollected||0),'green')}
-  ${reportCard('expense',oneDay?'ওই দিনের খরচ':'মোট খরচ',bn(s.expense),
-    expensePaid!==Number(s.expense)?'দেওয়া '+bn(expensePaid):'','red')}
- </div></div>
+ <div class="report-sec">${reportSecHead('সহজ হিসাব','প্রথমে বিক্রি, তারপর হাতে পাওয়া টাকা, শেষে ক্যাশ থাকে')}
+ <div class="report-cards report-main-cards">
+  ${reportCard('sales',oneDay?'ওই দিনের বিক্রি':'মোট বিক্রি',bn(s.sales),'সব বিক্রি মিলিয়ে')}
+  ${reportCard('received','হাতে পেয়েছি',bn(s.collected),'বিক্রি থেকে '+bn(salesCollected)+' + বাকি আদায় '+bn(s.bakiCollected||0),'green')}
+  ${reportCard('baki','বাকি গেছে',bn(s.bakiGeche||0),'এই সময়ে নতুন বাকি','amber')}
+  ${reportCard('expense',oneDay?'ওই দিনের খরচ':'মোট খরচ',bn(s.expense),expensePaid!==Number(s.expense)?'এর মধ্যে দেওয়া '+bn(expensePaid):'সব খরচ মিলিয়ে','red')}
+  ${reportCard('cash report-cash-main','ক্যাশ থাকে',bn(s.cashLeft||0),'হাতে পেয়েছি − খরচ দেওয়া − নেওয়া + ফেরত − দেনা পরিশোধ',(s.cashLeft||0)<0?'red':'green')}
+  ${reportCard('received','বর্তমানে মোট পাওনা',bn(totalPawna),'গ্রাহক বাকি '+bn(currentDue)+(d.withdrawalDue>0?' + আমাদের হিসাব '+bn(d.withdrawalDue):''),'green')}
+  ${reportCard('payable','বর্তমানে মোট দেনা',bn(currentPayable),'অন্যরা দোকানের কাছে পাবে','red')}
+ </div>
+ <div class="report-formula"><b>ক্যাশের হিসাব:</b> হাতে পেয়েছি ${bn(s.collected)} − খরচ দেওয়া ${bn(expensePaid)} − নেওয়া ${bn(s.personWithdrawn||0)} + ফেরত ${bn(s.personRepaid||0)} − দেনা পরিশোধ ${bn(s.payablePaid||0)} = <b>${bn(s.cashLeft||0)}</b></div>
+ </div>
 
+ <details class="report-details"><summary>বাকি, দেনা আর নেওয়া-ফেরতের বিস্তারিত</summary>
  <div class="report-sec">${reportSecHead('বাকি')}
  ${d.isAll?`<div class="report-cards one">
   ${reportCard('baki','বর্তমান মোট বাকি',bn(d.currentDue??s.currentDue??0),'গ্রাহক বাকি'+(d.withdrawalDue>0?' + আমাদের হিসাব নেওয়া '+bn(d.withdrawalDue)+' = মোট পাওনা '+bn(d.totalPawna):' (আমাদের হিসাব বাদ)'),'green')}
@@ -2881,7 +2888,9 @@ async function loadReport(mode){
   ${s.personRepaid>0?reportCard('ownerin','ফেরত জমা',bn(s.personRepaid),'','green'):''}
  </div></div>`:''}
 
- <div class="report-sec">${reportSecHead('দিন অনুযায়ী')}
+ </details>
+ <details class="report-details"><summary>দিন অনুযায়ী হিসাব</summary>
+ <div class="report-sec">
  ${d.byDay.length?`<div class="report-day-list">${d.byDay.map(x=>{
    return `<button type="button" class="report-day-card" title="ওই দিনের রিপোর্ট দেখো"
     onclick="if(document.getElementById('rOne')){document.getElementById('rOne').value='${x.date}';loadReport('single')}">
@@ -2896,6 +2905,8 @@ async function loadReport(mode){
   </button>`}).join('')}</div>`
  :'<div class="empty">নাই</div>'}</div>
 
+ </details>
+ <details class="report-details"><summary>সার্ভিসে বিক্রি আর খাতে খরচ</summary>
  <div class="report-two">
   <div class="report-sec">${reportSecHead('সার্ভিসে বিক্রি')}
   ${services.length?`<div class="report-simple-list">${services.map(x=>
@@ -2908,15 +2919,19 @@ async function loadReport(mode){
    :'<div class="empty">নাই</div>'}</div>
  </div>
 
- <div class="report-sec">${reportSecHead('সব হিসাব')}
+ </details>
+ <details class="report-details"><summary>সব হিসাবের তালিকা</summary>
+ <div class="report-sec">
  ${d.entries&&d.entries.length?entryTable(d.entries,false):'<div class="empty">নাই</div>'}</div>
 
- <div class="report-sec">${reportSecHead('পাওনা')}
+ </details>
+ <details class="report-details"><summary>কার কাছে কত পাওনা</summary>
+ <div class="report-sec">
  ${d.dueReport.length?`<div class="report-simple-list">${d.dueReport.map(c=>
    reportSimpleRow(esc(c.name),
      [c.phone?maskPhone(c.phone):'',c.lastDueDate?'শেষ বাকি '+reportDateLabel(c.lastDueDate):''].filter(Boolean).join(' • '),
      bn(c.dueAmount),'','red')).join('')}</div>`
-  :'<div class="empty">নাই</div>'}</div>`;
+  :'<div class="empty">নাই</div>'}</div></details>`;
 }
 function exportCsvReport(){downloadAuthed(`/api/export.csv?from=${$('rFrom').value}&to=${$('rTo').value}`,'dokan-hishab.csv')}
 function printReport(){if(!lastReport)return;const d=lastReport,s=d.summary;

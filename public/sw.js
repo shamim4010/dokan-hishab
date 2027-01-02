@@ -1,7 +1,7 @@
-// Dokan Hishab service worker v125: instant refresh on slow net.
+// Dokan Hishab service worker v126: instant refresh on slow net.
 // Shell = stale-while-revalidate (cache থেকে সাথে সাথে, background এ fresh),
 // versioned asset = cache-first, API/accounting data NEVER cached in SW.
-const CACHE='dokan-hishab-shell-v125';
+const CACHE='dokan-hishab-shell-v126';
 const SHELL=['/','/index.html','/manifest.webmanifest','/icon.svg','/icon-192.png','/icon-512.png','/redesign.css?v=7','/tw.css?v=13','/pro.css?v=10','/pro.js?v=40','/features.js?v=8','/screenshot.css?v=37','/screenshot.js?v=5','/print.css?v=2','/export.js?v=14'];
 self.addEventListener('install',e=>{
  e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()).catch(()=>self.skipWaiting()));
